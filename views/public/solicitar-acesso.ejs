@@ -1,140 +1,201 @@
-<div class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
-  <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
-    
-    <h2 class="text-3xl font-bold text-center text-gray-800 mb-6">Solicitar Acesso ao AvaliaFeiras</h2>
+<style>
+  .access-page { max-width:1040px; margin:0 auto; padding:12px 0 36px; color:#243247; }
+  .access-hero { position:relative; overflow:hidden; padding:30px 34px; border-radius:18px; color:#fff; background:linear-gradient(120deg,#172b46 0%,#214f8e 62%,#315fba 100%); box-shadow:0 12px 28px rgba(25,55,100,.13); }
+  .access-hero::after { content:""; position:absolute; width:250px; height:250px; border:1px solid rgba(255,255,255,.12); border-radius:50%; right:-70px; top:-125px; box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025); }
+  .access-eyebrow { display:inline-flex; align-items:center; gap:8px; margin-bottom:12px; color:#d8e7ff; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+  .access-hero h1 { margin:0 0 9px; color:#fff; font-size:clamp(25px,4vw,34px); font-weight:750; letter-spacing:-.035em; line-height:1.15; }
+  .access-hero p { max-width:670px; margin:0; color:rgba(255,255,255,.82); font-size:14px; line-height:1.65; }
+  .access-layout { display:grid; grid-template-columns:minmax(0,1fr) 265px; align-items:start; gap:20px; margin-top:20px; }
+  .access-form-card,.access-aside-card { border:1px solid #e3e9f1; border-radius:15px; background:#fff; box-shadow:0 3px 12px rgba(15,23,42,.035); }
+  .access-form-card { padding:25px; }
+  .access-section + .access-section { margin-top:25px; padding-top:23px; border-top:1px solid #edf0f5; }
+  .access-section-heading { display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+  .access-section-icon { display:flex; width:38px; height:38px; flex:0 0 38px; align-items:center; justify-content:center; border-radius:11px; background:#edf4ff; color:#315fba; font-size:15px; }
+  .access-section-heading h2 { margin:0; color:#243247; font-size:16px; font-weight:750; }
+  .access-section-heading p { margin:3px 0 0; color:#8491a3; font-size:11px; }
+  .access-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .access-field { min-width:0; }
+  .access-field.full { grid-column:1/-1; }
+  .access-field label { display:block; margin-bottom:6px; color:#40516a; font-size:12px; font-weight:700; }
+  .access-field label .optional { color:#93a0b1; font-size:11px; font-weight:500; }
+  .access-field input,.access-field textarea { display:block; width:100%; min-height:43px; padding:10px 12px; border:1px solid #dce3ec; border-radius:9px; background:#fff; color:#26364b; font:inherit; font-size:13px; outline:none; transition:border-color .15s,box-shadow .15s,background .15s; }
+  .access-field textarea { min-height:96px; resize:vertical; }
+  .access-field input::placeholder,.access-field textarea::placeholder { color:#aab4c2; }
+  .access-field input:focus,.access-field textarea:focus { border-color:#6b94d2; background:#fff; box-shadow:0 0 0 3px rgba(49,95,186,.10); }
+  .access-field input:required:invalid:not(:placeholder-shown) { border-color:#d9a1a1; }
+  .access-terms { margin-top:24px; padding:17px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+  .access-terms h3 { margin:0 0 10px; color:#334155; font-size:13px; font-weight:750; }
+  .access-terms-scroll { max-height:175px; overflow:auto; padding:13px; border:1px solid #e2e8f0; border-radius:9px; background:#fff; color:#64748b; font-size:11px; line-height:1.65; }
+  .access-terms-scroll ul { margin:8px 0 12px; padding-left:20px; list-style:disc; }
+  .access-terms-scroll li { margin:4px 0; }
+  .access-terms-scroll a { color:#315fba; font-weight:650; text-decoration:underline; }
+  .access-accept { display:flex; align-items:flex-start; gap:10px; margin-top:14px; color:#46566d; font-size:12px; line-height:1.5; cursor:pointer; }
+  .access-accept input { width:16px; height:16px; flex:0 0 16px; margin-top:1px; accent-color:#315fba; }
+  .access-submit { display:flex; width:100%; align-items:center; justify-content:center; gap:9px; margin-top:20px; padding:13px 18px; border:0; border-radius:10px; background:#315fba; color:#fff; font-size:14px; font-weight:750; box-shadow:0 5px 12px rgba(49,95,186,.16); transition:background .15s,transform .15s,box-shadow .15s; }
+  .access-submit:not(:disabled):hover { transform:translateY(-1px); background:#244f9f; box-shadow:0 8px 17px rgba(49,95,186,.2); }
+  .access-submit:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+  .access-back { display:inline-flex; align-items:center; gap:7px; margin-top:16px; color:#64748b; font-size:12px; font-weight:650; text-decoration:none; }
+  .access-back:hover { color:#315fba; }
+  .access-aside { display:grid; gap:13px; }
+  .access-aside-card { padding:18px; }
+  .access-aside-card h3 { display:flex; align-items:center; gap:9px; margin:0 0 10px; color:#334155; font-size:13px; font-weight:750; }
+  .access-aside-card h3 i { color:#315fba; }
+  .access-aside-card p,.access-aside-card li { color:#718096; font-size:11px; line-height:1.65; }
+  .access-aside-card ul { margin:0; padding-left:17px; list-style:disc; }
+  .access-aside-card li + li { margin-top:5px; }
+  .access-aside-note { background:#f0f5fc; border-color:#dce7f6; }
+  .access-aside-note p { margin:0; color:#50627b; }
+  .access-required-note { margin:13px 0 0; color:#94a0af; font-size:10px; }
+  @media(max-width:850px) { .access-layout { grid-template-columns:1fr; } .access-aside { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media(max-width:600px) { .access-page { padding:0 0 24px; } .access-hero { padding:24px 21px; border-radius:14px; } .access-layout { margin-top:13px; gap:13px; } .access-form-card { padding:18px 15px; } .access-fields { grid-template-columns:1fr; gap:13px; } .access-field.full { grid-column:auto; } .access-aside { grid-template-columns:1fr; } .access-section + .access-section { margin-top:21px; padding-top:19px; } }
+</style>
 
-    <% if (typeof success_msg !== 'undefined' && success_msg) { %>
-      <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
-        <span class="block sm:inline"><%- success_msg %></span>
-      </div>
-    <% } %>
-    <% if (typeof error_msg !== 'undefined' && error_msg) { %>
-      <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
-        <span class="block sm:inline"><%- error_msg %></span>
-      </div>
-    <% } %>
+<div class="access-page">
+  <header class="access-hero">
+    <span class="access-eyebrow"><i class="fas fa-shield-alt"></i> Acesso institucional</span>
+    <h1>Vamos levar sua feira para o AvaliaFeiras?</h1>
+    <p>Preencha os dados da instituição e do responsável. Nossa equipe receberá sua solicitação e entrará em contato para orientar os próximos passos.</p>
+  </header>
 
-    <p class="text-gray-600 text-center mb-8">Preencha os dados abaixo para solicitar o cadastro da sua escola. Nossa equipe entrará em contato.</p>
+  <div class="access-layout">
+    <form action="/solicitar-acesso" method="POST" class="access-form-card" id="formSolicitarAcesso">
+      <section class="access-section">
+        <div class="access-section-heading">
+          <span class="access-section-icon"><i class="fas fa-school"></i></span>
+          <div><h2>Dados da escola</h2><p>Identificação e contato da instituição</p></div>
+        </div>
+        <div class="access-fields">
+          <div class="access-field full">
+            <label for="nomeEscola">Nome completo da escola <span class="text-red-500">*</span></label>
+            <input type="text" id="nomeEscola" name="nomeEscola" placeholder="Ex.: Escola Municipal do Campo" value="<%= nomeEscola || '' %>" autocomplete="organization" required>
+          </div>
+          <div class="access-field">
+            <label for="cnpj">CNPJ <span class="optional">(opcional)</span></label>
+            <input type="text" id="cnpj" name="cnpj" placeholder="00.000.000/0000-00" value="<%= cnpj || '' %>" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="access-field">
+            <label for="telefoneEscola">Telefone da escola <span class="text-red-500">*</span></label>
+            <input type="tel" id="telefoneEscola" name="telefoneEscola" placeholder="(00) 00000-0000" value="<%= telefoneEscola || '' %>" autocomplete="tel" required>
+          </div>
+          <div class="access-field full">
+            <label for="endereco">Endereço completo <span class="text-red-500">*</span></label>
+            <input type="text" id="endereco" name="endereco" placeholder="Rua, número, bairro, cidade, estado e CEP" value="<%= endereco || '' %>" autocomplete="street-address" required>
+          </div>
+        </div>
+      </section>
 
-    <form action="/solicitar-acesso" method="POST" class="space-y-6">
-      <h3 class="text-xl font-semibold text-gray-700 mb-4">Dados da Escola</h3>
-      <div>
-        <label for="nomeEscola" class="block text-sm font-medium text-gray-700 mb-1">Nome Completo da Escola <span class="text-red-500">*</span></label>
-        <input type="text" id="nomeEscola" name="nomeEscola" placeholder="Ex: Escola Municipal do Campo" value="<%= nomeEscola || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
-      <div>
-        <label for="cnpj" class="block text-sm font-medium text-gray-700 mb-1">CNPJ (Opcional)</label>
-        <input type="text" id="cnpj" name="cnpj" placeholder="00.000.000/0000-00" value="<%= cnpj || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500">
-      </div>
-      <div>
-        <label for="endereco" class="block text-sm font-medium text-gray-700 mb-1">Endereço Completo da Escola <span class="text-red-500">*</span></label>
-        <input type="text" id="endereco" name="endereco" placeholder="Rua, Número, Bairro, Cidade, Estado, CEP" value="<%= endereco || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
-      <div>
-        <label for="telefoneEscola" class="block text-sm font-medium text-gray-700 mb-1">Telefone da Escola <span class="text-red-500">*</span></label>
-        <input type="tel" id="telefoneEscola" name="telefoneEscola" placeholder="(XX) XXXX-XXXX" value="<%= telefoneEscola || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
+      <section class="access-section">
+        <div class="access-section-heading">
+          <span class="access-section-icon"><i class="fas fa-user-tie"></i></span>
+          <div><h2>Responsável pelo contato</h2><p>Quem acompanhará a solicitação pela instituição</p></div>
+        </div>
+        <div class="access-fields">
+          <div class="access-field full">
+            <label for="nomeResponsavel">Nome completo <span class="text-red-500">*</span></label>
+            <input type="text" id="nomeResponsavel" name="nomeResponsavel" placeholder="Seu nome completo" value="<%= nomeResponsavel || '' %>" autocomplete="name" required>
+          </div>
+          <div class="access-field">
+            <label for="emailContato">E-mail de contato <span class="text-red-500">*</span></label>
+            <input type="email" id="emailContato" name="emailContato" placeholder="voce@escola.com.br" value="<%= emailContato || '' %>" autocomplete="email" required>
+          </div>
+          <div class="access-field">
+            <label for="cargoResponsavel">Cargo na escola <span class="text-red-500">*</span></label>
+            <input type="text" id="cargoResponsavel" name="cargoResponsavel" placeholder="Ex.: Direção, coordenação, professor(a)" value="<%= cargoResponsavel || '' %>" autocomplete="organization-title" required>
+          </div>
+          <div class="access-field">
+            <label for="telefoneContato">Telefone de contato <span class="text-red-500">*</span></label>
+            <input type="tel" id="telefoneContato" name="telefoneContato" placeholder="(00) 00000-0000" value="<%= telefoneContato || '' %>" autocomplete="tel" required>
+          </div>
+        </div>
+      </section>
 
-      <h3 class="text-xl font-semibold text-gray-700 mb-4 mt-8">Dados do Responsável pelo Contato</h3>
-      <div>
-        <label for="nomeResponsavel" class="block text-sm font-medium text-gray-700 mb-1">Seu Nome Completo <span class="text-red-500">*</span></label>
-        <input type="text" id="nomeResponsavel" name="nomeResponsavel" placeholder="Seu nome completo" value="<%= nomeResponsavel || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
-      <div>
-        <label for="emailContato" class="block text-sm font-medium text-gray-700 mb-1">Seu E-mail de Contato <span class="text-red-500">*</span></label>
-        <input type="email" id="emailContato" name="emailContato" placeholder="seu.email@exemplo.com" value="<%= emailContato || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
-      <div>
-        <label for="cargoResponsavel" class="block text-sm font-medium text-gray-700 mb-1">Seu Cargo na Escola <span class="text-red-500">*</span></label>
-        <input type="text" id="cargoResponsavel" name="cargoResponsavel" placeholder="Ex: Diretor(a), Coordenador(a), Professor(a)" value="<%= cargoResponsavel || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
-      <div>
-        <label for="telefoneContato" class="block text-sm font-medium text-gray-700 mb-1">Seu Telefone de Contato <span class="text-red-500">*</span></label>
-        <input type="tel" id="telefoneContato" name="telefoneContato" placeholder="(XX) 9XXXX-XXXX" value="<%= telefoneContato || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
+      <section class="access-section">
+        <div class="access-section-heading">
+          <span class="access-section-icon"><i class="fas fa-calendar-check"></i></span>
+          <div><h2>Sobre o evento</h2><p>Conte um pouco sobre como pretende utilizar a plataforma</p></div>
+        </div>
+        <div class="access-fields">
+          <div class="access-field full">
+            <label for="tipoEvento">Tipo de evento ou projeto <span class="text-red-500">*</span></label>
+            <input type="text" id="tipoEvento" name="tipoEvento" placeholder="Ex.: Feira de Ciências, Mostra Cultural, Mostra de Projetos" value="<%= tipoEvento || '' %>" required>
+          </div>
+          <div class="access-field full">
+            <label for="previsaoUso">Previsão de início de uso <span class="optional">(opcional)</span></label>
+            <input type="text" id="previsaoUso" name="previsaoUso" placeholder="Ex.: Agosto de 2027 ou segundo semestre" value="<%= previsaoUso || '' %>">
+          </div>
+          <div class="access-field full">
+            <label for="mensagem">Informações adicionais <span class="optional">(opcional)</span></label>
+            <textarea id="mensagem" name="mensagem" rows="4" placeholder="Se desejar, conte um pouco sobre o evento, quantidade aproximada de projetos ou necessidades da escola."><%= mensagem || '' %></textarea>
+          </div>
+        </div>
+      </section>
 
-      <h3 class="text-xl font-semibold text-gray-700 mb-4 mt-8">Informações sobre o Uso do Sistema</h3>
-      <div>
-        <label for="tipoEvento" class="block text-sm font-medium text-gray-700 mb-1">Tipo de Evento/Projeto a ser Avaliado <span class="text-red-500">*</span></label>
-        <input type="text" id="tipoEvento" name="tipoEvento" placeholder="Ex: Feira de Ciências, Mostra Cultural" value="<%= tipoEvento || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500" required>
-      </div>
-      <div>
-        <label for="previsaoUso" class="block text-sm font-medium text-gray-700 mb-1">Previsão de Início de Uso (Opcional)</label>
-        <input type="text" id="previsaoUso" name="previsaoUso" placeholder="Ex: Agosto de 2025" value="<%= previsaoUso || '' %>" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500">
-      </div>
-      <div>
-        <label for="mensagem" class="block text-sm font-medium text-gray-700 mb-1">Mensagem Adicional (Opcional)</label>
-        <textarea id="mensagem" name="mensagem" rows="4" placeholder="Compartilhe qualquer outra informação relevante." class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-blue-500"><%= mensagem || '' %></textarea>
-      </div>
+      <section class="access-terms">
+        <h3><i class="fas fa-file-contract mr-2 text-blue-600"></i>Termos de uso e privacidade</h3>
+        <div class="access-terms-scroll">
+          <p>Ao solicitar acesso ao AvaliaFeiras, o(a) responsável declara que:</p>
+          <ul>
+            <li>Possui poderes de representação da instituição cadastrada.</li>
+            <li>As informações fornecidas são verdadeiras, completas e de responsabilidade da instituição.</li>
+            <li>O sistema será utilizado exclusivamente para fins educacionais e institucionais legítimos.</li>
+            <li>Possui autorização legal para inserir dados de alunos e terceiros, quando aplicável.</li>
+            <li>Os dados informados serão utilizados para contato, análise da solicitação e gestão da plataforma.</li>
+            <li>O uso indevido da plataforma poderá resultar na suspensão ou cancelamento do acesso.</li>
+            <li>O aceite poderá ser registrado com data, horário e endereço IP para fins de comprovação.</li>
+          </ul>
+          <p>Recomendamos a leitura dos <a href="/termos-de-uso" target="_blank" rel="noopener">Termos de Uso</a> e da <a href="/politica-privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+        </div>
+        <label class="access-accept" for="aceiteTermo">
+          <input type="checkbox" id="aceiteTermo" name="aceiteTermo" required>
+          <span>Declaro que li, compreendi e concordo com os Termos de Uso e com a Política de Privacidade.</span>
+        </label>
+      </section>
 
-   <div class="bg-gray-50 border border-gray-300 p-4 rounded-lg text-sm text-gray-700 mt-6">
-  <h4 class="text-base font-semibold text-gray-800 mb-2">Aceite dos Termos</h4>
-
-  <div class="h-40 overflow-y-scroll p-3 border rounded bg-white mb-4 text-justify">
-    <p class="mb-2">
-      Ao solicitar acesso ao sistema <strong>Sistema Avalia</strong>, o(a) responsável declara que:
-    </p>
-
-    <ul class="list-disc pl-5 mb-3 space-y-2">
-      <li>Possui poderes de representação da instituição cadastrada.</li>
-      <li>As informações fornecidas são verdadeiras, completas e de responsabilidade exclusiva da instituição.</li>
-      <li>O sistema será utilizado exclusivamente para fins educacionais e institucionais legítimos.</li>
-      <li>Possui autorização legal para inserir dados de alunos e terceiros, quando aplicável.</li>
-      <li>Os dados informados serão utilizados para fins de contato, análise da solicitação e gestão da plataforma.</li>
-      <li>O uso indevido da plataforma poderá resultar na suspensão ou cancelamento do acesso.</li>
-      <li>Este aceite poderá ser registrado com data, horário, endereço IP e demais informações técnicas para fins de comprovação legal.</li>
-    </ul>
-
-    <p>
-      Recomenda-se a leitura integral dos 
-      <a href="/termos-de-uso" target="_blank" class="text-blue-600 underline hover:text-blue-800">
-        Termos de Uso
-      </a> 
-      e da 
-      <a href="/politica-privacidade" target="_blank" class="text-blue-600 underline hover:text-blue-800">
-        Política de Privacidade
-      </a>.
-    </p>
-  </div>
-
-  <label class="inline-flex items-start gap-2">
-    <input type="checkbox" id="aceiteTermo" name="aceiteTermo" required
-      class="form-checkbox h-4 w-4 text-blue-600">
-    <span>
-  Declaro que li, compreendi e concordo integralmente com os Termos de Uso e com a Política de Privacidade.
-</span>
-  </label>
-</div>
-
-
-      <p class="text-xs text-gray-500"> O aceite será registrado com data, horário e endereço IP para fins de segurança e comprovação legal.</p>
-
-      <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-200 opacity-50 cursor-not-allowed" disabled>
-        Enviar Solicitação de Acesso
+      <p class="access-required-note">* Campos obrigatórios. O aceite será registrado com data, horário e endereço IP.</p>
+      <button type="submit" class="access-submit" id="btnEnviarSolicitacao" disabled>
+        <i class="fas fa-paper-plane"></i> Enviar solicitação
       </button>
+      <div class="text-center">
+        <a href="/" class="access-back"><i class="fas fa-arrow-left"></i> Voltar para a página inicial</a>
+      </div>
     </form>
 
-    <div class="text-center mt-6">
-      <a href="/" class="text-sm text-blue-600 hover:text-blue-800 hover:underline">
-        ← Voltar para a página inicial
-      </a>
-    </div>
+    <aside class="access-aside">
+      <div class="access-aside-card">
+        <h3><i class="fas fa-list-check"></i> Como funciona?</h3>
+        <ul>
+          <li>Você envia os dados da instituição.</li>
+          <li>Nossa equipe analisa a solicitação.</li>
+          <li>Entramos em contato para orientar o acesso.</li>
+        </ul>
+      </div>
+      <div class="access-aside-card">
+        <h3><i class="fas fa-lock"></i> Seus dados</h3>
+        <p>As informações são utilizadas para analisar a solicitação, entrar em contato e organizar o acesso institucional ao AvaliaFeiras.</p>
+      </div>
+      <div class="access-aside-card access-aside-note">
+        <h3><i class="fas fa-info-circle"></i> Antes de enviar</h3>
+        <p>Tenha em mãos os dados da escola e indique uma pessoa responsável pelo contato. Os campos marcados com * são obrigatórios.</p>
+      </div>
+    </aside>
   </div>
 </div>
 
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const checkbox = document.getElementById('aceiteTermo');
-    const btnSubmit = document.querySelector('form button[type="submit"]');
+    const form = document.getElementById('formSolicitarAcesso');
+    const btnSubmit = document.getElementById('btnEnviarSolicitacao');
 
-    checkbox.addEventListener('change', () => {
-      if (checkbox.checked) {
-        btnSubmit.disabled = false;
-        btnSubmit.classList.remove('opacity-50', 'cursor-not-allowed');
-      } else {
-        btnSubmit.disabled = true;
-        btnSubmit.classList.add('opacity-50', 'cursor-not-allowed');
-      }
-    });
+    if (!checkbox || !form || !btnSubmit) return;
+
+    const atualizarBotao = () => {
+      btnSubmit.disabled = !checkbox.checked || !form.checkValidity();
+    };
+
+    checkbox.addEventListener('change', atualizarBotao);
+    form.addEventListener('input', atualizarBotao);
+    form.addEventListener('change', atualizarBotao);
+    atualizarBotao();
   });
 </script>
