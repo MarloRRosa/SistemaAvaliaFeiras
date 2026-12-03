@@ -384,16 +384,71 @@
     @media (max-width:560px) { .admin-summary-grid { gap:9px; } .admin-summary-card { padding:13px; } .admin-summary-card__top { align-items:flex-start; gap:7px; margin-bottom:10px; } .admin-summary-card__label { font-size:11px; } .admin-summary-card__value { font-size:24px; } }
   </style>
 
+  <style>
+    /* Tabela de resultados: visual compacto e leitura contínua */
+    .admin-results-panel { width:100%; max-width:none; box-shadow:0 2px 8px rgba(15,23,42,.035); }
+    .admin-results-title { text-align:left; color:#1e293b !important; letter-spacing:-.02em; }
+    .admin-results-category { color:#334155; }
+    .admin-results-table-wrap { max-height:68vh; overflow:auto; background:#fff; }
+    .admin-results-table { width:100%; min-width:760px; border-collapse:separate; border-spacing:0; font-size:12px; }
+    .admin-results-table thead th {
+      position:sticky; top:0; z-index:4; padding:12px 11px;
+      background:#f5f7fb; color:#526176; border-bottom:1px solid #dce4ef;
+      font-size:10px; font-weight:750; line-height:1.35; text-transform:uppercase;
+      letter-spacing:.035em; vertical-align:middle;
+    }
+    .admin-results-table tbody td {
+      padding:11px 10px; border-bottom:1px solid #edf0f5;
+      color:#475569; vertical-align:middle; text-align:center;
+      transition:background-color .12s ease;
+    }
+    .admin-results-table tbody tr:nth-child(even) td { background:#fbfcfe; }
+    .admin-results-table tbody tr:hover td { background:#f1f6ff; }
+    .admin-results-table .col-projeto { min-width:220px; width:28%; text-align:left; }
+    .admin-results-table thead .col-projeto { position:sticky; left:0; z-index:6; background:#f5f7fb; }
+    .admin-results-table tbody .col-projeto { position:sticky; left:0; z-index:2; background:#fff; }
+    .admin-results-table tbody tr:nth-child(even) .col-projeto { background:#fbfcfe; }
+    .admin-results-table tbody tr:hover .col-projeto { background:#f1f6ff; }
+    .admin-results-project-name { display:block; color:#26364b; font-weight:650; line-height:1.45; }
+    .admin-results-table .col-avaliacoes { min-width:78px; white-space:nowrap; }
+    .admin-results-table .col-criterio { min-width:105px; }
+    .admin-results-table .nota-criterio { color:#315fba; font-weight:650; font-variant-numeric:tabular-nums; }
+    .admin-results-table .criterio-nao-utilizado { color:#a0aaba; background:#f8fafc; }
+    .admin-results-table .criterio-sem-avaliacao { color:#a66b18; background:#fffaf0; font-size:10px; }
+    .admin-results-table .col-media {
+      position:sticky; right:0; z-index:2; min-width:100px;
+      background:#fff8df; color:#805b12; font-weight:800;
+      font-variant-numeric:tabular-nums; border-left:1px solid #f0e5bf;
+    }
+    .admin-results-table thead .col-media { z-index:6; background:#fff3c8; color:#765512; }
+    .admin-results-table tbody tr:nth-child(even) .col-media { background:#fff6dc; }
+    .admin-results-table tbody tr:hover .col-media { background:#ffefbd; }
+    .legenda-resultados {
+      display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:12px;
+      padding:10px 12px; border-radius:8px; background:#f8fafc;
+      color:#718096; font-size:10px; line-height:1.5;
+    }
+    .legenda-resultados strong { color:#475569; }
+    @media (max-width:767px) {
+      .admin-results-panel { padding:13px !important; }
+      .admin-results-table-wrap { max-height:62vh; }
+      .admin-results-table { min-width:720px; font-size:11px; }
+      .admin-results-table thead th { padding:10px 8px; }
+      .admin-results-table tbody td { padding:9px 8px; }
+      .admin-results-table .col-projeto { min-width:185px; }
+    }
+  </style>
+
   <!-- ===================================================== -->
   <!-- RESULTADOS                                            -->
   <!-- ===================================================== -->
 
   <div
-    class="max-w-6xl mx-auto mt-8 bg-white p-6 rounded-xl shadow-md border border-gray-200"
+    class="admin-results-panel max-w-6xl mx-auto mt-6 bg-white p-5 rounded-xl border border-gray-200"
   >
 
     <h2
-      class="text-2xl font-semibold text-blue-600 mb-6 text-center"
+      class="admin-results-title text-xl font-bold text-slate-800 mb-5"
     >
       Resultados de Avaliação por Projeto
     </h2>
@@ -540,7 +595,7 @@
         <!-- ================================================= -->
 
         <h3
-          class="text-xl font-bold text-gray-800 mt-8 mb-4 border-b-2 pb-2 border-blue-200"
+          class="admin-results-category text-sm font-bold text-slate-700 mt-7 mb-3 pb-2 border-b border-slate-200"
         >
           <%= categoria %>
         </h3>
@@ -551,11 +606,11 @@
         <!-- ================================================= -->
 
         <div
-          class="overflow-x-auto border border-gray-200 rounded-lg"
+          class="admin-results-table-wrap overflow-x-auto border border-slate-200 rounded-lg"
         >
 
           <table
-            class="resultado-table"
+            class="resultado-table admin-results-table"
           >
 
 
@@ -649,7 +704,7 @@
                 %>
 
 
-                <tr>
+                <tr class="admin-results-row">
 
 
                   <!-- ========================================= -->
@@ -660,7 +715,7 @@
                     class="col-projeto font-medium text-gray-800"
                   >
 
-                    <%= projeto.titulo %>
+                    <span class="admin-results-project-name"><%= projeto.titulo %></span>
 
                   </td>
 
