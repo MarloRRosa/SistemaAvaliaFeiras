@@ -593,6 +593,42 @@
   animation: blink 1s infinite;
 }
 
+
+    /* ===== ACABAMENTO VISUAL DO PAINEL ADMIN ===== */
+    body { background: #f3f6fb !important; color: #1e293b; }
+    #contentArea { min-height:100vh; padding:22px 28px 32px !important; background:#f3f6fb !important; }
+    .admin-page-header { margin-bottom:14px !important; }
+    .admin-current-fair { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 18px; background:#fff; border:1px solid #e5eaf2; border-radius:12px; box-shadow:0 2px 8px rgba(15,23,42,.035); }
+    .admin-current-fair__identity { display:flex; align-items:center; gap:13px; min-width:0; }
+    .admin-current-fair__icon { width:40px; height:40px; flex:0 0 40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#edf4ff; color:#315fba; font-size:16px; }
+    .admin-eyebrow { display:block; margin-bottom:2px; color:#8491a5; font-size:9px; font-weight:800; letter-spacing:.11em; }
+    .admin-current-fair__name { margin:0; color:#1e293b; font-size:18px; font-weight:750; line-height:1.25; }
+    .admin-current-fair__meta { margin:3px 0 0; color:#7b8798; font-size:11px; }
+    .admin-current-fair__actions { display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+    .admin-status-pill { display:inline-flex; align-items:center; gap:7px; padding:5px 10px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
+    .admin-status-pill span { width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .admin-status-pill.is-active { color:#18794e; background:#eaf7f0; }
+    .admin-status-pill.is-archived { color:#64748b; background:#f1f5f9; }
+    .admin-switch-fair { position:relative; }
+    .admin-switch-fair summary { list-style:none; cursor:pointer; padding:8px 11px; border:1px solid #dce4ef; border-radius:8px; color:#42536b; background:#fff; font-size:11px; font-weight:650; transition:background .15s,border-color .15s; }
+    .admin-switch-fair summary::-webkit-details-marker { display:none; }
+    .admin-switch-fair summary:hover { background:#f8fafc; border-color:#b9c9df; }
+    .admin-switch-fair__form { position:absolute; z-index:30; top:calc(100% + 8px); right:0; width:min(320px, calc(100vw - 40px)); display:grid; gap:9px; padding:14px; border:1px solid #e2e8f0; border-radius:10px; background:#fff; box-shadow:0 14px 35px rgba(15,23,42,.14); }
+    .admin-switch-fair__form label { color:#475569; font-size:11px; font-weight:700; }
+    .admin-switch-fair__form select { width:100%; min-height:38px; padding:7px 9px; border:1px solid #d5deea; border-radius:7px; background:#fff; color:#334155; font-size:12px; }
+    .admin-switch-fair__form button { min-height:36px; padding:7px 11px; border:0; border-radius:7px; background:#315fba; color:#fff; font-size:11px; font-weight:700; cursor:pointer; }
+    .admin-switch-fair__form button:hover { background:#264f9f; }
+    #contentArea > .tab-content { border:1px solid #e5eaf2 !important; border-radius:12px !important; box-shadow:0 2px 8px rgba(15,23,42,.035) !important; }
+    #contentArea > details { margin-bottom:14px !important; border-radius:11px !important; box-shadow:0 2px 8px rgba(15,23,42,.03) !important; }
+    #sidebar { background:#17263b !important; border-right:1px solid rgba(255,255,255,.06); box-shadow:4px 0 18px rgba(15,23,42,.06) !important; }
+    #sidebar .sidebar-link { margin:2px 10px; padding:10px 12px; border-radius:8px; color:#b9c5d5; font-size:12px; }
+    #sidebar .sidebar-link:hover { background:rgba(255,255,255,.07); color:#fff; }
+    #sidebar .sidebar-link.active { background:#294d82; color:#fff; box-shadow:inset 3px 0 #8db8ff; }
+    #sidebar .icon-wrapper { width:25px; margin-right:8px; color:inherit; }
+    #sidebar form button { border-radius:8px; background:#263a55 !important; color:#dbe6f5; box-shadow:none !important; }
+    #sidebar form button:hover { background:#344d6d !important; }
+    @media (max-width:767px) { #contentArea { padding:68px 14px 22px !important; } .admin-current-fair { align-items:flex-start; flex-direction:column; padding:13px; } .admin-current-fair__actions { width:100%; justify-content:space-between; } }
+
 </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
@@ -713,33 +749,44 @@
 
     <!-- Main Content Area -->
     <div id="contentArea" class="p-6">
-        <header class="bg-white p-4 shadow-md rounded-lg mb-6">
-            <div class="container mx-auto flex justify-between items-center">
-                <h2 class="text-3xl font-extrabold text-gray-800">
-                    Feira Atual: <span class="text-blue-600"><%= feiraAtual.nome || 'Nenhuma Feira Ativa' %></span>
-                    <small class="text-gray-500 text-lg ml-2">
-                        (<%= feiraAtual.status ? (feiraAtual.status === 'ativa' ? 'Ativa' : 'Arquivada') : 'Não Definida' %>)
-                        <%= feiraAtual.inicioFeira && feiraAtual.fimFeira ? ` (${new Date(feiraAtual.inicioFeira).toLocaleDateString('pt-BR')} - ${new Date(feiraAtual.fimFeira).toLocaleDateString('pt-BR')})` : '' %>
-                    </small>
-                </h2>
+        <header class="admin-page-header mb-4">
+            <div class="admin-current-fair">
+                <div class="admin-current-fair__identity">
+                    <span class="admin-current-fair__icon"><i class="fas fa-calendar-check"></i></span>
+                    <div class="min-w-0">
+                        <span class="admin-eyebrow">FEIRA EM CONTEXTO</span>
+                        <h2 class="admin-current-fair__name"><%= feiraAtual.nome || 'Nenhuma feira selecionada' %></h2>
+                        <p class="admin-current-fair__meta">
+                            <% if (feiraAtual.inicioFeira && feiraAtual.fimFeira) { %>
+                                <i class="far fa-calendar-alt mr-1"></i>
+                                <%= new Date(feiraAtual.inicioFeira).toLocaleDateString('pt-BR') %> a <%= new Date(feiraAtual.fimFeira).toLocaleDateString('pt-BR') %>
+                            <% } else { %>
+                                Período não definido
+                            <% } %>
+                        </p>
+                    </div>
+                </div>
+                <div class="admin-current-fair__actions">
+                    <span class="admin-status-pill <%= feiraAtual.status === 'ativa' ? 'is-active' : 'is-archived' %>">
+                        <span></span><%= feiraAtual.status ? (feiraAtual.status === 'ativa' ? 'Ativa' : 'Arquivada') : 'Não definida' %>
+                    </span>
+                    <details class="admin-switch-fair">
+                        <summary><i class="fas fa-exchange-alt mr-2"></i>Trocar feira</summary>
+                        <form method="GET" action="/admin/dashboard" class="admin-switch-fair__form">
+                            <label for="feiraSelecionada">Selecionar outra feira</label>
+                            <select name="feiraId" id="feiraSelecionada">
+                                <% feiras.forEach(f => { %>
+                                    <option value="<%= f._id %>" <%= feiraAtual._id && feiraAtual._id.toString() === f._id.toString() ? 'selected' : '' %>>
+                                        <%= f.nome %> — <%= f.status === 'arquivada' ? 'Arquivada' : 'Ativa' %>
+                                    </option>
+                                <% }) %>
+                            </select>
+                            <button type="submit"><i class="fas fa-check mr-1"></i>Carregar feira</button>
+                        </form>
+                    </details>
+                </div>
             </div>
         </header>
-
-        <div class="mb-6 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
-            <form method="GET" action="/admin/dashboard" class="flex flex-wrap items-center gap-4">
-                <label for="feiraSelecionada" class="text-base font-medium text-gray-700">Selecionar Feira:</label>
-                <select name="feiraId" id="feiraSelecionada" class="...">
-                        <% feiras.forEach(f => { %>
-                        <option value="<%= f._id %>" <%= feiraAtual._id && feiraAtual._id.toString() === f._id.toString() ? 'selected' : '' %>>
-                        <%= f.nome %> - <%= f.status === 'arquivada' ? 'Arquivada' : 'Ativa' %>
-                     </option>
-                         <% }) %>
-                </select>
-                <button type="submit" class="bg-blue-600 text-white px-5 py-2 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out shadow-md w-full md:w-auto">
-                    <i class="fas fa-sync-alt mr-2"></i>Carregar
-                </button>
-            </form>
-        </div>
 
         <% if (feiraAtual && progressoFeira) { %>
         <details class="mb-6 rounded-lg border border-gray-200 bg-white shadow-sm group">
