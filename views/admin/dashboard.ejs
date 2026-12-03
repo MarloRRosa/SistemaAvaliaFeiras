@@ -623,6 +623,9 @@
         text-decoration:none !important; border:0 !important; box-shadow:none !important;
         line-height:1.5 !important;
     }
+    .timeline-step.is-actionable { cursor:pointer; transition:transform .15s ease,border-color .15s ease,background .15s ease,box-shadow .15s ease; }
+    .timeline-step.is-actionable:hover { transform:translateY(-2px); border-color:#9bb9e8 !important; background:#f3f7ff !important; box-shadow:0 5px 14px rgba(49,95,186,.09); }
+    .timeline-step.is-actionable:focus-visible { outline:3px solid rgba(49,95,186,.35); outline-offset:2px; }
     .admin-current-fair__date-value::before,
     .admin-current-fair__date-value::after { content:none !important; display:none !important; }
 
@@ -840,7 +843,22 @@
             <p class="mb-3 text-sm text-gray-500">Acompanhe as etapas de configuração desta feira. O andamento é atualizado conforme os cadastros são realizados.</p>
             <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <% progressoFeira.etapas.forEach((etapa, indice) => { %>
-                <li class="flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3">
+                <%
+                  const destinoEtapa = ({
+                    'Categorias': 'categorias',
+                    'Critérios de avaliação': 'criterios',
+                    'Projetos': 'projetos',
+                    'Avaliadores': 'avaliadores',
+                    'Avaliações e resultados': 'dashboard-geral'
+                  })[etapa.titulo];
+                  const etapaAcionavel = !etapa.concluida && Boolean(destinoEtapa);
+                %>
+                <li
+                  class="timeline-step flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3 <%= etapaAcionavel ? 'is-actionable' : '' %>"
+                  <%= etapaAcionavel ? 'role="button" tabindex="0" data-etapa-destino="' + destinoEtapa + '"' : '' %>
+                  <%= etapaAcionavel ? 'aria-label="Ir para ' + etapa.titulo + '"' : '' %>
+                  title="<%= etapaAcionavel ? 'Clique para abrir ' + etapa.titulo : (etapa.concluida ? 'Etapa concluída' : 'Etapa pendente') %>"
+                >
                   <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full <%= etapa.concluida ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600' %>">
                     <% if (etapa.concluida) { %>
                       <i class="fas fa-check" aria-label="Concluída"></i>
@@ -848,10 +866,17 @@
                       <%= indice + 1 %>
                     <% } %>
                   </span>
-                  <div class="min-w-0">
+                  <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold <%= etapa.concluida ? 'text-green-800' : 'text-gray-800' %>"><%= etapa.titulo %></h4>
                     <p class="mt-1 text-xs text-gray-600"><%= etapa.descricao %></p>
-                    <span class="mt-2 inline-block text-xs font-semibold <%= etapa.concluida ? 'text-green-700' : 'text-gray-500' %>"><%= etapa.concluida ? 'Concluída' : 'Pendente' %></span>
+                    <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold <%= etapa.concluida ? 'text-green-700' : (etapaAcionavel ? 'text-blue-700' : 'text-gray-500') %>">
+                      <% if (etapa.concluida) { %>
+                        Concluída
+                      <% } else { %>
+                        Pendente
+                        <% if (etapaAcionavel) { %><span class="ml-1"><i class="fas fa-arrow-right"></i> Abrir cadastro</span><% } %>
+                      <% } %>
+                    </span>
                   </div>
                 </li>
               <% }) %>
@@ -2778,6 +2803,34 @@ document.addEventListener('DOMContentLoaded', () => {
             // Fecha o menu no mobile ao clicar em uma aba
             if (window.innerWidth <= 768) {
                 closeSidebarMobile();
+            }
+        });
+    });
+
+    // Atalhos da linha do tempo: levam diretamente à aba correspondente.
+    const etapasAcionaveis = document.querySelectorAll('[data-etapa-destino]');
+    const abrirEtapaDestino = (elemento) => {
+        const tabId = elemento.dataset.etapaDestino;
+        if (!tabId || !document.getElementById(tabId)) return;
+
+        activateTab(tabId);
+        localStorage.setItem('activeTab', tabId);
+
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('tab', tabId);
+        window.history.pushState({ path: newUrl.href }, '', newUrl.href);
+
+        document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        if (window.innerWidth <= 768) closeSidebarMobile();
+    };
+
+    etapasAcionaveis.forEach(etapa => {
+        etapa.addEventListener('click', () => abrirEtapaDestino(etapa));
+        etapa.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                abrirEtapaDestino(etapa);
             }
         });
     });
