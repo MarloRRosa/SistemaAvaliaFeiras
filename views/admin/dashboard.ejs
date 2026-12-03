@@ -2825,35 +2825,35 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (window.innerWidth <= 768) closeSidebarMobile();
 
-        const botaoCadastro = elemento.dataset.etapaAcao
-            ? document.getElementById(elemento.dataset.etapaAcao)
-            : null;
+        const configuracaoModal = ({
+            categorias: { botao: 'btnAbrirModalCategoria', modal: 'modalCategoria', campo: '#nomeCategoria' },
+            criterios: { botao: 'btnAbrirModalCriterio', modal: 'modalCriterio', campo: '#nomeCriterio' },
+            projetos: { botao: 'btnAbrirModalProjeto', modal: 'modalProjeto', campo: '#titulo' },
+            avaliadores: { botao: 'btnAbrirModalAvaliador', modal: 'modalAvaliador', campo: '#nomeAvaliador' }
+        })[tabId];
 
-        if (botaoCadastro) {
-            const configuracaoModal = ({
-                btnAbrirModalCategoria: { modal: 'modalCategoria', campo: '#nomeCategoria' },
-                btnAbrirModalCriterio: { modal: 'modalCriterio', campo: '#nomeCriterio' },
-                btnAbrirModalProjeto: { modal: 'modalProjeto', campo: '#titulo' },
-                btnAbrirModalAvaliador: { modal: 'modalAvaliador', campo: '#nomeAvaliador' }
-            })[botaoCadastro.id];
+        if (configuracaoModal) {
+            const modal = document.getElementById(configuracaoModal.modal);
+            const botaoCadastro = document.getElementById(configuracaoModal.botao);
 
-            if (configuracaoModal) {
-                // Aciona a preparação original do formulário e garante a abertura do modal.
-                botaoCadastro.click();
-                const modal = document.getElementById(configuracaoModal.modal);
+            // O destino é definido pela aba, sem depender de atributos do cartão.
+            // O botão original prepara o formulário; a abertura explícita garante o modal.
+            if (botaoCadastro) botaoCadastro.click();
 
-                if (modal) {
-                    modal.classList.remove('hidden');
-                    modal.classList.add('flex');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
 
-                    const campo = modal.querySelector(configuracaoModal.campo);
-                    if (campo) {
-                        window.setTimeout(() => {
-                            campo.focus();
-                            if (typeof campo.select === 'function') campo.select();
-                        }, 100);
-                    }
+                const campo = modal.querySelector(configuracaoModal.campo);
+                if (campo) {
+                    window.setTimeout(() => {
+                        campo.focus();
+                        if (typeof campo.select === 'function') campo.select();
+                    }, 180);
                 }
+            } else {
+                console.error('Modal da etapa não encontrado:', configuracaoModal.modal);
+                document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
         } else {
             document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
