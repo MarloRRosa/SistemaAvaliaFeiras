@@ -389,7 +389,14 @@
     .admin-results-panel { width:100%; max-width:none; box-shadow:0 2px 8px rgba(15,23,42,.035); }
     .admin-results-title { text-align:left; color:#1e293b !important; letter-spacing:-.02em; }
     .admin-results-category { color:#334155; }
-    .admin-results-table-wrap { max-height:68vh; overflow:auto; background:#fff; }
+    /* Desktop: deixa a rolagem vertical com a página para o cabeçalho
+       da tabela permanecer visível durante a leitura dos resultados. */
+    .admin-results-table-wrap {
+      max-height:none;
+      overflow-x:visible;
+      overflow-y:visible;
+      background:#fff;
+    }
     .admin-results-table { width:100%; min-width:760px; border-collapse:separate; border-spacing:0; font-size:12px; }
     .admin-results-table thead th {
       position:sticky; top:0; z-index:4; padding:12px 11px;
@@ -431,7 +438,8 @@
     .legenda-resultados strong { color:#475569; }
     @media (max-width:767px) {
       .admin-results-panel { padding:13px !important; }
-      .admin-results-table-wrap { max-height:62vh; }
+      /* Em telas estreitas, mantém rolagem horizontal/vertical própria da tabela. */
+      .admin-results-table-wrap { max-height:62vh; overflow:auto; }
       .admin-results-table { min-width:720px; font-size:11px; }
       .admin-results-table thead th { padding:10px 8px; }
       .admin-results-table tbody td { padding:9px 8px; }
