@@ -2830,28 +2830,29 @@ document.addEventListener('DOMContentLoaded', () => {
             : null;
 
         if (botaoCadastro) {
-            // Reutiliza o evento existente do botão para abrir o modal oficial de cadastro.
-            botaoCadastro.click();
-            const modal = botaoCadastro.dataset.modalId
-                ? document.getElementById(botaoCadastro.dataset.modalId)
-                : botaoCadastro.id === 'btnAbrirModalCategoria' ? document.getElementById('modalCategoria')
-                : botaoCadastro.id === 'btnAbrirModalCriterio' ? document.getElementById('modalCriterio')
-                : botaoCadastro.id === 'btnAbrirModalProjeto' ? document.getElementById('modalProjeto')
-                : botaoCadastro.id === 'btnAbrirModalAvaliador' ? document.getElementById('modalAvaliador')
-                : null;
-
-            const campoInicial = ({
-                btnAbrirModalCategoria: '#nomeCategoria',
-                btnAbrirModalCriterio: '#nomeCriterio',
-                btnAbrirModalProjeto: '#titulo',
-                btnAbrirModalAvaliador: '#nomeAvaliador'
+            const configuracaoModal = ({
+                btnAbrirModalCategoria: { modal: 'modalCategoria', campo: '#nomeCategoria' },
+                btnAbrirModalCriterio: { modal: 'modalCriterio', campo: '#nomeCriterio' },
+                btnAbrirModalProjeto: { modal: 'modalProjeto', campo: '#titulo' },
+                btnAbrirModalAvaliador: { modal: 'modalAvaliador', campo: '#nomeAvaliador' }
             })[botaoCadastro.id];
 
-            if (modal && campoInicial) {
-                const campo = modal.querySelector(campoInicial);
-                if (campo) {
-                    campo.focus();
-                    if (typeof campo.select === 'function') campo.select();
+            if (configuracaoModal) {
+                // Aciona a preparação original do formulário e garante a abertura do modal.
+                botaoCadastro.click();
+                const modal = document.getElementById(configuracaoModal.modal);
+
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+
+                    const campo = modal.querySelector(configuracaoModal.campo);
+                    if (campo) {
+                        window.setTimeout(() => {
+                            campo.focus();
+                            if (typeof campo.select === 'function') campo.select();
+                        }, 100);
+                    }
                 }
             }
         } else {
