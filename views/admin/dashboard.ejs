@@ -603,7 +603,18 @@
     .admin-current-fair__icon { width:40px; height:40px; flex:0 0 40px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:#edf4ff; color:#315fba; font-size:16px; }
     .admin-eyebrow { display:block; margin-bottom:2px; color:#8491a5; font-size:9px; font-weight:800; letter-spacing:.11em; }
     .admin-current-fair__name { margin:0; color:#1e293b; font-size:18px; font-weight:750; line-height:1.25; }
-    .admin-current-fair__meta { margin:3px 0 0; color:#7b8798; font-size:11px; }
+    .admin-current-fair__meta {
+        position:relative; z-index:1; display:block; margin:3px 0 0;
+        color:#7b8798; font-size:11px; line-height:1.5;
+        text-decoration:none !important; border:0 !important;
+        background:none !important; background-image:none !important;
+        box-shadow:none !important;
+    }
+    .admin-current-fair__meta::before,
+    .admin-current-fair__meta::after,
+    .admin-current-fair__meta *::before,
+    .admin-current-fair__meta *::after { content:none !important; display:none !important; }
+    .admin-current-fair__meta * { text-decoration:none !important; border:0 !important; background:none !important; box-shadow:none !important; }
     .admin-current-fair__actions { display:flex; align-items:center; gap:12px; flex:0 0 auto; }
     .admin-status-pill { display:inline-flex; align-items:center; gap:7px; padding:5px 10px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
     .admin-status-pill span { width:6px; height:6px; border-radius:50%; background:currentColor; }
