@@ -742,45 +742,51 @@
         </div>
 
         <% if (feiraAtual && progressoFeira) { %>
-        <section class="mb-6 rounded-lg border border-gray-200 bg-white p-5 shadow-sm" aria-labelledby="linhaTempoFeiraTitulo">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 id="linhaTempoFeiraTitulo" class="text-lg font-bold text-gray-800">
-                <i class="fas fa-route mr-2 text-blue-600"></i>Organização da feira
-              </h3>
-              <p class="mt-1 text-sm text-gray-500">Acompanhe as etapas de configuração desta feira. O andamento é atualizado conforme os cadastros são realizados.</p>
-            </div>
-            <div class="min-w-36">
-              <div class="mb-1 flex items-center justify-between text-sm">
-                <span class="font-semibold text-gray-700">Progresso</span>
-                <span class="font-bold text-blue-700"><%= progressoFeira.percentual %>%</span>
+        <details class="mb-6 rounded-lg border border-gray-200 bg-white shadow-sm group">
+          <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 p-4">
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <i class="fas fa-route"></i>
+              </span>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-gray-800">Organização da feira</h3>
+                <p class="text-xs text-gray-500"><%= progressoFeira.concluidas %> de <%= progressoFeira.total %> etapas concluídas</p>
               </div>
-              <div class="h-2 overflow-hidden rounded-full bg-gray-200">
-                <div class="h-full rounded-full bg-blue-600 transition-all" style="width: <%= progressoFeira.percentual %>%"></div>
-              </div>
-              <p class="mt-1 text-right text-xs text-gray-500"><%= progressoFeira.concluidas %> de <%= progressoFeira.total %> etapas</p>
             </div>
-          </div>
-          <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <% progressoFeira.etapas.forEach((etapa, indice) => { %>
-              <li class="flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3">
-                <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full <%= etapa.concluida ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600' %>">
-                  <% if (etapa.concluida) { %>
-                    <i class="fas fa-check" aria-label="Concluída"></i>
-                  <% } else { %>
-                    <%= indice + 1 %>
-                  <% } %>
-                </span>
-                <div class="min-w-0">
-                  <h4 class="text-sm font-semibold <%= etapa.concluida ? 'text-green-800' : 'text-gray-800' %>"><%= etapa.titulo %></h4>
-                  <p class="mt-1 text-xs text-gray-600"><%= etapa.descricao %></p>
-                  <span class="mt-2 inline-block text-xs font-semibold <%= etapa.concluida ? 'text-green-700' : 'text-gray-500' %>"><%= etapa.concluida ? 'Concluída' : 'Pendente' %></span>
+            <div class="flex items-center gap-3">
+              <div class="w-28 sm:w-40">
+                <div class="mb-1 text-right text-sm font-bold text-blue-700"><%= progressoFeira.percentual %>%</div>
+                <div class="h-2 overflow-hidden rounded-full bg-gray-200">
+                  <div class="h-full rounded-full bg-blue-600 transition-all" style="width: <%= progressoFeira.percentual %>%"></div>
                 </div>
-              </li>
-            <% }) %>
-          </ol>
-        </section>
-        <% } %>
+              </div>
+              <span class="whitespace-nowrap text-sm font-semibold text-blue-600">
+                Ver etapas <i class="fas fa-chevron-down ml-1 transition-transform group-open:rotate-180"></i>
+              </span>
+            </div>
+          </summary>
+          <div class="border-t border-gray-100 px-4 pb-4 pt-3">
+            <p class="mb-3 text-sm text-gray-500">Acompanhe as etapas de configuração desta feira. O andamento é atualizado conforme os cadastros são realizados.</p>
+            <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <% progressoFeira.etapas.forEach((etapa, indice) => { %>
+                <li class="flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3">
+                  <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full <%= etapa.concluida ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600' %>">
+                    <% if (etapa.concluida) { %>
+                      <i class="fas fa-check" aria-label="Concluída"></i>
+                    <% } else { %>
+                      <%= indice + 1 %>
+                    <% } %>
+                  </span>
+                  <div class="min-w-0">
+                    <h4 class="text-sm font-semibold <%= etapa.concluida ? 'text-green-800' : 'text-gray-800' %>"><%= etapa.titulo %></h4>
+                    <p class="mt-1 text-xs text-gray-600"><%= etapa.descricao %></p>
+                    <span class="mt-2 inline-block text-xs font-semibold <%= etapa.concluida ? 'text-green-700' : 'text-gray-500' %>"><%= etapa.concluida ? 'Concluída' : 'Pendente' %></span>
+                  </div>
+                </li>
+              <% }) %>
+            </ol>
+          </div>
+        </details>
 
    <div class="tab-content p-6 bg-white rounded-lg shadow-inner border border-gray-200 <%= activeTab !== 'dashboard-geral' ? 'hidden' : '' %>" id="dashboard-geral">
     <%- include('dashboard-geral-content', {
