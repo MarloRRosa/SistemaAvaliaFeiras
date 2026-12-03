@@ -2907,6 +2907,7 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
         feiras,
         escolas,
         feiraAtual: null,
+        progressoFeira: null,
         projetos: [],
         categorias: [],
         criterios: [],
@@ -3414,6 +3415,50 @@ for (const categoria in relatorioFinalPorProjeto) {
   status: 'pendente'
 }).lean();
 
+// Linha do tempo: o progresso é calculado com os dados reais da feira selecionada.
+const etapasProgressoFeira = [
+  {
+    titulo: 'Dados da feira',
+    descricao: 'Nome e período de realização',
+    concluida: Boolean(feiraAtual.nome && feiraAtual.inicioFeira && feiraAtual.fimFeira)
+  },
+  {
+    titulo: 'Categorias',
+    descricao: `${categoriasFetched.length} categoria(s) cadastrada(s)`,
+    concluida: categoriasFetched.length > 0
+  },
+  {
+    titulo: 'Critérios de avaliação',
+    descricao: `${criteriosOficiais.length} critério(s) configurado(s)`,
+    concluida: criteriosOficiais.length > 0
+  },
+  {
+    titulo: 'Projetos',
+    descricao: `${projetosFetched.length} projeto(s) inscrito(s)`,
+    concluida: projetosFetched.length > 0
+  },
+  {
+    titulo: 'Avaliadores',
+    descricao: `${avaliadoresFetched.length} avaliador(es) cadastrado(s)`,
+    concluida: avaliadoresFetched.length > 0
+  },
+  {
+    titulo: 'Avaliações e resultados',
+    descricao: projetosFetched.length
+      ? `${projetosAvaliadosCompletosCount} de ${projetosFetched.length} projeto(s) com avaliação concluída`
+      : 'Aguardando o cadastro de projetos',
+    concluida: projetosFetched.length > 0 &&
+      projetosAvaliadosCompletosCount === projetosFetched.length
+  }
+];
+const etapasConcluidas = etapasProgressoFeira.filter(etapa => etapa.concluida).length;
+const progressoFeira = {
+  etapas: etapasProgressoFeira,
+  concluidas: etapasConcluidas,
+  total: etapasProgressoFeira.length,
+  percentual: Math.round((etapasConcluidas / etapasProgressoFeira.length) * 100)
+};
+
 const mensagens = await Mensagem.find({ autorId: req.session.adminEscola.id })
   .sort({ dataEnvio: -1 })
   .lean();
@@ -3427,6 +3472,7 @@ const mensagens = await Mensagem.find({ autorId: req.session.adminEscola.id })
   feiras,
   escolas,
   feiraAtual: feiraAtual ? feiraAtual.toObject() : null,
+  progressoFeira,
   projetos: projetosFetched,
   categorias: categoriasFetched,
   criterios: criteriosOficiais,
