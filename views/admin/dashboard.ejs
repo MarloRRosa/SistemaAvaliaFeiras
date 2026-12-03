@@ -615,6 +615,17 @@
     .admin-current-fair__meta *::before,
     .admin-current-fair__meta *::after { content:none !important; display:none !important; }
     .admin-current-fair__meta * { text-decoration:none !important; border:0 !important; background:none !important; box-shadow:none !important; }
+    .admin-current-fair__meta { display:flex !important; align-items:center; gap:5px; position:relative !important; isolation:isolate; }
+    .admin-current-fair__date-label { display:inline-flex; align-items:center; color:#8a96a8; white-space:nowrap; }
+    .admin-current-fair__date-value {
+        display:inline-block !important; position:relative !important; z-index:2 !important;
+        padding:0 3px !important; color:#7b8798 !important; background:#fff !important;
+        text-decoration:none !important; border:0 !important; box-shadow:none !important;
+        line-height:1.5 !important;
+    }
+    .admin-current-fair__date-value::before,
+    .admin-current-fair__date-value::after { content:none !important; display:none !important; }
+
     .admin-current-fair__actions { display:flex; align-items:center; gap:12px; flex:0 0 auto; }
     .admin-status-pill { display:inline-flex; align-items:center; gap:7px; padding:5px 10px; border-radius:999px; font-size:10px; font-weight:700; white-space:nowrap; }
     .admin-status-pill span { width:6px; height:6px; border-radius:50%; background:currentColor; }
@@ -767,14 +778,16 @@
                     <div class="min-w-0">
                         <span class="admin-eyebrow">FEIRA EM CONTEXTO</span>
                         <h2 class="admin-current-fair__name"><%= feiraAtual.nome || 'Nenhuma feira selecionada' %></h2>
-                        <p class="admin-current-fair__meta">
-                            <% if (feiraAtual.inicioFeira && feiraAtual.fimFeira) { %>
-                                <i class="far fa-calendar-alt mr-1"></i>
-                                <%= new Date(feiraAtual.inicioFeira).toLocaleDateString('pt-BR') %> a <%= new Date(feiraAtual.fimFeira).toLocaleDateString('pt-BR') %>
-                            <% } else { %>
-                                Período não definido
-                            <% } %>
-                        </p>
+                        <div class="admin-current-fair__meta">
+                            <span class="admin-current-fair__date-label"><i class="far fa-calendar-alt mr-1"></i>Período:</span>
+                            <span class="admin-current-fair__date-value">
+                                <% if (feiraAtual.inicioFeira && feiraAtual.fimFeira) { %>
+                                    <%= new Date(feiraAtual.inicioFeira).toLocaleDateString('pt-BR') %> a <%= new Date(feiraAtual.fimFeira).toLocaleDateString('pt-BR') %>
+                                <% } else { %>
+                                    Não definido
+                                <% } %>
+                            </span>
+                        </div>
                     </div>
                 </div>
                 <div class="admin-current-fair__actions">
