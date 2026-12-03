@@ -281,160 +281,108 @@
 
 
   <!-- ===================================================== -->
-  <!-- CARDS DE RESUMO                                       -->
+  <!-- INDICADORES RESUMIDOS DA FEIRA                         -->
   <!-- ===================================================== -->
 
-  <div
-    class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-  >
+  <%
+    const listaProjetosResumo = Object.values(projetosPorCategoria || {}).reduce(
+      (lista, grupo) => lista.concat(Array.isArray(grupo) ? grupo : []),
+      []
+    );
+    const totalProjetosResumo = listaProjetosResumo.length;
+    const totalAvaliadoresResumo = Array.isArray(avaliadores) ? avaliadores.length : 0;
+    const avaliadoresAtivosResumo = Array.isArray(avaliadores)
+      ? avaliadores.filter(a => a.ativo).length
+      : 0;
+    const totalAvaliacoesResumo = listaProjetosResumo.reduce(
+      (total, projeto) => total + Number(projeto.avaliacoesFeitas || projeto.numAvaliacoes || 0),
+      0
+    );
+    const projetosPendentesResumo = listaProjetosResumo.filter(
+      projeto => projeto.statusAvaliacao !== 'Avaliado'
+    ).length;
+  %>
 
+  <section class="admin-summary-grid" aria-label="Resumo da feira">
+    <article class="admin-summary-card">
+      <div class="admin-summary-card__top">
+        <span class="admin-summary-card__icon icon-projects"><i class="fas fa-lightbulb"></i></span>
+        <span class="admin-summary-card__label">Projetos inscritos</span>
+      </div>
+      <strong class="admin-summary-card__value"><%= totalProjetosResumo %></strong>
+      <span class="admin-summary-card__detail">Em todas as categorias</span>
+    </article>
 
-    <!-- =================================================== -->
-    <!-- PROJETOS POR CATEGORIA                              -->
-    <!-- =================================================== -->
+    <article class="admin-summary-card">
+      <div class="admin-summary-card__top">
+        <span class="admin-summary-card__icon icon-evaluators"><i class="fas fa-user-check"></i></span>
+        <span class="admin-summary-card__label">Avaliadores</span>
+      </div>
+      <strong class="admin-summary-card__value"><%= totalAvaliadoresResumo %></strong>
+      <span class="admin-summary-card__detail"><%= avaliadoresAtivosResumo %> ativos</span>
+    </article>
 
-    <div
-      class="bg-white p-6 rounded-xl shadow-md border border-gray-200"
-    >
+    <article class="admin-summary-card">
+      <div class="admin-summary-card__top">
+        <span class="admin-summary-card__icon icon-evaluations"><i class="fas fa-clipboard-check"></i></span>
+        <span class="admin-summary-card__label">Avaliações realizadas</span>
+      </div>
+      <strong class="admin-summary-card__value"><%= totalAvaliacoesResumo %></strong>
+      <span class="admin-summary-card__detail">Registros vinculados aos projetos</span>
+    </article>
 
-      <h2
-        class="text-xl font-semibold text-indigo-600 mb-4 text-center"
-      >
-        Projetos por Categoria
-      </h2>
+    <article class="admin-summary-card">
+      <div class="admin-summary-card__top">
+        <span class="admin-summary-card__icon icon-pending"><i class="fas fa-hourglass-half"></i></span>
+        <span class="admin-summary-card__label">Projetos pendentes</span>
+      </div>
+      <strong class="admin-summary-card__value"><%= projetosPendentesResumo %></strong>
+      <span class="admin-summary-card__detail">Ainda não concluíram a avaliação</span>
+    </article>
+  </section>
 
-
-      <ul
-        class="space-y-2 text-gray-700 text-base"
-      >
-
-        <% if (
-          projetosPorCategoria &&
-          Object.keys(projetosPorCategoria).length > 0
-        ) { %>
-
-
-          <%
-            const categoriasProjetos =
-              Object
-                .keys(projetosPorCategoria)
-                .sort((a, b) =>
-                  a.localeCompare(
-                    b,
-                    'pt-BR',
-                    {
-                      numeric: true
-                    }
-                  )
-                );
-          %>
-
-
-          <% categoriasProjetos.forEach(categoria => { %>
-
-            <li
-              class="flex justify-between items-center"
-            >
-
-              <span>
-                <%= categoria %>
-              </span>
-
-
-              <span
-                class="font-medium bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm"
-              >
-
-                <%= projetosPorCategoria[categoria].length %>
-
-              </span>
-
-            </li>
-
-          <% }); %>
-
-
-        <% } else { %>
-
-
-          <li>
-            Nenhuma categoria ou projeto encontrado.
-          </li>
-
-
-        <% } %>
-
-      </ul>
-
-    </div>
-
-
-    <!-- =================================================== -->
-    <!-- AVALIADORES                                         -->
-    <!-- =================================================== -->
-
-    <div
-      class="bg-white p-6 rounded-xl shadow-md border border-gray-200"
-    >
-
-      <h2
-        class="text-xl font-semibold text-green-600 mb-4 text-center"
-      >
-        Avaliadores Registrados
-      </h2>
-
-
-      <p class="text-base text-gray-700">
-
-        Total:
-
-        <span
-          class="font-medium text-green-700"
-        >
-          <%= avaliadores ? avaliadores.length : 0 %>
-        </span>
-
-      </p>
-
-
-      <p class="text-base text-gray-700">
-
-        Ativos:
-
-        <span
-          class="font-medium text-green-500"
-        >
-          <%=
-            avaliadores
-              ? avaliadores.filter(a => a.ativo).length
-              : 0
-          %>
-        </span>
-
-      </p>
-
-
-      <p class="text-base text-gray-700">
-
-        Inativos:
-
-        <span
-          class="font-medium text-red-500"
-        >
-          <%=
-            avaliadores
-              ? avaliadores.filter(a => !a.ativo).length
-              : 0
-          %>
-        </span>
-
-      </p>
-
-    </div>
-
-
-  </div>
-
+  <style>
+    .admin-summary-grid {
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:14px;
+      width:100%;
+      margin:0 auto 22px;
+    }
+    .admin-summary-card {
+      min-width:0;
+      padding:17px 18px 15px;
+      border:1px solid #e5eaf2;
+      border-radius:11px;
+      background:#fff;
+      box-shadow:0 2px 7px rgba(15,23,42,.035);
+    }
+    .admin-summary-card__top {
+      display:flex;
+      align-items:center;
+      gap:9px;
+      margin-bottom:13px;
+    }
+    .admin-summary-card__icon {
+      display:inline-flex;
+      width:32px;
+      height:32px;
+      flex:0 0 32px;
+      align-items:center;
+      justify-content:center;
+      border-radius:9px;
+      font-size:13px;
+    }
+    .admin-summary-card__icon.icon-projects { background:#edf4ff; color:#315fba; }
+    .admin-summary-card__icon.icon-evaluators { background:#eaf7f0; color:#18845b; }
+    .admin-summary-card__icon.icon-evaluations { background:#f1edff; color:#7055b5; }
+    .admin-summary-card__icon.icon-pending { background:#fff5e8; color:#b7791f; }
+    .admin-summary-card__label { color:#64748b; font-size:12px; font-weight:650; line-height:1.3; }
+    .admin-summary-card__value { display:block; color:#1e293b; font-size:27px; font-weight:750; line-height:1; letter-spacing:-.04em; }
+    .admin-summary-card__detail { display:block; margin-top:8px; color:#94a3b8; font-size:10px; line-height:1.4; }
+    @media (max-width:1100px) { .admin-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:560px) { .admin-summary-grid { gap:9px; } .admin-summary-card { padding:13px; } .admin-summary-card__top { align-items:flex-start; gap:7px; margin-bottom:10px; } .admin-summary-card__label { font-size:11px; } .admin-summary-card__value { font-size:24px; } }
+  </style>
 
   <!-- ===================================================== -->
   <!-- RESULTADOS                                            -->
