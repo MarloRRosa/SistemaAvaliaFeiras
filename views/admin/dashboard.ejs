@@ -843,25 +843,7 @@
             <p class="mb-3 text-sm text-gray-500">Acompanhe as etapas de configuração desta feira. O andamento é atualizado conforme os cadastros são realizados.</p>
             <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <% progressoFeira.etapas.forEach((etapa, indice) => { %>
-                <%
-                  const configuracaoDestinoEtapa = ({
-                    'Categorias': { aba: 'categorias', botao: 'btnAbrirModalCategoria', campo: '#nomeCategoria' },
-                    'Critérios de avaliação': { aba: 'criterios', botao: 'btnAbrirModalCriterio', campo: '#nomeCriterio' },
-                    'Projetos': { aba: 'projetos', botao: 'btnAbrirModalProjeto', campo: '#titulo' },
-                    'Avaliadores': { aba: 'avaliadores', botao: 'btnAbrirModalAvaliador', campo: '#nomeAvaliador' },
-                    'Avaliações e resultados': { aba: 'dashboard-geral', alvo: '#dashboard-geral' }
-                  })[etapa.titulo];
-                  const destinoEtapa = configuracaoDestinoEtapa ? configuracaoDestinoEtapa.aba : null;
-                  const acaoEtapa = configuracaoDestinoEtapa ? (configuracaoDestinoEtapa.botao || '') : '';
-                  const etapaAcionavel = !etapa.concluida && Boolean(destinoEtapa);
-                %>
-                <li
-                  class="timeline-step flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3 <%= etapaAcionavel ? 'is-actionable' : '' %>"
-                  <%= etapaAcionavel ? 'role="button" tabindex="0" data-etapa-destino="' + destinoEtapa + '"' : '' %>
-                  <%= etapaAcionavel && acaoEtapa ? 'data-etapa-acao="' + acaoEtapa + '"' : '' %>
-                  <%= etapaAcionavel ? 'aria-label="Abrir cadastro: ' + etapa.titulo + '"' : '' %>
-                  title="<%= etapaAcionavel ? 'Clique para abrir ' + etapa.titulo : (etapa.concluida ? 'Etapa concluída' : 'Etapa pendente') %>"
-                >
+                <li class="flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3">
                   <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full <%= etapa.concluida ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600' %>">
                     <% if (etapa.concluida) { %>
                       <i class="fas fa-check" aria-label="Concluída"></i>
@@ -872,13 +854,8 @@
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold <%= etapa.concluida ? 'text-green-800' : 'text-gray-800' %>"><%= etapa.titulo %></h4>
                     <p class="mt-1 text-xs text-gray-600"><%= etapa.descricao %></p>
-                    <span class="mt-2 inline-flex items-center gap-1 text-xs font-semibold <%= etapa.concluida ? 'text-green-700' : (etapaAcionavel ? 'text-blue-700' : 'text-gray-500') %>">
-                      <% if (etapa.concluida) { %>
-                        Concluída
-                      <% } else { %>
-                        Pendente
-                        <% if (etapaAcionavel) { %><span class="ml-1"><i class="fas fa-arrow-right"></i> Abrir cadastro</span><% } %>
-                      <% } %>
+                    <span class="mt-2 inline-flex items-center text-xs font-semibold <%= etapa.concluida ? 'text-green-700' : 'text-gray-500' %>">
+                      <%= etapa.concluida ? 'Concluída' : 'Pendente' %>
                     </span>
                   </div>
                 </li>
@@ -2810,65 +2787,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Atalhos da linha do tempo: levam diretamente à aba correspondente.
-    const etapasAcionaveis = document.querySelectorAll('[data-etapa-destino]');
-    const abrirEtapaDestino = (elemento) => {
-        const tabId = elemento.dataset.etapaDestino;
-        if (!tabId || !document.getElementById(tabId)) return;
-
-        activateTab(tabId);
-        localStorage.setItem('activeTab', tabId);
-
-        const newUrl = new URL(window.location.href);
-        newUrl.searchParams.set('tab', tabId);
-        window.history.pushState({ path: newUrl.href }, '', newUrl.href);
-
-        if (window.innerWidth <= 768) closeSidebarMobile();
-
-        const configuracaoModal = ({
-            categorias: { botao: 'btnAbrirModalCategoria', modal: 'modalCategoria', campo: '#nomeCategoria' },
-            criterios: { botao: 'btnAbrirModalCriterio', modal: 'modalCriterio', campo: '#nomeCriterio' },
-            projetos: { botao: 'btnAbrirModalProjeto', modal: 'modalProjeto', campo: '#titulo' },
-            avaliadores: { botao: 'btnAbrirModalAvaliador', modal: 'modalAvaliador', campo: '#nomeAvaliador' }
-        })[tabId];
-
-        if (configuracaoModal) {
-            const modal = document.getElementById(configuracaoModal.modal);
-            const botaoCadastro = document.getElementById(configuracaoModal.botao);
-
-            // O destino é definido pela aba, sem depender de atributos do cartão.
-            // O botão original prepara o formulário; a abertura explícita garante o modal.
-            if (botaoCadastro) botaoCadastro.click();
-
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-
-                const campo = modal.querySelector(configuracaoModal.campo);
-                if (campo) {
-                    window.setTimeout(() => {
-                        campo.focus();
-                        if (typeof campo.select === 'function') campo.select();
-                    }, 180);
-                }
-            } else {
-                console.error('Modal da etapa não encontrado:', configuracaoModal.modal);
-                document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        } else {
-            document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-    };
-
-    etapasAcionaveis.forEach(etapa => {
-        etapa.addEventListener('click', () => abrirEtapaDestino(etapa));
-        etapa.addEventListener('keydown', event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                abrirEtapaDestino(etapa);
-            }
-        });
-    });
+    // A linha do tempo permanece informativa; a navegação é feita pelo menu lateral.
 
     // Aplica estado do sidebar ao carregar
     const applySidebarState = () => {
