@@ -844,19 +844,22 @@
             <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <% progressoFeira.etapas.forEach((etapa, indice) => { %>
                 <%
-                  const destinoEtapa = ({
-                    'Categorias': 'categorias',
-                    'Critérios de avaliação': 'criterios',
-                    'Projetos': 'projetos',
-                    'Avaliadores': 'avaliadores',
-                    'Avaliações e resultados': 'dashboard-geral'
+                  const configuracaoDestinoEtapa = ({
+                    'Categorias': { aba: 'categorias', botao: 'btnAbrirModalCategoria', campo: '#nomeCategoria' },
+                    'Critérios de avaliação': { aba: 'criterios', botao: 'btnAbrirModalCriterio', campo: '#nomeCriterio' },
+                    'Projetos': { aba: 'projetos', botao: 'btnAbrirModalProjeto', campo: '#titulo' },
+                    'Avaliadores': { aba: 'avaliadores', botao: 'btnAbrirModalAvaliador', campo: '#nomeAvaliador' },
+                    'Avaliações e resultados': { aba: 'dashboard-geral', alvo: '#dashboard-geral' }
                   })[etapa.titulo];
+                  const destinoEtapa = configuracaoDestinoEtapa ? configuracaoDestinoEtapa.aba : null;
+                  const acaoEtapa = configuracaoDestinoEtapa ? (configuracaoDestinoEtapa.botao || '') : '';
                   const etapaAcionavel = !etapa.concluida && Boolean(destinoEtapa);
                 %>
                 <li
                   class="timeline-step flex items-start gap-3 rounded-lg border <%= etapa.concluida ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %> p-3 <%= etapaAcionavel ? 'is-actionable' : '' %>"
                   <%= etapaAcionavel ? 'role="button" tabindex="0" data-etapa-destino="' + destinoEtapa + '"' : '' %>
-                  <%= etapaAcionavel ? 'aria-label="Ir para ' + etapa.titulo + '"' : '' %>
+                  <%= etapaAcionavel && acaoEtapa ? 'data-etapa-acao="' + acaoEtapa + '"' : '' %>
+                  <%= etapaAcionavel ? 'aria-label="Abrir cadastro: ' + etapa.titulo + '"' : '' %>
                   title="<%= etapaAcionavel ? 'Clique para abrir ' + etapa.titulo : (etapa.concluida ? 'Etapa concluída' : 'Etapa pendente') %>"
                 >
                   <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full <%= etapa.concluida ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-600' %>">
@@ -2820,9 +2823,40 @@ document.addEventListener('DOMContentLoaded', () => {
         newUrl.searchParams.set('tab', tabId);
         window.history.pushState({ path: newUrl.href }, '', newUrl.href);
 
-        document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
-
         if (window.innerWidth <= 768) closeSidebarMobile();
+
+        const botaoCadastro = elemento.dataset.etapaAcao
+            ? document.getElementById(elemento.dataset.etapaAcao)
+            : null;
+
+        if (botaoCadastro) {
+            // Reutiliza o evento existente do botão para abrir o modal oficial de cadastro.
+            botaoCadastro.click();
+            const modal = botaoCadastro.dataset.modalId
+                ? document.getElementById(botaoCadastro.dataset.modalId)
+                : botaoCadastro.id === 'btnAbrirModalCategoria' ? document.getElementById('modalCategoria')
+                : botaoCadastro.id === 'btnAbrirModalCriterio' ? document.getElementById('modalCriterio')
+                : botaoCadastro.id === 'btnAbrirModalProjeto' ? document.getElementById('modalProjeto')
+                : botaoCadastro.id === 'btnAbrirModalAvaliador' ? document.getElementById('modalAvaliador')
+                : null;
+
+            const campoInicial = ({
+                btnAbrirModalCategoria: '#nomeCategoria',
+                btnAbrirModalCriterio: '#nomeCriterio',
+                btnAbrirModalProjeto: '#titulo',
+                btnAbrirModalAvaliador: '#nomeAvaliador'
+            })[botaoCadastro.id];
+
+            if (modal && campoInicial) {
+                const campo = modal.querySelector(campoInicial);
+                if (campo) {
+                    campo.focus();
+                    if (typeof campo.select === 'function') campo.select();
+                }
+            }
+        } else {
+            document.getElementById(tabId).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     };
 
     etapasAcionaveis.forEach(etapa => {
