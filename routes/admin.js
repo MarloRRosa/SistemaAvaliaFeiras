@@ -69,7 +69,7 @@ async function generateUniquePin(length = 6, maxAttempts = 20) {
     const pin = generatePin(length);
 
     // Compara hashes, sem depender de PIN em texto puro.
-    const exists = await Avaliador.exists({ pinHash: hashPin(pin) });
+    const exists = await Avaliador.exists({ $or: [{ pinHash: hashPin(pin) }, { pin }] });
     if (!exists) return pin;
   }
 
@@ -97,35 +97,6 @@ function formatarDataParaInput(dateString) {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-}
-
-// Função para enviar e-mail de redefinição de PIN para avaliador
-async function sendResetPinEmail(avaliador) {
-  const html = `
-    <p>Olá, ${avaliador.nome},</p>
-    <p>Seu PIN de acesso ao sistema AvaliaFeiras foi redefinido.</p>
-    <p>Seu novo PIN é: <strong>${avaliador.pin}</strong></p>
-    <p>Por favor, utilize este PIN para acessar sua conta de avaliador.</p>
-    <p>Se você não solicitou esta redefinição, por favor, ignore este e-mail.</p>
-    <br>
-    <p>Atenciosamente,</p>
-    <p>Equipe AvaliaFeiras</p>
-  `;
-
-  try {
-    await sendEmail({
-      to: avaliador.email,
-      subject: 'Redefinição de PIN do Avaliador - AvaliaFeiras',
-      html,
-      from: process.env.EMAIL_FROM, // se seu emailSender já define "from", pode remover esta linha
-    });
-
-    console.log(`Email de redefinição de PIN enviado para ${avaliador.email}`);
-    return true;
-  } catch (error) {
-    console.error(`Erro ao enviar email de redefinição de PIN para ${avaliador.email}:`, error);
-    return false;
-  }
 }
 
 // ===========================================
@@ -4769,9 +4740,25 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
     });
 
     await novo.save();
+
+    const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
+    await sendEmail({
+      to: novo.email,
+      subject: 'Acesso ao AvaliaFeiras',
+      from: fromAddress,
+      html: `
+        <p>Olá ${novo.nome},</p>
+        <p>Seu pré-cadastro foi aprovado e você já pode acessar o AvaliaFeiras.</p>
+        <p><strong>PIN de acesso:</strong> ${pin}</p>
+        <p><a href="${url}">Acessar diretamente o AvaliaFeiras</a></p>
+        <p>Você também pode utilizar o PIN na tela de login.</p>
+        <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
+      `
+    });
+
     await PreCadastroAvaliador.findByIdAndDelete(pre._id);
 
-    req.flash('success_msg', 'Avaliador aprovado com sucesso.');
+    req.flash('success_msg', 'Avaliador aprovado e dados de acesso enviados por e-mail.');
     res.redirect('/admin/dashboard?tab=avaliadores');
   } catch (err) {
     console.error('Erro ao aprovar pré-cadastro:', err);
