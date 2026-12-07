@@ -28,11 +28,23 @@
     
 
     <main class="pt-24 max-w-6xl mx-auto p-6 flex-grow"> <!-- Adicionado flex-grow para empurrar o footer para baixo -->
-        <% if (success_msg) { %>
-            <div class="bg-green-200 p-2 mb-4 rounded"><%= success_msg %></div>
+        <%
+            const successMessages = typeof success_msg !== 'undefined'
+                ? (Array.isArray(success_msg) ? success_msg.filter(Boolean) : [success_msg].filter(Boolean))
+                : [];
+            const errorMessages = typeof error_msg !== 'undefined'
+                ? (Array.isArray(error_msg) ? error_msg.filter(Boolean) : [error_msg].filter(Boolean))
+                : [];
+        %>
+        <% if (successMessages.length > 0) { %>
+            <div class="bg-green-100 border border-green-200 text-green-800 p-3 mb-4 rounded-lg" role="status">
+                <%= successMessages.join(' ') %>
+            </div>
         <% } %>
-        <% if (error_msg) { %>
-            <div class="bg-red-200 p-2 mb-4 rounded"><%= error_msg %></div>
+        <% if (errorMessages.length > 0) { %>
+            <div class="bg-red-100 border border-red-200 text-red-800 p-3 mb-4 rounded-lg" role="alert">
+                <%= errorMessages.join(' ') %>
+            </div>
         <% } %>
         <%- body %> <!-- Conteúdo da view específica será injetado aqui -->
     </main>
