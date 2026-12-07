@@ -167,6 +167,7 @@ router.post('/login', limitarTentativasPin, async (req, res) => {
             return res.redirect('/avaliador/login');
         }
 
+        tentativasPin.delete(req.ip || req.socket.remoteAddress || 'desconhecido');
         return iniciarSessaoAvaliador(req, res, avaliador);
     } catch (err) {
         console.error('Erro no login do avaliador:', err);
