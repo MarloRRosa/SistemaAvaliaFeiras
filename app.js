@@ -11,6 +11,17 @@ const MongoDBStore = require('connect-mongodb-session')(session);
 const methodOverride = require('method-override');
 const isProduction = process.env.NODE_ENV === 'production';
 
+// Em produção, não permitir inicialização com configurações inseguras ou locais.
+if (isProduction && !process.env.MONGO_URI) {
+    throw new Error('MONGO_URI não está configurada no ambiente de produção.');
+}
+
+if (isProduction && !process.env.SESSION_SECRET) {
+    throw new Error('SESSION_SECRET não está configurada no ambiente de produção.');
+}
+
+const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/avaliafeiras';
+
 // Importa função auxiliar
 const { formatarDatasParaInput } = require('./utils/helpers');
 
@@ -19,7 +30,7 @@ const app = express();
 // =====================
 // Conexão com MongoDB
 // =====================
-mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/avaliafeiras')
+mongoose.connect(mongoUri)
     .then(() => console.log('🟢 MongoDB conectado com sucesso!'))
     .catch(err => console.error('🔴 Erro ao conectar ao MongoDB:', err));
 
@@ -27,7 +38,7 @@ mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/avaliafeira
 // Configuração do MongoDB Session Store
 // =====================
 const store = new MongoDBStore({
-    uri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/avaliafeiras',
+    uri: mongoUri,
     collection: 'sessions',
     expires: 1000 * 60 * 60 * 24
 });
@@ -55,7 +66,7 @@ app.use(express.json());
 // Configuração da Sessão
 // =====================
 app.use(session({
-    secret: process.env.SESSION_SECRET || 'sua-chave-secreta-de-desenvolvimento',
+    secret: process.env.SESSION_SECRET || 'chave-local-apenas-para-desenvolvimento',
     resave: false,
     saveUninitialized: false,
     store: store,
