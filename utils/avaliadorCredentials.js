@@ -4,9 +4,9 @@
 const crypto = require('crypto');
 
 function getPepper() {
-  const pepper = process.env.AVALIADOR_PIN_SECRET || process.env.SESSION_SECRET;
+  const pepper = process.env.AVALIADOR_PIN_SECRET;
   if (!pepper || pepper.length < 32) {
-    throw new Error('Configure AVALIADOR_PIN_SECRET (ou SESSION_SECRET) com pelo menos 32 caracteres.');
+    throw new Error('Configure AVALIADOR_PIN_SECRET com pelo menos 32 caracteres.');
   }
   return pepper;
 }
