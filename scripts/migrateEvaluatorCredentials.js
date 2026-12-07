@@ -1,5 +1,5 @@
 // Migração única de PINs e links de acesso dos avaliadores.
-// Execute com o mesmo MONGO_URI e SESSION_SECRET/AVALIADOR_PIN_SECRET da aplicação.
+// Execute com MONGO_URI, APP_URL e AVALIADOR_PIN_SECRET configuradas no ambiente.
 // Comando: node scripts/migrateEvaluatorCredentials.js
 require('dotenv').config();
 
