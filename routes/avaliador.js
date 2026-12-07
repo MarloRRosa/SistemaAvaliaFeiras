@@ -1224,10 +1224,19 @@ router.get('/agradecimento', (req, res) => {
 router.get('/acesso-direto/:token', async (req, res) => {
     try {
         const tokenHash = hashAccessToken(req.params.token);
-        const avaliador = await Avaliador.findOne({
+        let avaliador = await Avaliador.findOne({
             accessTokenHash: tokenHash,
             ativo: true
         }).populate('projetosAtribuidos');
+
+        // Compatibilidade temporária: QR Codes antigos continuam funcionando
+        // enquanto o campo legado existir. A migração remove esse campo e os revoga.
+        if (!avaliador) {
+            avaliador = await Avaliador.findOne({
+                pin: req.params.token,
+                ativo: true
+            }).select('+pin').populate('projetosAtribuidos');
+        }
 
         if (!avaliador) {
             return res.status(404).send('Link de acesso inválido ou expirado. Solicite um novo acesso à organização da feira.');
