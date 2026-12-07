@@ -220,16 +220,29 @@ router.post('/login', async (req, res) => {
             return; // Sai da função para evitar que o código continue e tente enviar outra resposta
         }
 
-        req.session.adminEscola = {
-            id: admin._id,
-            nome: admin.nome,
-            email: admin.email,
-            role: admin.role || 'admin',
-            escolaId: escolaIdParaSessao // Usa o ID da escola validado
-        };
+        req.session.regenerate(err => {
+            if (err) {
+                console.error('Erro ao regenerar sessão do administrador:', err);
+                return res.status(500).send('Não foi possível iniciar a sessão. Tente novamente.');
+            }
 
-        req.flash('success_msg', 'Login de administrador realizado com sucesso!');
-        res.redirect('/admin/dashboard');
+            req.session.adminEscola = {
+                id: admin._id.toString(),
+                nome: admin.nome,
+                email: admin.email,
+                role: admin.role || 'admin',
+                escolaId: escolaIdParaSessao
+            };
+
+            req.flash('success_msg', 'Login de administrador realizado com sucesso!');
+            req.session.save(saveErr => {
+                if (saveErr) {
+                    console.error('Erro ao salvar sessão do administrador:', saveErr);
+                    return res.status(500).send('Não foi possível salvar sua sessão. Tente novamente.');
+                }
+                return res.redirect('/admin/dashboard');
+            });
+        });
 
     } catch (err) {
         console.error('Erro no login do admin:', err);
