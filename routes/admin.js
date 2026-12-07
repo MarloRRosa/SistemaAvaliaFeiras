@@ -4755,23 +4755,33 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
     await novo.save();
 
     const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
-    await sendEmail({
-      to: novo.email,
-      subject: 'Acesso ao AvaliaFeiras',
-      from: fromAddress,
-      html: `
-        <p>Olá ${novo.nome},</p>
-        <p>Seu pré-cadastro foi aprovado e você já pode acessar o AvaliaFeiras.</p>
-        <p><strong>PIN de acesso:</strong> ${pin}</p>
-        <p><a href="${url}">Acessar diretamente o AvaliaFeiras</a></p>
-        <p>Você também pode utilizar o PIN na tela de login.</p>
-        <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
-      `
-    });
+    let emailEnviado = false;
+    try {
+      await sendEmail({
+        to: novo.email,
+        subject: 'Acesso ao AvaliaFeiras',
+        from: fromAddress,
+        html: `
+          <p>Olá ${novo.nome},</p>
+          <p>Seu pré-cadastro foi aprovado e você já pode acessar o AvaliaFeiras.</p>
+          <p><strong>PIN de acesso:</strong> ${pin}</p>
+          <p><a href="${url}">Acessar diretamente o AvaliaFeiras</a></p>
+          <p>Você também pode utilizar o PIN na tela de login.</p>
+          <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
+        `
+      });
+      emailEnviado = true;
+    } catch (emailErr) {
+      console.error('Avaliador aprovado, mas o e-mail não foi enviado:', emailErr);
+    }
 
     await PreCadastroAvaliador.findByIdAndDelete(pre._id);
 
-    req.flash('success_msg', 'Avaliador aprovado e dados de acesso enviados por e-mail.');
+    if (emailEnviado) {
+      req.flash('success_msg', 'Avaliador aprovado e dados de acesso enviados por e-mail.');
+    } else {
+      req.flash('error_msg', 'Avaliador aprovado, mas o e-mail não foi enviado. Utilize a opção de reenviar acesso.');
+    }
     res.redirect('/admin/dashboard?tab=avaliadores');
   } catch (err) {
     console.error('Erro ao aprovar pré-cadastro:', err);
