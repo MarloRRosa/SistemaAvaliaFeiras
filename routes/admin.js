@@ -17,8 +17,6 @@ const Admin = require('../models/Admin');
 const ModeloCertificado = require('../models/ModeloCertificado');
 const CertificadoEmitido = require('../models/CertificadoEmitido');
 
-const PIN_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-
 const PreCadastroAvaliador = require('../models/PreCadastroAvaliador');
 const ConfiguracaoFormularioPreCadastro = require('../models/ConfiguracaoFormularioPreCadastro');
 
@@ -40,6 +38,7 @@ const Mensagem = require('../models/mensagensSuporte');
 const enviarMensagemTelegram = require('../utils/telegram');
 const MensagemSuporte = require('../models/mensagensSuporte');
 const cloudinary = require('cloudinary').v2;
+const { generatePin } = require('../utils/avaliadorCredentials');
 
 
 // Carrega variáveis de ambiente (garante que estão disponíveis para este arquivo)
@@ -62,13 +61,6 @@ if (!Feira || typeof Feira.findOne !== 'function' ||
     console.error('ERRO CRÍTICO: Um ou mais modelos Mongoose não foram carregados corretamente. Verifique os caminhos de importação e a exportação dos modelos.');
     // Isso pode causar um erro de inicialização ou impedir o servidor de subir corretamente.
     // Dependendo da criticidade, você pode querer encerrar o processo: process.exit(1);
-}
-function generatePin(length = 6) {
-  let out = '';
-  for (let i = 0; i < length; i++) {
-    out += PIN_ALPHABET.charAt(Math.floor(Math.random() * PIN_ALPHABET.length));
-  }
-  return out;
 }
 
 // Gera PIN único no banco (collection Avaliador)
