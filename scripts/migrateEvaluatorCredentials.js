@@ -24,7 +24,7 @@ async function main() {
 
   await mongoose.connect(process.env.MONGO_URI);
 
-  const collection = mongoose.connection.collection('avaliadors');
+  const collection = Avaliador.collection;
 
   // O índice antigo unique do PIN em texto puro precisa sair antes de
   // remover esse campo dos documentos.
