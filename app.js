@@ -20,6 +20,10 @@ if (isProduction && !process.env.SESSION_SECRET) {
     throw new Error('SESSION_SECRET não está configurada no ambiente de produção.');
 }
 
+if (isProduction && (!process.env.AVALIADOR_PIN_SECRET || process.env.AVALIADOR_PIN_SECRET.length < 32)) {
+    throw new Error('AVALIADOR_PIN_SECRET precisa estar configurada com pelo menos 32 caracteres em produção.');
+}
+
 const mongoUri = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/avaliafeiras';
 
 // Importa função auxiliar
