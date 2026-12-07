@@ -4792,28 +4792,37 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
       return res.redirect('/admin/dashboard?tab=avaliadores');
     }
 
-    const baseUrl = process.env.APP_URL || 'http://localhost:3000';
-    const url = `${baseUrl}/avaliador/acesso-direto/${avaliador.pin}`;
-    const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
+    // Reemissão revoga o PIN e o link anteriores.
+    const pin = await generateUniquePin(6);
+    const accessToken = generateAccessToken();
+    const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
+    const qrCode = await QRCode.toDataURL(url);
 
+    avaliador.pinHash = hashPin(pin);
+    avaliador.accessTokenHash = hashAccessToken(accessToken);
+    avaliador.qrcode = qrCode;
+    await avaliador.save();
+
+    const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
     await sendEmail({
       to: avaliador.email,
       subject: 'Acesso ao AvaliaFeiras',
       from: fromAddress,
       html: `
         <p>Olá ${avaliador.nome},</p>
-        <p>${mensagemPersonalizada || 'Aqui estão seus dados de acesso ao AvaliaFeiras:'}</p>
-        <p><strong>PIN:</strong> ${avaliador.pin}</p>
-        <p><a href="${url}">${url}</a></p>
-        <p>Atenciosamente,</p>
-        <p>Equipe AvaliaFeiras</p>
+        <p>${mensagemPersonalizada || 'Aqui estão seus novos dados de acesso ao AvaliaFeiras:'}</p>
+        <p><strong>Novo PIN:</strong> ${pin}</p>
+        <p><a href="${url}">Acessar diretamente o AvaliaFeiras</a></p>
+        <p>O PIN e o link anteriores foram revogados.</p>
+        <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
       `
     });
 
-    req.flash('success_msg', `E-mail reenviado para ${avaliador.nome} com sucesso.`);
+    req.flash('success_msg', `Novo acesso enviado para ${avaliador.nome} com sucesso.`);
   } catch (err) {
-    console.error('Erro ao reenviar e-mail:', err);
-    req.flash('error_msg', 'Erro ao reenviar e-mail. Detalhes: ' + err.message);
+    console.error('Erro ao reenviar acesso:', err);
+    req.flash('error_msg', 'Erro ao reenviar acesso. Verifique a configuração de e-mail e tente novamente.');
   }
 
   res.redirect('/admin/dashboard?tab=avaliadores');
@@ -4829,40 +4838,49 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
   }
 
   try {
-    const idsArray = idsSelecionados.split(',').map(id => id.trim());
-
+    const idsArray = idsSelecionados.split(',').map(id => id.trim()).filter(Boolean);
     const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId });
 
-    if (avaliadores.length === 0) {
+    if (!avaliadores.length) {
       req.flash('error_msg', 'Nenhum avaliador encontrado para os IDs selecionados.');
       return res.redirect('/admin/dashboard?tab=avaliadores');
     }
 
-    const baseUrl = process.env.APP_URL || 'http://localhost:3000';
+    const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
     const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
+    let enviados = 0;
 
     for (const avaliador of avaliadores) {
-      const url = `${baseUrl}/avaliador/acesso-direto/${avaliador.pin}`;
+      const pin = await generateUniquePin(6);
+      const accessToken = generateAccessToken();
+      const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
+      const qrCode = await QRCode.toDataURL(url);
+
+      avaliador.pinHash = hashPin(pin);
+      avaliador.accessTokenHash = hashAccessToken(accessToken);
+      avaliador.qrcode = qrCode;
+      await avaliador.save();
 
       await sendEmail({
         to: avaliador.email,
-        subject: 'Acesso ao AvaliaFeiras',
+        subject: 'Novo acesso ao AvaliaFeiras',
         from: fromAddress,
         html: `
           <p>Olá ${avaliador.nome},</p>
-          <p>${mensagemPersonalizada || 'Aqui estão seus dados de acesso ao AvaliaFeiras:'}</p>
-          <p><strong>PIN:</strong> ${avaliador.pin}</p>
-          <p><a href="${url}">${url}</a></p>
-          <p>Atenciosamente,</p>
-          <p>Equipe AvaliaFeiras</p>
+          <p>${mensagemPersonalizada || 'Aqui estão seus novos dados de acesso ao AvaliaFeiras:'}</p>
+          <p><strong>Novo PIN:</strong> ${pin}</p>
+          <p><a href="${url}">Acessar diretamente o AvaliaFeiras</a></p>
+          <p>O PIN e o link anteriores foram revogados.</p>
+          <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
         `
       });
+      enviados++;
     }
 
-    req.flash('success_msg', `${avaliadores.length} e-mail(s) reenviado(s) com sucesso.`);
+    req.flash('success_msg', `${enviados} novo(s) acesso(s) enviado(s) com sucesso.`);
   } catch (err) {
-    console.error('Erro ao reenviar e-mails múltiplos:', err);
-    req.flash('error_msg', 'Erro ao reenviar e-mails. Detalhes: ' + err.message);
+    console.error('Erro ao reenviar acessos múltiplos:', err);
+    req.flash('error_msg', 'Erro ao reenviar alguns acessos. Verifique os e-mails e tente novamente.');
   }
 
   res.redirect('/admin/dashboard?tab=avaliadores');
@@ -7082,9 +7100,6 @@ router.get('/resumo-avaliadores/pdf', verificarAdminEscola, async (req, res) => 
 
                     email:
                         avaliador.email,
-
-                    pinAtivo:
-                        avaliador.pin,
 
                     ativo:
                         avaliador.ativo,
