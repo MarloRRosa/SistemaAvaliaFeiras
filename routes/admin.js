@@ -38,7 +38,7 @@ const Mensagem = require('../models/mensagensSuporte');
 const enviarMensagemTelegram = require('../utils/telegram');
 const MensagemSuporte = require('../models/mensagensSuporte');
 const cloudinary = require('cloudinary').v2;
-const { generatePin } = require('../utils/avaliadorCredentials');
+const { generatePin, hashPin, generateAccessToken, hashAccessToken } = require('../utils/avaliadorCredentials');
 
 
 // Carrega variáveis de ambiente (garante que estão disponíveis para este arquivo)
@@ -68,8 +68,8 @@ async function generateUniquePin(length = 6, maxAttempts = 20) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const pin = generatePin(length);
 
-    // confere se já existe
-    const exists = await Avaliador.exists({ pin });
+    // Compara hashes, sem depender de PIN em texto puro.
+    const exists = await Avaliador.exists({ pinHash: hashPin(pin) });
     if (!exists) return pin;
   }
 
@@ -3693,17 +3693,19 @@ router.post('/avaliadores', verificarAdminEscola, async (req, res) => {
         ? [projetosAtribuidos]
         : [];
 
+    const accessToken = generateAccessToken();
     const novoAvaliador = new Avaliador({
       nome,
       email,
-      pin,
+      pinHash: hashPin(pin),
+      accessTokenHash: hashAccessToken(accessToken),
       escolaId,
       feira: feira._id,
       projetosAtribuidos: projetos
     });
 
     const baseUrl = process.env.APP_URL || 'http://localhost:3000';
-    const url = `${baseUrl}/avaliador/acesso-direto/${pin}`;
+    const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
     const qrCodeBase64 = await QRCode.toDataURL(url);
     novoAvaliador.qrcode = qrCodeBase64;
 
@@ -4746,8 +4748,9 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
     }
 
     const pin = await generateUniquePin(6);
+    const accessToken = generateAccessToken();
     const baseUrl = process.env.APP_URL || 'http://localhost:3000';
-    const url = `${baseUrl}/avaliador/acesso-direto/${pin}`;
+    const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
     const qrcode = await QRCode.toDataURL(url);
 
     const novo = new Avaliador({
@@ -4756,7 +4759,8 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
       telefone: telefone?.trim() || '',
       escolaId,
       feira: feira._id,
-      pin,
+      pinHash: hashPin(pin),
+      accessTokenHash: hashAccessToken(accessToken),
       projetosAtribuidos: [],
       qrcode,
       ativo: true,
