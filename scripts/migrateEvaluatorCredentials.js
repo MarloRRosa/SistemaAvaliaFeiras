@@ -16,6 +16,9 @@ async function main() {
   if (!process.env.MONGO_URI) {
     throw new Error('MONGO_URI não configurada.');
   }
+  if (!process.env.AVALIADOR_PIN_SECRET || process.env.AVALIADOR_PIN_SECRET.length < 32) {
+    throw new Error('AVALIADOR_PIN_SECRET precisa estar configurada com pelo menos 32 caracteres.');
+  }
 
   const baseUrl = (process.env.APP_URL || '').replace(/\/$/, '');
   if (!baseUrl.startsWith('https://')) {
