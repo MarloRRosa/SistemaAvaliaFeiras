@@ -29,14 +29,22 @@ async function main() {
 
   const collection = Avaliador.collection;
 
-  // O índice antigo unique do PIN em texto puro precisa sair antes de
-  // remover esse campo dos documentos.
-  try {
-    await collection.dropIndex('uniq_pin');
-    console.log('Índice legado uniq_pin removido.');
-  } catch (err) {
-    if (err.codeName !== 'IndexNotFound' && err.code !== 27) throw err;
-    console.log('Índice legado já não existe.');
+  // Remove qualquer índice único legado sobre o PIN em texto puro.
+  // O nome pode variar conforme a versão anterior do schema (ex.: uniq_pin ou pin_1).
+  const indexes = await collection.listIndexes().toArray();
+  const legacyPinIndexes = indexes.filter(index =>
+    index.unique === true &&
+    Object.keys(index.key || {}).length === 1 &&
+    index.key.pin === 1
+  );
+
+  for (const index of legacyPinIndexes) {
+    await collection.dropIndex(index.name);
+    console.log(`Índice legado ${index.name} removido.`);
+  }
+
+  if (legacyPinIndexes.length === 0) {
+    console.log('Nenhum índice único legado de PIN em texto puro encontrado.');
   }
 
   const docs = await collection.find({}).toArray();
