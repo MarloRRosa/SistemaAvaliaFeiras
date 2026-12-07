@@ -1,0 +1,55 @@
+<section class="min-h-[70vh] flex items-center justify-center py-8">
+  <div class="w-full max-w-xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
+    <div class="h-2 bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500"></div>
+
+    <div class="px-6 py-10 text-center sm:px-10">
+      <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+        <% if (tipoAcesso === 'desativado') { %>
+          <i class="fas fa-user-lock text-3xl" aria-hidden="true"></i>
+        <% } else { %>
+          <i class="fas fa-link-slash text-3xl" aria-hidden="true"></i>
+        <% } %>
+      </div>
+
+      <p class="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">AvaliaFeiras</p>
+      <h1 class="mb-4 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+        <%= tipoAcesso === 'desativado' ? 'Acesso desativado' : 'Link de acesso indisponível' %>
+      </h1>
+
+      <p class="mx-auto max-w-md text-base leading-7 text-slate-600">
+        <%= tipoAcesso === 'desativado'
+          ? 'A organização da feira desativou este acesso. Se você acredita que ainda precisa acessar o sistema, entre em contato com a equipe responsável.'
+          : 'Este link não é mais válido ou expirou. Isso pode acontecer quando a organização renova os acessos dos avaliadores.' %>
+      </p>
+
+      <div class="mx-auto mt-7 max-w-md rounded-2xl border border-slate-200 bg-slate-50 p-5 text-left">
+        <div class="flex items-start gap-3">
+          <i class="fas fa-circle-info mt-1 text-lg text-indigo-600" aria-hidden="true"></i>
+          <div>
+            <h2 class="font-semibold text-slate-800">Como resolver?</h2>
+            <p class="mt-1 text-sm leading-6 text-slate-600">
+              Entre em contato com a organização responsável pela feira para confirmar sua situação e, se necessário, solicitar um novo acesso.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <a href="/avaliador/login"
+           class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 font-semibold text-white shadow-md transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200">
+          <i class="fas fa-key" aria-hidden="true"></i>
+          Acessar com PIN
+        </a>
+        <a href="/"
+           class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-200">
+          <i class="fas fa-house" aria-hidden="true"></i>
+          Página inicial
+        </a>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-100 bg-slate-50 px-6 py-4 text-center">
+      <p class="text-xs text-slate-500">AvaliaFeiras · Sistema de Avaliação de Projetos</p>
+    </div>
+  </div>
+</section>
