@@ -14,6 +14,54 @@ const Escola = require('../models/Escola');
 const Feedback = require('../models/Feedback');
 
 const QRCode = require('qrcode');
+const { hashPin, hashAccessToken } = require('../utils/avaliadorCredentials');
+
+// Limite simples por IP para reduzir tentativas automatizadas de PIN.
+const tentativasPin = new Map();
+const JANELA_PIN_MS = 15 * 60 * 1000;
+const MAX_TENTATIVAS_PIN = 10;
+
+function limitarTentativasPin(req, res, next) {
+    const agora = Date.now();
+    const chave = req.ip || req.socket.remoteAddress || 'desconhecido';
+    const registro = tentativasPin.get(chave);
+    if (!registro || agora - registro.inicio > JANELA_PIN_MS) {
+        tentativasPin.set(chave, { inicio: agora, quantidade: 1 });
+        return next();
+    }
+    if (registro.quantidade >= MAX_TENTATIVAS_PIN) {
+        return res.status(429).render('avaliador/login', {
+            titulo: 'Login do Avaliador', layout: 'layouts/public',
+            error_msg: ['Muitas tentativas. Aguarde 15 minutos e tente novamente.'],
+            success_msg: []
+        });
+    }
+    registro.quantidade++;
+    next();
+}
+
+function iniciarSessaoAvaliador(req, res, avaliador, destino = '/avaliador/dashboard') {
+    req.session.regenerate(err => {
+        if (err) {
+            console.error('Erro ao regenerar sessão do avaliador:', err);
+            return res.status(500).send('Não foi possível iniciar a sessão. Tente novamente.');
+        }
+        req.session.avaliador = {
+            id: avaliador._id.toString(),
+            nome: avaliador.nome,
+            escolaId: avaliador.escolaId.toString(),
+            feira: avaliador.feira.toString()
+        };
+        req.flash('success_msg', 'Login realizado com sucesso!');
+        req.session.save(saveErr => {
+            if (saveErr) {
+                console.error('Erro ao salvar sessão do avaliador:', saveErr);
+                return res.status(500).send('Não foi possível salvar sua sessão. Tente novamente.');
+            }
+            return res.redirect(destino);
+        });
+    });
+}
 
 
 // ============================================================
@@ -83,56 +131,46 @@ router.get('/login', (req, res) => {
 // VALIDAR PIN
 // ============================================================
 
-router.post('/login', async (req, res) => {
-    const { pin } = req.body;
-
+router.post('/login', limitarTentativasPin, async (req, res) => {
     try {
-        const avaliador = await Avaliador.findOne({
-            pin,
-            ativo: true
-        }).populate('projetosAtribuidos');
+        const pinInformado = typeof req.body.pin === 'string' ? req.body.pin.trim().toUpperCase() : '';
+        if (!/^[A-Z0-9]{4,6}$/.test(pinInformado)) {
+            req.flash('error_msg', 'PIN inválido ou avaliador inativo.');
+            return res.redirect('/avaliador/login');
+        }
+
+        const pinHash = hashPin(pinInformado);
+        let avaliador = await Avaliador.findOne({ pinHash, ativo: true })
+            .select('+pinHash +pin')
+            .populate('projetosAtribuidos');
+
+        // Compatibilidade temporária: se ainda houver cadastro legado, converte no primeiro login.
+        if (!avaliador) {
+            avaliador = await Avaliador.findOne({ pin: pinInformado, ativo: true })
+                .select('+pin +pinHash')
+                .populate('projetosAtribuidos');
+            if (avaliador) {
+                avaliador.pinHash = pinHash;
+                avaliador.pin = undefined;
+                await avaliador.save();
+            }
+        }
 
         if (!avaliador) {
-            req.flash(
-                'error_msg',
-                'PIN inválido ou avaliador inativo.'
-            );
-
+            req.flash('error_msg', 'PIN inválido ou avaliador inativo.');
             return res.redirect('/avaliador/login');
         }
 
         if (!avaliador.escolaId || !avaliador.feira) {
-            req.flash(
-                'error_msg',
-                'O cadastro do avaliador está incompleto. Escola ou feira não identificada.'
-            );
-
+            req.flash('error_msg', 'O cadastro do avaliador está incompleto. Escola ou feira não identificada.');
             return res.redirect('/avaliador/login');
         }
 
-        req.session.avaliador = {
-            id: avaliador._id.toString(),
-            nome: avaliador.nome,
-            escolaId: avaliador.escolaId.toString(),
-            feira: avaliador.feira.toString()
-        };
-
-        req.flash(
-            'success_msg',
-            'Login realizado com sucesso!'
-        );
-
-        return res.redirect('/avaliador/dashboard');
-
+        return iniciarSessaoAvaliador(req, res, avaliador);
     } catch (err) {
         console.error('Erro no login do avaliador:', err);
-
         if (!res.headersSent) {
-            req.flash(
-                'error_msg',
-                'Erro ao tentar autenticar. Detalhes: ' + err.message
-            );
-
+            req.flash('error_msg', 'Erro ao tentar autenticar. Verifique os dados e tente novamente.');
             return res.redirect('/avaliador/login');
         }
     }
@@ -1174,74 +1212,31 @@ router.get('/agradecimento', (req, res) => {
 
 
 // ============================================================
-// ACESSO DIRETO VIA PIN
+// ACESSO DIRETO VIA TOKEN SEGURO (QR CODE)
 // ============================================================
 
-router.get(
-    '/acesso-direto/:pin',
-    async (req, res) => {
+router.get('/acesso-direto/:token', async (req, res) => {
+    try {
+        const tokenHash = hashAccessToken(req.params.token);
+        const avaliador = await Avaliador.findOne({
+            accessTokenHash: tokenHash,
+            ativo: true
+        }).populate('projetosAtribuidos');
 
-        try {
-
-            const { pin } = req.params;
-
-            const avaliador =
-                await Avaliador.findOne({
-                    pin,
-                    ativo: true
-                }).populate(
-                    'projetosAtribuidos'
-                );
-
-            if (!avaliador) {
-
-                return res.status(404).send(
-                    'PIN inválido ou avaliador desativado.'
-                );
-            }
-
-            if (
-                !avaliador.escolaId ||
-                !avaliador.feira
-            ) {
-
-                return res.status(400).send(
-                    'Cadastro do avaliador incompleto.'
-                );
-            }
-
-            req.session.avaliador = {
-
-                id:
-                    avaliador._id.toString(),
-
-                nome:
-                    avaliador.nome,
-
-                escolaId:
-                    avaliador.escolaId.toString(),
-
-                feira:
-                    avaliador.feira.toString()
-            };
-
-            return res.redirect(
-                '/avaliador/dashboard'
-            );
-
-        } catch (err) {
-
-            console.error(
-                'Erro no acesso direto via PIN:',
-                err
-            );
-
-            return res.status(500).send(
-                'Erro ao acessar o sistema.'
-            );
+        if (!avaliador) {
+            return res.status(404).send('Link de acesso inválido ou expirado. Solicite um novo acesso à organização da feira.');
         }
+
+        if (!avaliador.escolaId || !avaliador.feira) {
+            return res.status(400).send('Cadastro do avaliador incompleto.');
+        }
+
+        return iniciarSessaoAvaliador(req, res, avaliador);
+    } catch (err) {
+        console.error('Erro no acesso direto do avaliador:', err);
+        return res.status(500).send('Erro ao acessar o sistema.');
     }
-);
+});
 
 
 // ============================================================
