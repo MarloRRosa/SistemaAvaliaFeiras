@@ -23,6 +23,10 @@ const MAX_TENTATIVAS_PIN = 10;
 
 function limitarTentativasPin(req, res, next) {
     const agora = Date.now();
+    // Remove entradas expiradas para evitar crescimento indefinido do mapa em memória.
+    for (const [ip, registroAntigo] of tentativasPin.entries()) {
+        if (agora - registroAntigo.inicio > JANELA_PIN_MS) tentativasPin.delete(ip);
+    }
     const chave = req.ip || req.socket.remoteAddress || 'desconhecido';
     const registro = tentativasPin.get(chave);
     if (!registro || agora - registro.inicio > JANELA_PIN_MS) {
