@@ -4786,13 +4786,18 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
   const escolaId = req.session.adminEscola.escolaId;
 
   try {
-    const avaliador = await Avaliador.findOne({ _id: id, escolaId });
+    const avaliador = await Avaliador.findOne({ _id: id, escolaId }).select('+pinHash +accessTokenHash');
     if (!avaliador) {
       req.flash('error_msg', 'Avaliador não encontrado.');
       return res.redirect('/admin/dashboard?tab=avaliadores');
     }
 
-    // Reemissão revoga o PIN e o link anteriores.
+    // Guardar os hashes anteriores para restaurar o acesso se o e-mail falhar.
+    const credenciaisAnteriores = {
+      pinHash: avaliador.pinHash,
+      accessTokenHash: avaliador.accessTokenHash,
+      qrcode: avaliador.qrcode
+    };
     const pin = await generateUniquePin(6);
     const accessToken = generateAccessToken();
     const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
@@ -4805,7 +4810,8 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     await avaliador.save();
 
     const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
-    await sendEmail({
+    try {
+      await sendEmail({
       to: avaliador.email,
       subject: 'Acesso ao AvaliaFeiras',
       from: fromAddress,
@@ -4817,7 +4823,14 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
         <p>O PIN e o link anteriores foram revogados.</p>
         <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
       `
-    });
+      });
+    } catch (emailErr) {
+      avaliador.pinHash = credenciaisAnteriores.pinHash;
+      avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
+      avaliador.qrcode = credenciaisAnteriores.qrcode;
+      await avaliador.save();
+      throw emailErr;
+    }
 
     req.flash('success_msg', `Novo acesso enviado para ${avaliador.nome} com sucesso.`);
   } catch (err) {
@@ -4839,7 +4852,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
 
   try {
     const idsArray = idsSelecionados.split(',').map(id => id.trim()).filter(Boolean);
-    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId });
+    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId }).select('+pinHash +accessTokenHash');
 
     if (!avaliadores.length) {
       req.flash('error_msg', 'Nenhum avaliador encontrado para os IDs selecionados.');
@@ -4851,6 +4864,11 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
     let enviados = 0;
 
     for (const avaliador of avaliadores) {
+      const credenciaisAnteriores = {
+        pinHash: avaliador.pinHash,
+        accessTokenHash: avaliador.accessTokenHash,
+        qrcode: avaliador.qrcode
+      };
       const pin = await generateUniquePin(6);
       const accessToken = generateAccessToken();
       const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
@@ -4861,7 +4879,8 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
       avaliador.qrcode = qrCode;
       await avaliador.save();
 
-      await sendEmail({
+      try {
+        await sendEmail({
         to: avaliador.email,
         subject: 'Novo acesso ao AvaliaFeiras',
         from: fromAddress,
@@ -4873,7 +4892,14 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
           <p>O PIN e o link anteriores foram revogados.</p>
           <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
         `
-      });
+        });
+      } catch (emailErr) {
+        avaliador.pinHash = credenciaisAnteriores.pinHash;
+        avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
+        avaliador.qrcode = credenciaisAnteriores.qrcode;
+        await avaliador.save();
+        throw emailErr;
+      }
       enviados++;
     }
 
