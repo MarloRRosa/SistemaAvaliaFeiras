@@ -151,7 +151,8 @@ router.post('/login', limitarTentativasPin, async (req, res) => {
                 .populate('projetosAtribuidos');
             if (avaliador) {
                 avaliador.pinHash = pinHash;
-                avaliador.pin = undefined;
+                // O PIN legado permanece até a migração remover o índice único antigo
+                // e limpar todos os documentos de forma coordenada.
                 await avaliador.save();
             }
         }
