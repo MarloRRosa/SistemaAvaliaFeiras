@@ -1225,31 +1225,49 @@ router.get('/acesso-direto/:token', async (req, res) => {
     try {
         const tokenHash = hashAccessToken(req.params.token);
         let avaliador = await Avaliador.findOne({
-            accessTokenHash: tokenHash,
-            ativo: true
-        }).populate('projetosAtribuidos');
+            accessTokenHash: tokenHash
+        }).select('+accessTokenHash').populate('projetosAtribuidos');
 
-        // Compatibilidade temporária: QR Codes antigos continuam funcionando
-        // enquanto o campo legado existir. A migração remove esse campo e os revoga.
+        // Compatibilidade temporária: identifica também QR Codes legados,
+        // caso ainda exista algum PIN antigo armazenado.
         if (!avaliador) {
             avaliador = await Avaliador.findOne({
-                pin: req.params.token,
-                ativo: true
+                pin: req.params.token
             }).select('+pin').populate('projetosAtribuidos');
         }
 
         if (!avaliador) {
-            return res.status(404).send('Link de acesso inválido ou expirado. Solicite um novo acesso à organização da feira.');
+            return res.status(404).render('avaliador/acesso-indisponivel', {
+                titulo: 'Link de acesso indisponível',
+                layout: 'layouts/public',
+                tipoAcesso: 'expirado'
+            });
+        }
+
+        if (!avaliador.ativo) {
+            return res.status(403).render('avaliador/acesso-indisponivel', {
+                titulo: 'Acesso desativado',
+                layout: 'layouts/public',
+                tipoAcesso: 'desativado'
+            });
         }
 
         if (!avaliador.escolaId || !avaliador.feira) {
-            return res.status(400).send('Cadastro do avaliador incompleto.');
+            return res.status(400).render('avaliador/acesso-indisponivel', {
+                titulo: 'Cadastro incompleto',
+                layout: 'layouts/public',
+                tipoAcesso: 'expirado'
+            });
         }
 
         return iniciarSessaoAvaliador(req, res, avaliador);
     } catch (err) {
         console.error('Erro no acesso direto do avaliador:', err);
-        return res.status(500).send('Erro ao acessar o sistema.');
+        return res.status(500).render('avaliador/acesso-indisponivel', {
+            titulo: 'Não foi possível acessar',
+            layout: 'layouts/public',
+            tipoAcesso: 'expirado'
+        });
     }
 });
 
