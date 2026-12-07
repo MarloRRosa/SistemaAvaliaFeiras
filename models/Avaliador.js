@@ -4,8 +4,8 @@ const mongoose = require('mongoose');
 const AvaliadorSchema = new mongoose.Schema({
   nome: { type: String, required: true },
   email: { type: String, required: true, lowercase: true, trim: true },
-  // Compatibilidade temporária: PIN legado em texto puro será removido na migração.
-  pin: { type: String, required: true, minlength: 4, maxlength: 6 },
+  // Campo legado temporário; será removido da coleção pela migração.
+  pin: { type: String, required: false, minlength: 4, maxlength: 6, select: false },
   // Novos campos para credenciais protegidas.
   pinHash: { type: String, default: undefined, select: false },
   accessTokenHash: { type: String, default: undefined, select: false },
@@ -22,11 +22,6 @@ const AvaliadorSchema = new mongoose.Schema({
 AvaliadorSchema.index(
   { email: 1, escolaId: 1, feira: 1 },
   { unique: true, name: 'uniq_email_escola_feira' }
-);
-
-AvaliadorSchema.index(
-  { pin: 1 },
-  { unique: true, name: 'uniq_pin' }
 );
 
 // Índices preparados para a migração gradual das credenciais.
