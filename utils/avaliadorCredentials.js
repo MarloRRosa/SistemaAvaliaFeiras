@@ -12,13 +12,17 @@ function getPepper() {
 }
 
 function hashPin(pin) {
-  if (typeof pin !== 'string' || !/^[A-Z0-9]{4,6}$/.test(pin)) {
+  if (typeof pin !== 'string') {
+    throw new Error('PIN inválido.');
+  }
+  const normalizedPin = pin.trim().toUpperCase();
+  if (!/^[A-Z0-9]{4,6}$/.test(normalizedPin)) {
     throw new Error('PIN inválido.');
   }
 
   return crypto
     .createHmac('sha256', getPepper())
-    .update(pin, 'utf8')
+    .update(normalizedPin, 'utf8')
     .digest('hex');
 }
 
