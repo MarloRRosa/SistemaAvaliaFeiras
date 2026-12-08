@@ -1037,7 +1037,18 @@ router.post('/escolas/:id/editar', verificarSuperAdmin, async (req, res) => {
         adminEscola.senha = await hashPassword(novaSenhaAdmin);
       }
       await adminEscola.save();
-      req.flash('success_msg', 'Escola e administrador atualizados com sucesso!');
+
+      if (novaSenhaAdmin) {
+        await mongoose.connection.collection('sessions').deleteMany({
+          'session.adminEscola.id': adminEscola._id.toString()
+        });
+      }
+      req.flash(
+        'success_msg',
+        novaSenhaAdmin
+          ? 'Escola e administrador atualizados. As sessões anteriores do administrador foram encerradas.'
+          : 'Escola e administrador atualizados com sucesso!'
+      );
     }
 
     res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
@@ -1126,6 +1137,11 @@ router.post('/escolas/:escolaId/reset-admin-password', verificarSuperAdmin, asyn
 
     adminEscola.senha = senhaHasheada;
     await adminEscola.save();
+
+    // A redefinição administrativa invalida sessões antigas desse administrador.
+    await mongoose.connection.collection('sessions').deleteMany({
+      'session.adminEscola.id': adminEscola._id.toString()
+    });
 
     const appUrl = process.env.APP_URL || 'http://localhost:3000';
     const emailSent = await sendAdminTemporaryPasswordEmail(adminEscola, novaSenhaProvisoria, appUrl);
