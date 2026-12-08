@@ -1042,41 +1042,43 @@ router.post('/escolas/:id/editar', verificarSuperAdmin, async (req, res) => {
   }
 });
 
-router.get('/escolas/:id/inativar', verificarSuperAdmin, async (req, res) => {
-  try {
-    const escola = await Escola.findByIdAndUpdate(req.params.id, { ativa: false }, { new: true });
-    if (!escola) {
-      req.flash('error_msg', 'Escola não encontrada.');
-      return res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
-    }
-    req.flash('success_msg', `Escola "${escola.nome}" inativada com sucesso!`);
-    res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
-  } catch (err) {
-    console.error('Erro ao inativar escola:', err);
-    if (!res.headersSent) {
-      req.flash('error_msg', 'Erro ao inativar escola. Detalhes: ' + err.message);
-      res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
-    }
+async function alterarStatusEscola(req, res, ativa) {
+  const retorno = '/superadmin/dashboard?tab=gerenciar-escolas';
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    req.flash('error_msg', 'Escola não encontrada.');
+    return res.redirect(retorno);
   }
-});
 
-router.get('/escolas/:id/ativar', verificarSuperAdmin, async (req, res) => {
   try {
-    const escola = await Escola.findByIdAndUpdate(req.params.id, { ativa: true }, { new: true });
+    const escola = await Escola.findByIdAndUpdate(
+      req.params.id,
+      { ativa },
+      { new: true, runValidators: true }
+    );
     if (!escola) {
       req.flash('error_msg', 'Escola não encontrada.');
-      return res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
+      return res.redirect(retorno);
     }
-    req.flash('success_msg', `Escola "${escola.nome}" ativada com sucesso!`);
-    res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
+    req.flash(
+      'success_msg',
+      ativa
+        ? `Escola "${escola.nome}" ativada com sucesso!`
+        : `Escola "${escola.nome}" inativada com sucesso!`
+    );
   } catch (err) {
-    console.error('Erro ao ativar escola:', err);
-    if (!res.headersSent) {
-      req.flash('error_msg', 'Erro ao ativar escola. Detalhes: ' + err.message);
-      res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
-    }
+    console.error('Erro ao alterar status da escola:', err);
+    req.flash('error_msg', 'Não foi possível alterar o status da escola. Tente novamente.');
   }
-});
+  return res.redirect(retorno);
+}
+
+// Alterações de estado não devem ser disparadas por links GET.
+router.post('/escolas/:id/inativar', verificarSuperAdmin, (req, res) =>
+  alterarStatusEscola(req, res, false)
+);
+router.post('/escolas/:id/ativar', verificarSuperAdmin, (req, res) =>
+  alterarStatusEscola(req, res, true)
+);
 
 router.post('/escolas/:escolaId/reset-admin-password', verificarSuperAdmin, async (req, res) => {
   const { escolaId } = req.params;
