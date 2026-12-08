@@ -427,36 +427,34 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           const criteriosDaFeira = await Criterio.find({
             feira: feiraAtual._id,
             escolaId: selectedEscolaId
-          }).lean();
-
-          const totalCriteriosFeira = criteriosDaFeira.length;
+          }).select('_id').lean();
+          const criteriosValidosDaFeira = new Set(criteriosDaFeira.map(c => String(c._id)));
 
           for (const projeto of projetos) {
             const avaliacoesDoProjeto = avaliacoes.filter(
               a => a.projeto && String(a.projeto) === String(projeto._id)
             );
+            const criteriosDoProjeto = [...new Set(
+              (projeto.criterios || []).map(id => String(id))
+                .filter(id => criteriosValidosDaFeira.has(id))
+            )];
 
-            let isCompleta = true;
-
-            if (totalCriteriosFeira > 0) {
-              for (const criterio of criteriosDaFeira) {
-                const temNotaParaCriterio = avaliacoesDoProjeto.some(aval =>
-                  aval.itens.some(
-                    item =>
-                      String(item.criterio) === String(criterio._id) &&
-                      item.nota !== undefined &&
-                      item.nota !== null
-                  )
-                );
-                if (!temNotaParaCriterio) {
-                  isCompleta = false;
-                  break;
+            let isCompleta = false;
+            if (criteriosDoProjeto.length > 0) {
+              const criteriosComNota = new Set();
+              for (const avaliacao of avaliacoesDoProjeto) {
+                for (const item of (Array.isArray(avaliacao.itens) ? avaliacao.itens : [])) {
+                  const nota = Number(item.nota);
+                  const criterioId = String(item.criterio || '');
+                  if (criteriosDoProjeto.includes(criterioId) &&
+                      Number.isFinite(nota) && nota >= 5 && nota <= 10) {
+                    criteriosComNota.add(criterioId);
+                  }
                 }
               }
+              isCompleta = criteriosComNota.size === criteriosDoProjeto.length;
             } else {
-              if (!avaliacoesDoProjeto || avaliacoesDoProjeto.length === 0) {
-                isCompleta = false;
-              }
+              isCompleta = avaliacoesDoProjeto.length > 0;
             }
 
             if (!isCompleta) {
@@ -474,7 +472,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
                 turma: projeto.turma,
                 avaliadoresDesignados: assignedEvaluators || 'Nenhum avaliador atribuído',
                 numAvaliacoesRecebidas: avaliacoesDoProjeto.length,
-                totalCriteriosNecessarios: totalCriteriosFeira
+                totalCriteriosNecessarios: criteriosDoProjeto.length
               });
             }
           }
@@ -592,16 +590,6 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       const avaliacaoPorPar = new Map(
         avaliacoes.map(a => [`${String(a.avaliador)}:${String(a.projeto)}`, a])
       );
-      const feiraIds = [...new Set(projetosAtribuidos.map(p => p.feira ? String(p.feira) : null).filter(Boolean))];
-      const criteriosDaEscola = feiraIds.length && escolaIds.length
-        ? await Criterio.find({ feira: { $in: feiraIds }, escolaId: { $in: escolaIds } }).lean()
-        : [];
-      const totalCriteriosPorEscolaFeira = new Map();
-      for (const criterio of criteriosDaEscola) {
-        const key = `${String(criterio.escolaId)}:${String(criterio.feira)}`;
-        totalCriteriosPorEscolaFeira.set(key, (totalCriteriosPorEscolaFeira.get(key) || 0) + 1);
-      }
-
       const avaliadoresPorEscola = new Map();
       for (const avaliador of avaliadores) {
         const key = String(avaliador.escolaId);
@@ -618,19 +606,28 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           for (const projetoId of projetosIds) {
             const projeto = projetoPorId.get(String(projetoId));
             const avaliacao = avaliacaoPorPar.get(`${String(avaliador._id)}:${String(projetoId)}`);
-            if (!avaliacao || !Array.isArray(avaliacao.itens) || avaliacao.itens.length === 0) continue;
-            if (!projeto || !projeto.feira) continue;
+            if (!projeto || !projeto.feira || String(projeto.escolaId) !== String(escola._id)) continue;
+            if (!avaliacao || String(avaliacao.escolaId) !== String(escola._id) ||
+                String(avaliacao.feira) !== String(projeto.feira) ||
+                !Array.isArray(avaliacao.itens) || avaliacao.itens.length === 0) continue;
 
-            const totalCriteriosFeira = totalCriteriosPorEscolaFeira.get(
-              `${String(escola._id)}:${String(projeto.feira)}`
-            ) || 0;
-            const criteriosAvaliadosComNota = avaliacao.itens.filter(item =>
-              item.nota !== undefined && item.nota !== null && item.nota >= 5 && item.nota <= 10
-            ).length;
+            const criteriosDoProjeto = new Set((projeto.criterios || []).map(id => String(id)));
+            const criteriosAvaliadosComNota = new Set(
+              avaliacao.itens
+                .filter(item => {
+                  const nota = Number(item.nota);
+                  return criteriosDoProjeto.has(String(item.criterio || '')) &&
+                    Number.isFinite(nota) && nota >= 5 && nota <= 10;
+                })
+                .map(item => String(item.criterio))
+            );
 
-            if (totalCriteriosFeira > 0 && criteriosAvaliadosComNota === totalCriteriosFeira) {
+            if (criteriosDoProjeto.size > 0 &&
+                criteriosAvaliadosComNota.size === criteriosDoProjeto.size) {
               numAvaliacoesCompletas++;
-            } else if (totalCriteriosFeira === 0 && avaliacao.itens.length > 0) {
+            } else if (criteriosDoProjeto.size === 0 &&
+                       avaliacao.itens.some(item => Number.isFinite(Number(item.nota)) &&
+                         Number(item.nota) >= 5 && Number(item.nota) <= 10)) {
               numAvaliacoesCompletas++;
             }
           }
