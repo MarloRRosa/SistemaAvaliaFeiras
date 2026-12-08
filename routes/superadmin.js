@@ -1370,30 +1370,44 @@ router.post('/solicitacoes/:id/aprovar', verificarSuperAdmin, async (req, res) =
 
 router.post('/solicitacoes/:id/rejeitar', verificarSuperAdmin, async (req, res) => {
   try {
-    const solicitacao = await SolicitacaoAcesso.findById(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      req.flash('error_msg', 'ID da solicitação inválido.');
+      return res.redirect('/superadmin/solicitacoes');
+    }
+
+    // A atualização condicional impede rejeição concorrente com uma aprovação.
+    const solicitacao = await SolicitacaoAcesso.findOneAndUpdate(
+      { _id: req.params.id, status: 'Pendente' },
+      {
+        $set: {
+          status: 'Rejeitada',
+          dataProcessamento: new Date(),
+          processadoPor: req.session.superAdminId
+        }
+      },
+      { new: true, runValidators: true }
+    );
 
     if (!solicitacao) {
-      req.flash('error_msg', 'Solicitação não encontrada.');
-      return res.redirect('/superadmin/solicitacoes');
-    }
-    if (solicitacao.status !== 'Pendente') {
-      req.flash('error_msg', 'Esta solicitação já foi processada.');
+      const existe = await SolicitacaoAcesso.exists({ _id: req.params.id });
+      req.flash(
+        'error_msg',
+        existe ? 'Esta solicitação já foi processada.' : 'Solicitação não encontrada.'
+      );
       return res.redirect('/superadmin/solicitacoes');
     }
 
-    solicitacao.status = 'Rejeitada';
-    solicitacao.dataProcessamento = Date.now();
-    solicitacao.processadoPor = req.session.superAdminId;
-    await solicitacao.save();
+    const escaparHtmlEmail = valor => String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[caractere]);
 
     try {
       await sendEmail({
         to: solicitacao.emailContato,
         subject: 'Sua Solicitação de Acesso ao AvaliaFeiras foi Rejeitada',
         html: `
-            <p>Olá, ${solicitacao.nomeResponsavel},</p>
-            <p>Informamos que sua solicitação de cadastro para a escola <strong>${solicitacao.nomeEscola}</strong> no sistema AvaliaFeiras foi revisada e, infelizmente, não pôde ser aprovada neste momento.</p>
-            <p><strong>Motivo:</strong> [Você pode adicionar um campo no front-end para o Super Admin digitar o motivo]</p>
+            <p>Olá, ${escaparHtmlEmail(solicitacao.nomeResponsavel)},</p>
+            <p>Informamos que sua solicitação de cadastro para a escola <strong>${escaparHtmlEmail(solicitacao.nomeEscola)}</strong> no sistema AvaliaFeiras foi revisada e, infelizmente, não pôde ser aprovada neste momento.</p>
             <p>Se tiver alguma dúvida ou desejar mais informações, por favor, entre em contato conosco.</p>
             <p>Atenciosamente,<br>Equipe AvaliaFeiras</p>
             <hr>
@@ -1406,12 +1420,12 @@ router.post('/solicitacoes/:id/rejeitar', verificarSuperAdmin, async (req, res) 
     }
 
     req.flash('success_msg', `Solicitação de "${solicitacao.nomeEscola}" rejeitada com sucesso.`);
-    res.redirect('/superadmin/solicitacoes');
+    return res.redirect('/superadmin/solicitacoes');
   } catch (err) {
     console.error('Erro ao rejeitar solicitação:', err);
     if (!res.headersSent) {
-      req.flash('error_msg', `Erro ao rejeitar a solicitação: ${err.message || 'Ocorreu um erro inesperado.'}`);
-      res.redirect('/superadmin/solicitacoes');
+      req.flash('error_msg', 'Erro ao rejeitar a solicitação. Tente novamente.');
+      return res.redirect('/superadmin/solicitacoes');
     }
   }
 });
