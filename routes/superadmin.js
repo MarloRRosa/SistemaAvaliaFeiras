@@ -374,7 +374,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       dataForTab.totalAdmins = await Admin.countDocuments();
       dataForTab.totalAvaliadores = await Avaliador.countDocuments();
       dataForTab.totalProjetos = await Projeto.countDocuments();
-      dataForTab.totalAvaliacoes = await Avaliacao.countDocuments();
+      dataForTab.totalAvaliacoes = await Avaliacao.countDocuments({ status: { $ne: 'anulada' } });
       dataForTab.totalSolicitacoesPendentes = await SolicitacaoAcesso.countDocuments({
         status: 'Pendente'
       });
@@ -384,7 +384,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           const adminPrincipal = await Admin.findOne({ escolaId: escola._id });
           const numProjetos = await Projeto.countDocuments({ escolaId: escola._id });
           const numAvaliadores = await Avaliador.countDocuments({ escolaId: escola._id });
-          const numAvaliacoes = await Avaliacao.countDocuments({ escolaId: escola._id });
+          const numAvaliacoes = await Avaliacao.countDocuments({ escolaId: escola._id, status: { $ne: 'anulada' } });
 
           return {
             ...escola,
@@ -505,7 +505,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       const projetoIds = projetos.map(p => p._id);
       const [avaliacoes, criterios] = projetoIds.length
         ? await Promise.all([
-            Avaliacao.find({ projeto: { $in: projetoIds } }).lean(),
+            Avaliacao.find({ projeto: { $in: projetoIds }, status: { $ne: 'anulada' } }).lean(),
             Criterio.find({ _id: { $in: projetos.flatMap(p => p.criterios || []) } }).lean()
           ])
         : [[], []];
