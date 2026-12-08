@@ -4745,7 +4745,18 @@ router.get('/pre-cadastros/:id', verificarAdminEscola, async (req, res) => {
   try {
     const escolaId = req.session.adminEscola.escolaId;
 
-    const pre = await PreCadastroAvaliador.findById(req.params.id).lean();
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      req.flash('error_msg', 'Pré-cadastro não encontrado.');
+      return res.redirect('/admin/pre-cadastros');
+    }
+
+    const feirasDaEscola = await Feira.find({ escolaId }).select('_id').lean();
+    const feiraIds = feirasDaEscola.map(feira => feira._id);
+
+    const pre = await PreCadastroAvaliador.findOne({
+      _id: req.params.id,
+      feiraId: { $in: feiraIds }
+    }).lean();
     if (!pre) {
       req.flash('error_msg', 'Pré-cadastro não encontrado.');
       return res.redirect('/admin/pre-cadastros');
@@ -4784,7 +4795,18 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
     const { nome, email, telefone } = req.body;
     const escolaId = req.session.adminEscola.escolaId;
 
-    const pre = await PreCadastroAvaliador.findOne({ _id: id });
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      req.flash('error_msg', 'Pré-cadastro não encontrado.');
+      return res.redirect('/admin/pre-cadastros');
+    }
+
+    const feirasDaEscola = await Feira.find({ escolaId }).select('_id').lean();
+    const feiraIds = feirasDaEscola.map(feira => feira._id);
+
+    const pre = await PreCadastroAvaliador.findOne({
+      _id: id,
+      feiraId: { $in: feiraIds }
+    });
     if (!pre) {
       req.flash('error_msg', 'Pré-cadastro não encontrado.');
       return res.redirect('/admin/pre-cadastros');
@@ -4846,7 +4868,10 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
       console.error('Avaliador aprovado, mas o e-mail não foi enviado:', emailErr);
     }
 
-    await PreCadastroAvaliador.findByIdAndDelete(pre._id);
+    await PreCadastroAvaliador.findOneAndDelete({
+      _id: pre._id,
+      feiraId: feira._id
+    });
 
     if (emailEnviado) {
       req.flash('success_msg', 'Avaliador aprovado e dados de acesso enviados por e-mail.');
