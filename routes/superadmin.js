@@ -1,5 +1,6 @@
 // routes/superadmin.js
 const express = require('express');
+const { validarTokenCsrf } = require('../utils/csrf');
 const router = express.Router();
 const mongoose = require('mongoose');
 const Escola = require('../models/Escola');
@@ -179,7 +180,7 @@ router.get('/login', (req, res) => {
 });
 
 // Rota para lidar com o login do Super Admin
-router.post('/login', async (req, res) => {
+router.post('/login', validarTokenCsrf, async (req, res) => {
   const { email, senha } = req.body;
 
   if (!email || !senha || typeof email !== 'string' || typeof senha !== 'string') {
