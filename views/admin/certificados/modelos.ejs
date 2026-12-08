@@ -305,6 +305,7 @@
                   class="w-full"
                   onsubmit="return confirm('Tem certeza que deseja excluir este modelo de certificado?');"
                 >
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                   <button
                     type="submit"
