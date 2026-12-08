@@ -193,6 +193,7 @@
         <% } %>
 
         <form action="/superadmin/login" method="POST" class="form">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <div class="form-group">
                 <label for="email" class="label">E-mail</label>
                 <input 
