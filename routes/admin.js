@@ -5061,12 +5061,14 @@ router.post('/feiras/duplicar', verificarAdminEscola, async (req, res) => {
     }
 
     // Só após copiar tudo a nova edição passa a ser ativa.
-    await Feira.updateMany(
-      { escolaId, status: 'ativa' },
-      { $set: { status: 'arquivada' } }
-    );
+    // Ativamos a nova primeiro e arquivamos as demais em seguida; assim,
+    // uma falha na atualização não deixa a escola sem feira ativa.
     novaFeira.status = 'ativa';
     await novaFeira.save();
+    await Feira.updateMany(
+      { _id: { $ne: novaFeira._id }, escolaId, status: 'ativa' },
+      { $set: { status: 'arquivada' } }
+    );
 
     req.flash('success_msg', 'Nova edição criada com categorias e critérios. Revise o nome e as datas antes de começar.');
     return res.redirect('/admin/dashboard?tab=feiras');
