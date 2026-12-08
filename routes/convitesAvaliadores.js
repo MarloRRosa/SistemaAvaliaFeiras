@@ -129,16 +129,23 @@ router.post('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
       }
 
       const token = crypto.randomBytes(32).toString('hex');
-      const convite = new ConviteAvaliador({
+      const tokenHashAnterior = conviteExistente?.tokenHash;
+      const expiraEmAnterior = conviteExistente?.expiraEm;
+      const statusAnterior = conviteExistente?.status;
+
+      const convite = conviteExistente || new ConviteAvaliador({
         escolaId,
         feiraOrigem: feiraOrigem._id,
         feiraDestino: feiraDestino._id,
-        avaliadorOrigem: avaliador._id,
-        nome: avaliador.nome,
-        email: avaliador.email,
-        tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
-        expiraEm: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+        avaliadorOrigem: avaliador._id
       });
+      convite.nome = avaliador.nome;
+      convite.email = avaliador.email;
+      convite.tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      convite.expiraEm = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+      convite.status = 'pendente';
+      convite.respondidoEm = null;
+      convite.avaliadorDestino = null;
       await convite.save();
 
       const link = `${baseUrl}/convite-avaliador/${token}`;
@@ -157,7 +164,14 @@ router.post('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
         });
         enviados++;
       } catch (emailErr) {
-        await ConviteAvaliador.deleteOne({ _id: convite._id });
+        if (conviteExistente) {
+          convite.tokenHash = tokenHashAnterior;
+          convite.expiraEm = expiraEmAnterior;
+          convite.status = statusAnterior || 'expirado';
+          await convite.save();
+        } else {
+          await ConviteAvaliador.deleteOne({ _id: convite._id });
+        }
         console.error('Falha ao enviar convite para', avaliador.email, emailErr);
         ignorados++;
       }
