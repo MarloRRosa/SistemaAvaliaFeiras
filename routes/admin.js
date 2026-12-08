@@ -27,9 +27,10 @@ const { validarTokenCsrf } = require('../utils/csrf');
 
 // Todas as operações que alteram dados exigem token CSRF válido.
 router.use((req, res, next) => {
-  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.is('multipart/form-data')) {
     return validarTokenCsrf(req, res, next);
   }
+  // Formulários multipart são validados depois que o middleware de upload lê o campo _csrf.
   return next();
 });
 const puppeteer = require('puppeteer-core');
@@ -1420,6 +1421,7 @@ router.post(
     '/certificados/modelos/:id/fundo',
     verificarAdminEscola,
     uploadImagem.single('fundoCertificado'),
+    validarTokenCsrf,
     async (req, res) => {
 
         const { id } = req.params;
@@ -3505,7 +3507,7 @@ const mensagens = await Mensagem.find({ autorId: req.session.adminEscola.id })
 // ===========================================
 
 // Criar Projeto (POST)
-router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'), async (req, res) => {
+router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'), validarTokenCsrf, async (req, res) => {
   try {
     const {
       titulo,
@@ -9667,7 +9669,7 @@ router.post('/configuracoes/feiradata', verificarAdminEscola, async (req, res) =
 });
 
 // Atualizar dados da escola (POST)
-router.post('/escola/atualizar', verificarAdminEscola, uploadLogo.single('logo'), async (req, res) => {
+router.post('/escola/atualizar', verificarAdminEscola, uploadLogo.single('logo'), validarTokenCsrf, async (req, res) => {
   const escolaId = req.session.adminEscola.escolaId;
   const { nome, telefone, endereco } = req.body;
 
