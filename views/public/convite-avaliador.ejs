@@ -23,6 +23,7 @@
   <% if (convite && convite.status === 'pendente') { %>
     <p class="text-sm text-slate-600 mb-5">Você está sendo convidado(a) para participar como avaliador(a) nesta nova edição. Se aceitar, será criado um novo cadastro, com novas credenciais e sem projetos atribuídos inicialmente.</p>
     <form method="POST" class="flex flex-col sm:flex-row gap-3">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button name="decisao" value="aceitar" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-5 py-3 font-semibold"><i class="fas fa-check mr-2"></i>Aceitar convite</button>
       <button name="decisao" value="recusar" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg px-5 py-3 font-semibold" onclick="return confirm('Deseja realmente recusar este convite?')">Recusar</button>
     </form>
