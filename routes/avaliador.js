@@ -627,11 +627,15 @@ router.post(
             }
 
             // ------------------------------------------------
-            // BUSCAR PROJETO
+            // VALIDAR ID E BUSCAR PROJETO
             // ------------------------------------------------
 
-            const projeto = await Projeto.findById(projetoId)
-                .lean();
+            if (!mongoose.Types.ObjectId.isValid(projetoId)) {
+                req.flash('error_msg', 'ID do projeto inválido.');
+                return res.redirect('/avaliador/dashboard');
+            }
+
+            const projeto = await Projeto.findById(projetoId).lean();
 
             if (!projeto) {
 
@@ -681,21 +685,16 @@ router.post(
             // VALIDAR ATRIBUIÇÃO
             // ------------------------------------------------
 
-            const avaliadorCompleto =
-                await Avaliador.findById(
-                    avaliadorData._id
-                ).lean();
+            const avaliadorCompleto = await Avaliador.findOne({
+                _id: avaliadorData._id,
+                escolaId: avaliadorData.escolaId,
+                feira: avaliadorData.feira,
+                ativo: true,
+                statusAvaliacaoGeral: { $ne: true },
+                projetosAtribuidos: projeto._id
+            }).lean();
 
-            const projetoAtribuido =
-                avaliadorCompleto &&
-                Array.isArray(
-                    avaliadorCompleto.projetosAtribuidos
-                ) &&
-                avaliadorCompleto.projetosAtribuidos.some(
-                    id => String(id) === String(projeto._id)
-                );
-
-            if (!projetoAtribuido) {
+            if (!avaliadorCompleto) {
 
                 req.flash(
                     'error_msg',
@@ -716,10 +715,22 @@ router.post(
 
             const criteriosDoProjetoIds =
                 new Set(
-                    criteriosDoProjeto.map(
-                        id => String(id)
-                    )
+                    criteriosDoProjeto.map(id => String(id))
                 );
+
+            // Confirma que cada critério do projeto pertence à mesma
+            // escola e feira. Não basta confiar apenas nos IDs gravados
+            // no array do projeto.
+            const criteriosValidos = await Criterio.find({
+                _id: { $in: [...criteriosDoProjetoIds] },
+                escolaId: projeto.escolaId,
+                feira: projeto.feira
+            }).select('_id').lean();
+
+            if (criteriosValidos.length !== criteriosDoProjetoIds.size) {
+                req.flash('error_msg', 'O projeto possui critérios inválidos ou vinculados a outra escola/feira. Solicite a correção ao administrador.');
+                return res.redirect('/avaliador/dashboard');
+            }
 
             // ------------------------------------------------
             // BUSCAR AVALIAÇÃO EXISTENTE
@@ -827,7 +838,9 @@ router.post(
                     dados.nota;
 
                 const comentario =
-                    dados.comentario || '';
+                    typeof dados.comentario === 'string'
+                        ? dados.comentario.trim()
+                        : '';
 
                 // ------------------------------------------------
                 // NOTA VAZIA
@@ -854,11 +867,10 @@ router.post(
                 // VALIDAR NOTA
                 // ------------------------------------------------
 
-                const notaNum =
-                    parseInt(nota, 10);
+                const notaNum = Number(nota);
 
                 if (
-                    isNaN(notaNum) ||
+                    !Number.isInteger(notaNum) ||
                     notaNum < 5 ||
                     notaNum > 10
                 ) {
@@ -947,6 +959,22 @@ router.post(
                         item.nota !== undefined &&
                         item.nota !== null
                 );
+
+            // Revalida o estado do avaliador imediatamente antes da gravação.
+            // A atribuição pode ter sido removida enquanto o formulário estava aberto.
+            const aindaPodeAvaliar = await Avaliador.exists({
+                _id: avaliadorData._id,
+                escolaId: avaliadorData.escolaId,
+                feira: avaliadorData.feira,
+                ativo: true,
+                statusAvaliacaoGeral: { $ne: true },
+                projetosAtribuidos: projeto._id
+            });
+
+            if (!aindaPodeAvaliar) {
+                req.flash('error_msg', 'Seu acesso a este projeto foi encerrado ou a atribuição foi removida. Nenhuma alteração foi salva.');
+                return res.redirect('/avaliador/dashboard');
+            }
 
             await avaliacaoExistente.save();
 
@@ -1201,11 +1229,27 @@ const avaliacao =
             // TUDO COMPLETO
             // ------------------------------------------------
 
-            avaliadorCompleto.ativo = false;
+            // Atualização condicional para impedir duas finalizações
+            // concorrentes e persistir o estado no documento.
+            const avaliadorFinalizado = await Avaliador.findOneAndUpdate(
+                {
+                    _id: avaliadorCompleto._id,
+                    ativo: true,
+                    statusAvaliacaoGeral: { $ne: true }
+                },
+                {
+                    $set: {
+                        ativo: false,
+                        statusAvaliacaoGeral: true
+                    }
+                },
+                { new: true, runValidators: true }
+            );
 
-            avaliadorCompleto.statusAvaliacaoGeral = true;
-
-            await avaliadorCompleto.save();
+            if (!avaliadorFinalizado) {
+                req.flash('error_msg', 'As avaliações já foram finalizadas ou o acesso foi desativado.');
+                return res.redirect('/avaliador/dashboard');
+            }
 
             // ------------------------------------------------
             // ENCERRAR SESSÃO
