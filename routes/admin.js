@@ -4995,6 +4995,98 @@ router.post('/feiras', verificarAdminEscola, async (req, res) => {
   }
 });
 
+// Duplicar uma feira para iniciar uma nova edição, preservando apenas a configuração.
+router.post('/feiras/duplicar', verificarAdminEscola, async (req, res) => {
+  const { feiraId } = req.body;
+  const escolaId = req.session.adminEscola.escolaId;
+  let novaFeira = null;
+
+  try {
+    if (!mongoose.Types.ObjectId.isValid(feiraId)) {
+      req.flash('error_msg', 'Identificador da feira inválido.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+
+    const feiraOriginal = await Feira.findOne({ _id: feiraId, escolaId }).lean();
+    if (!feiraOriginal) {
+      req.flash('error_msg', 'Feira original não encontrada.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+
+    // A nova edição começa arquivada durante a cópia, para não alterar a feira ativa
+    // caso ocorra algum erro no processo.
+    novaFeira = new Feira({
+      nome: `${feiraOriginal.nome} - Nova edição`,
+      escolaId,
+      status: 'arquivada',
+      inicioFeira: null,
+      fimFeira: null
+    });
+    await novaFeira.save();
+
+    const categoriasOriginais = await Categoria.find({
+      escolaId,
+      feira: feiraOriginal._id
+    }).lean();
+
+    const mapaCategorias = new Map();
+    for (const categoria of categoriasOriginais) {
+      const novaCategoria = await Categoria.create({
+        nome: categoria.nome,
+        escolaId,
+        feira: novaFeira._id
+      });
+      mapaCategorias.set(String(categoria._id), novaCategoria._id);
+    }
+
+    const criteriosOriginais = await Criterio.find({
+      escolaId,
+      feira: feiraOriginal._id
+    }).lean();
+
+    for (const criterio of criteriosOriginais) {
+      const categoriaId = criterio.categoriaId
+        ? mapaCategorias.get(String(criterio.categoriaId)) || null
+        : null;
+
+      await Criterio.create({
+        nome: criterio.nome,
+        peso: criterio.peso,
+        observacao: criterio.observacao,
+        categoriaId,
+        escolaId,
+        feira: novaFeira._id,
+        ordemDesempate: criterio.ordemDesempate || 0
+      });
+    }
+
+    // Só após copiar tudo a nova edição passa a ser ativa.
+    await Feira.updateMany(
+      { escolaId, status: 'ativa' },
+      { $set: { status: 'arquivada' } }
+    );
+    novaFeira.status = 'ativa';
+    await novaFeira.save();
+
+    req.flash('success_msg', 'Nova edição criada com categorias e critérios. Revise o nome e as datas antes de começar.');
+    return res.redirect('/admin/dashboard?tab=feiras');
+  } catch (err) {
+    console.error('Erro ao duplicar feira:', err);
+
+    // Limpa somente os registros da nova edição incompleta.
+    if (novaFeira) {
+      await Promise.all([
+        Criterio.deleteMany({ escolaId, feira: novaFeira._id }),
+        Categoria.deleteMany({ escolaId, feira: novaFeira._id }),
+        Feira.deleteOne({ _id: novaFeira._id, escolaId })
+      ]).catch(cleanupErr => console.error('Erro ao limpar duplicação incompleta:', cleanupErr));
+    }
+
+    req.flash('error_msg', 'Não foi possível duplicar a feira. Nenhuma edição incompleta foi mantida.');
+    return res.redirect('/admin/dashboard?tab=feiras');
+  }
+});
+
 // Editar Feira (PUT)
 router.post('/feiras/editar', verificarAdminEscola, async (req, res) => {
   const { feiraId, nome, inicioFeira, fimFeira, status } = req.body;
