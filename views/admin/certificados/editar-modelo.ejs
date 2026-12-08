@@ -381,6 +381,7 @@
             method="POST"
             class="space-y-5"
           >
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
 
             <!-- NOME -->
@@ -1293,6 +1294,7 @@
       enctype="multipart/form-data"
       class="p-5"
     >
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
       <!-- FUNDO ATUAL -->
       <% if (modelo.fundoUrl) { %>
