@@ -82,6 +82,10 @@ app.use(session({
     }
 }));
 
+// Token CSRF por sessão, disponibilizado aos formulários EJS.
+const { garantirTokenCsrf } = require('./utils/csrf');
+app.use(garantirTokenCsrf);
+
 // =====================
 // Flash messages e variáveis globais
 // =====================
