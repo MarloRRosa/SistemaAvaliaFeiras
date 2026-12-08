@@ -45,6 +45,7 @@
         </div>
         <% if (avaliadores.length) { %>
           <form method="POST" action="/admin/avaliadores/convites" onsubmit="return confirm('Enviar convite individual para os avaliadores selecionados?')">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="feiraOrigemId" value="<%= feiraOrigemSelecionada._id %>">
             <div class="flex justify-between items-center mb-3">
               <label class="text-sm text-slate-600 flex items-center gap-2"><input type="checkbox" id="selecionarTodos" class="rounded"> Selecionar todos</label>
