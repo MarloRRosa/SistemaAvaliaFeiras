@@ -15,6 +15,12 @@ const {
   hashAccessToken
 } = require('../utils/avaliadorCredentials');
 
+function escaparHtml(valor = '') {
+  return String(valor).replace(/[&<>"']/g, caractere => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[caractere]);
+}
+
 function hashConvite(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
@@ -156,10 +162,10 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       try {
         await sendEmail({
           to: avaliador.email,
-          subject: `Acesso de avaliador - ${feiraDestino.nome}`,
+          subject: `Acesso de avaliador - ${escaparHtml(feiraDestino.nome)}`,
           html: `
-            <p>Olá, ${avaliador.nome}!</p>
-            <p>Seu aceite foi registrado e seu cadastro como avaliador foi criado para <strong>${feiraDestino.nome}</strong>.</p>
+            <p>Olá, ${escaparHtml(avaliador.nome)}!</p>
+            <p>Seu aceite foi registrado e seu cadastro como avaliador foi criado para <strong>${escaparHtml(feiraDestino.nome)}</strong>.</p>
             <p><strong>PIN de acesso:</strong> ${pin}</p>
             <p><strong>Acesso direto:</strong> <a href="${linkAcesso}">Entrar no AvaliaFeiras</a></p>
             <p>Você ainda não possui projetos atribuídos. A organização da feira fará essa distribuição posteriormente.</p>
