@@ -110,6 +110,7 @@ app.locals.formatarDatasParaInput = formatarDatasParaInput;
 const publicRoutes = require('./routes/public');
 const superadminRoutes = require('./routes/superadmin');
 const adminRoutes = require('./routes/admin');
+const convitesAvaliadoresRoutes = require('./routes/convitesAvaliadores');
 const avaliadorRoutes = require('./routes/avaliador');
 const preCadastroRoutes = require('./routes/preCadastro');
 const suporteRoutes = require('./routes/suporte'); // ✅ NOVA ROTA
@@ -120,6 +121,7 @@ app.use('/', demoRoutes);
 app.use(preCadastroRoutes); 
 app.use('/superadmin', superadminRoutes);
 app.use('/admin', adminRoutes);
+app.use('/admin', convitesAvaliadoresRoutes);
 app.use('/avaliador', avaliadorRoutes);
 app.use('/suporte', suporteRoutes); // ✅ ATIVA A ROTA DO TIRA-DÚVIDAS
 
