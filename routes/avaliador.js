@@ -174,10 +174,7 @@ async function verificarAvaliador(req, res, next) {
             });
             return req.session.destroy(err => {
                 if (err) console.error('Erro ao encerrar sessão inválida do avaliador:', err);
-                if (!res.headersSent) {
-                    req.flash('error_msg', 'Acesso não autorizado. Informe seu PIN.');
-                    return res.redirect('/avaliador/login');
-                }
+                if (!res.headersSent) return res.redirect('/avaliador/login');
             });
         }
 
