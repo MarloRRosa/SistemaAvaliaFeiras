@@ -13,6 +13,7 @@
     <% } %>
 
     <form action="/admin/resetar-senha/<%= token %>" method="POST" class="space-y-4">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div>
         <label for="senha" class="block text-sm font-medium text-gray-700">Nova Senha</label>
         <input type="password" id="senha" name="senha" required minlength="6" class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring focus:border-blue-300">
