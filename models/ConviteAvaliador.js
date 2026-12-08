@@ -27,7 +27,7 @@ const ConviteAvaliadorSchema = new mongoose.Schema({
   tokenHash: { type: String, required: true, select: false },
   status: {
     type: String,
-    enum: ['pendente', 'aceito', 'recusado', 'expirado'],
+    enum: ['pendente', 'processando', 'aceito', 'recusado', 'expirado'],
     default: 'pendente',
     index: true
   },
