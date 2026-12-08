@@ -87,6 +87,7 @@
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
       >
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
         <input
           type="hidden"
@@ -302,6 +303,7 @@
                 <form
                   method="POST"
                   action="/admin/certificados/modelos/<%= modelo._id %>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">/excluir"
                   class="w-full"
                   onsubmit="return confirm('Tem certeza que deseja excluir este modelo de certificado?');"
