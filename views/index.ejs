@@ -1379,6 +1379,7 @@
       </h3>
 
       <form action="/feedback" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="tipo" value="Index">
 
         <div>
