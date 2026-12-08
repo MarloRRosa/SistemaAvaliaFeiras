@@ -23,6 +23,7 @@ const ConfiguracaoFormularioPreCadastro = require('../models/ConfiguracaoFormula
 const bcrypt = require('bcryptjs');
 const { sendEmail } = require('../utils/emailSender');
 const crypto = require('crypto');
+const { validarTokenCsrf } = require('../utils/csrf');
 const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium').default;
 const multer = require('multer');
@@ -158,7 +159,7 @@ router.get('/login', (req, res) => {
 });
 
 // Rota de Login (POST) - Processa o formulário de login
-router.post('/login', async (req, res) => {
+router.post('/login', validarTokenCsrf, async (req, res) => {
     const { usuario, senha } = req.body;
 
     if (!usuario || !senha) {
@@ -293,7 +294,7 @@ router.get('/recuperar-senha', (req, res) => {
 });
 
 // Rota POST para processar a solicitação de recuperação de senha (envia o e-mail)
-router.post('/recuperar-senha', async (req, res) => {
+router.post('/recuperar-senha', validarTokenCsrf, async (req, res) => {
   const emailInformado = typeof req.body.email === 'string'
     ? req.body.email.trim().toLowerCase()
     : '';
@@ -375,7 +376,7 @@ router.get('/resetar-senha/:token', async (req, res) => {
 });
 
 // Rota POST para processar a nova senha
-router.post('/resetar-senha/:token', async (req, res) => {
+router.post('/resetar-senha/:token', validarTokenCsrf, async (req, res) => {
   const { token } = req.params;
   const { senha, confirmarSenha } = req.body;
 
