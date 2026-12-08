@@ -254,7 +254,7 @@ router.post('/login', async (req, res) => {
         console.error('Erro no login do admin:', err);
         // Verifica se os headers já foram enviados antes de tentar renderizar uma página de erro
         if (!res.headersSent) {
-            req.flash('error_msg', 'Erro no servidor. Tente novamente mais tarde. Detalhes: ' + err.message);
+            req.flash('error_msg', 'Erro no servidor. Tente novamente mais tarde.');
             res.render('admin/login', {
                 layout: 'layouts/public',
                 titulo: 'Login Admin',
