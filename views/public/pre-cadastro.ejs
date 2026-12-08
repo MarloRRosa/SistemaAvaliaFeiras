@@ -323,6 +323,7 @@
       <% } %>
 
       <form id="preCadastroForm" action="/pre-cadastro/<%= feiraId %>" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <div class="form-section">
           <div class="form-group">
             <label for="nome">Nome <span class="required">*</span></label>
