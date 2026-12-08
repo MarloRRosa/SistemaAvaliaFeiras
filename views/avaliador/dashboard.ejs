@@ -90,6 +90,7 @@
 
     <% if (!avaliador.statusAvaliacaoGeral && projetos && projetos.length > 0) { %>
       <form action="/avaliador/finalizar-avaliacoes" method="POST" class="text-center mt-8">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button type="submit"
                 class="py-3 px-6 rounded text-white font-bold
                        <% if (todosProjetosAvaliados) { %>
