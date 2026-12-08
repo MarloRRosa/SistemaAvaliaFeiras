@@ -13,6 +13,7 @@
     <h1 class="text-3xl font-extrabold text-center text-purple-700 mb-6">Login do Avaliador</h1>
 
     <form action="/avaliador/login" method="POST" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div>
         <label for="pin" class="block text-sm font-medium text-gray-700 mb-1">PIN de Acesso</label>
         <div class="relative">
