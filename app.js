@@ -113,10 +113,12 @@ const adminRoutes = require('./routes/admin');
 const convitesAvaliadoresRoutes = require('./routes/convitesAvaliadores');
 const avaliadorRoutes = require('./routes/avaliador');
 const preCadastroRoutes = require('./routes/preCadastro');
+const respostaConviteAvaliadorRoutes = require('./routes/respostaConviteAvaliador');
 const suporteRoutes = require('./routes/suporte'); // ✅ NOVA ROTA
 const demoRoutes = require('./routes/demo');
 
 app.use('/', publicRoutes);
+app.use('/', respostaConviteAvaliadorRoutes);
 app.use('/', demoRoutes);
 app.use(preCadastroRoutes); 
 app.use('/superadmin', superadminRoutes);
