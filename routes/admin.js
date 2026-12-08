@@ -3015,9 +3015,11 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
                         const notasArray = avaliacao.notas || avaliacao.itens;
                         if (notasArray && Array.isArray(notasArray)) {
                             notasArray.forEach(item => {
-                                if (item.criterio && item.nota !== undefined && item.nota !== null) {
+                                const nota = Number(item.nota);
+                                if (item.criterio && item.nota !== undefined && item.nota !== null &&
+                                    item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
                                     criteriosAvaliadosSet.add(String(item.criterio));
-                                    totalNotasGerais += parseFloat(item.nota);
+                                    totalNotasGerais += nota;
                                     countNotasGerais++;
                                 }
                             });
@@ -3051,14 +3053,22 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
                     for (const criterioProjeto of projeto.criterios) {
                         const avaliacoesDoCriterio = avaliacoesDoProjeto.flatMap(avaliacao => {
                             const notasArray = avaliacao.notas || avaliacao.itens;
-                            return (notasArray && Array.isArray(notasArray)) ? notasArray.filter(item => String(item.criterio) === String(criterioProjeto._id) && item.nota !== undefined && item.nota !== null) : [];
+                            return (notasArray && Array.isArray(notasArray)) ? notasArray.filter(item => {
+                                const nota = Number(item.nota);
+                                return String(item.criterio) === String(criterioProjeto._id) &&
+                                    item.nota !== undefined && item.nota !== null && item.nota !== '' &&
+                                    Number.isFinite(nota) && nota >= 5 && nota <= 10;
+                            }) : [];
                         });
 
                         if (avaliacoesDoCriterio.length > 0) {
-                            const sumNotasCriterio = avaliacoesDoCriterio.reduce((acc, curr) => acc + parseFloat(curr.nota), 0);
+                            const sumNotasCriterio = avaliacoesDoCriterio.reduce((acc, curr) => acc + Number(curr.nota), 0);
                             const mediaCriterio = sumNotasCriterio / avaliacoesDoCriterio.length;
-                            totalNotaPonderada += mediaCriterio * criterioProjeto.peso;
-                            totalPeso += criterioProjeto.peso;
+                            const pesoCriterio = Number(criterioProjeto.peso);
+                            if (Number.isFinite(pesoCriterio) && pesoCriterio > 0) {
+                                totalNotaPonderada += mediaCriterio * pesoCriterio;
+                                totalPeso += pesoCriterio;
+                            }
                         }
                     }
                 }
