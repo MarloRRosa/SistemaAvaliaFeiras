@@ -24,6 +24,14 @@ const bcrypt = require('bcryptjs');
 const { sendEmail } = require('../utils/emailSender');
 const crypto = require('crypto');
 const { validarTokenCsrf } = require('../utils/csrf');
+
+// Todas as operações que alteram dados exigem token CSRF válido.
+router.use((req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return validarTokenCsrf(req, res, next);
+  }
+  return next();
+});
 const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium').default;
 const multer = require('multer');
