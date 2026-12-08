@@ -1017,7 +1017,7 @@ router.post(
             const avaliadorCompleto =
                 await Avaliador.findById(
                     avaliadorData._id
-                ).populate('projetosAtribuidos');
+                );
 
             if (!avaliadorCompleto) {
 
