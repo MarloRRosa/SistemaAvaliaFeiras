@@ -158,7 +158,7 @@ router.post('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
         escolaId,
         feiraDestino: feiraDestino._id,
         avaliadorOrigem: avaliador._id
-      });
+      }).select('+tokenHash');
 
       if (jaCadastrado || (conviteExistente && conviteExistente.status !== 'expirado')) {
         ignorados++;
