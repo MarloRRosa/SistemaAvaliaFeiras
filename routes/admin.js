@@ -429,6 +429,12 @@ router.post('/resetar-senha/:token', validarTokenCsrf, async (req, res) => {
 
     await admin.save();
 
+    // Invalida sessões existentes para impedir que a senha antiga continue
+    // permitindo acesso em outros navegadores ou dispositivos.
+    await mongoose.connection.collection('sessions').deleteMany({
+      'session.adminEscola.id': admin._id.toString()
+    });
+
     req.flash('success_msg', 'Sua senha foi redefinida com sucesso. Faça login com sua nova senha.');
     return res.redirect('/admin/login');
 
