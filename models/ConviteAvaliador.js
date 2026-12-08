@@ -33,6 +33,7 @@ const ConviteAvaliadorSchema = new mongoose.Schema({
   },
   expiraEm: { type: Date, required: true },
   respondidoEm: { type: Date, default: null },
+  processandoEm: { type: Date, default: null },
   avaliadorDestino: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Avaliador',
