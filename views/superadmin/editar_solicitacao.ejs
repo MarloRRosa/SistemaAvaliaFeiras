@@ -25,6 +25,7 @@
             <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
                 <h3 class="text-xl font-semibold text-gray-700 mb-4">Dados da Escola</h3>
                 <form action="/superadmin/solicitacoes/<%= solicitacao._id %>/atualizar" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <div class="mb-4">
                         <label for="nomeEscola" class="block text-gray-700 text-sm font-bold mb-2">Nome da Escola:</label>
                         <input type="text" id="nomeEscola" name="nomeEscola" value="<%= solicitacao.nomeEscola %>" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
@@ -50,6 +51,7 @@
             <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
                 <h3 class="text-xl font-semibold text-gray-700 mb-4">Dados do Responsável</h3>
                 <form action="/superadmin/solicitacoes/<%= solicitacao._id %>/atualizar" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <div class="mb-4">
                         <label for="nomeResponsavel" class="block text-gray-700 text-sm font-bold mb-2">Nome do Responsável:</label>
                         <input type="text" id="nomeResponsavel" name="nomeResponsavel" value="<%= solicitacao.nomeResponsavel %>" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required>
@@ -99,11 +101,13 @@
             <% if (solicitacao.status === 'Pendente') { %>
                 <div class="flex gap-4">
                     <form action="/superadmin/solicitacoes/<%= solicitacao._id %>/aprovar" method="POST" onsubmit="return confirm('Tem certeza que deseja APROVAR esta solicitação?');">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition-colors duration-200 focus:outline-none focus:shadow-outline">
                             Aprovar Solicitação
                         </button>
                     </form>
                     <form action="/superadmin/solicitacoes/<%= solicitacao._id %>/rejeitar" method="POST" onsubmit="return confirm('Tem certeza que deseja REJEITAR esta solicitação?');">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md transition-colors duration-200 focus:outline-none focus:shadow-outline">
                             Rejeitar Solicitação
                         </button>
