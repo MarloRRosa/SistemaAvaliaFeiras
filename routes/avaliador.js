@@ -264,12 +264,15 @@ const feiraDoAvaliador = await Feira.findById(
     avaliadorData.feira
 ).lean();
 
-        // Buscar somente os projetos atribuídos ao avaliador
-        await avaliadorData.populate({
-            path: 'projetosAtribuidos'
+        // Carrega apenas projetos atribuídos que também pertencem à escola e à feira
+        // registradas no cadastro do avaliador. Isso evita exibir vínculos inconsistentes.
+        const projetosAtribuidosValidos = await Projeto.find({
+            _id: { $in: avaliadorData.projetosAtribuidos || [] },
+            escolaId: avaliadorData.escolaId,
+            feira: avaliadorData.feira
         });
         const projetosComStatus = await Promise.all(
-            avaliadorData.projetosAtribuidos.map(async (projeto) => {
+            projetosAtribuidosValidos.map(async (projeto) => {
 
                 // ------------------------------------------------
                 // CRITÉRIOS DO PRÓPRIO PROJETO
@@ -1028,8 +1031,11 @@ router.post(
                 );
             }
 
-            const projetosAtribuidos =
-                avaliadorCompleto.projetosAtribuidos || [];
+            const projetosAtribuidos = await Projeto.find({
+                _id: { $in: avaliadorCompleto.projetosAtribuidos || [] },
+                escolaId: avaliadorData.escolaId,
+                feira: avaliadorData.feira
+            });
 
             // ------------------------------------------------
             // VERIFICAR CADA PROJETO INDIVIDUALMENTE
