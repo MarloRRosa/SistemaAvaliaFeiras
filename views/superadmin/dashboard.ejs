@@ -1027,6 +1027,7 @@ function toggleDatasPersonalizadas(valor) {
                                                 <% if (escola.ativa) { %>
                                                     <form action="/superadmin/escolas/<%= escola._id %>/inativar" method="POST" class="inline"
                                                         onsubmit="return confirm('Tem certeza que deseja INATIVAR esta escola?');">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <button type="submit" title="Inativar" class="action-btn text-yellow-600 hover:text-yellow-800 hover:bg-yellow-50">
                                                             <i class="fas fa-pause"></i>
                                                         </button>
@@ -1034,6 +1035,7 @@ function toggleDatasPersonalizadas(valor) {
                                                 <% } else { %>
                                                     <form action="/superadmin/escolas/<%= escola._id %>/ativar" method="POST" class="inline"
                                                         onsubmit="return confirm('Tem certeza que deseja ATIVAR esta escola?');">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                         <button type="submit" title="Ativar" class="action-btn text-green-600 hover:text-green-800 hover:bg-green-50">
                                                             <i class="fas fa-play"></i>
                                                         </button>
@@ -1093,12 +1095,14 @@ function toggleDatasPersonalizadas(valor) {
                                                     <i class="fas fa-eye"></i>
                                                 </a>
                                                 <form action="/superadmin/solicitacoes/<%= solicitacao._id %>/aprovar" method="POST" class="inline">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                     <button type="submit" title="Aprovar" class="action-btn text-green-600 hover:text-green-800 hover:bg-green-50"
                                                         onclick="return confirm('Tem certeza que deseja APROVAR esta solicitação? Uma nova senha será gerada para o admin.');">
                                                         <i class="fas fa-check"></i>
                                                     </button>
                                                 </form>
                                                 <form action="/superadmin/solicitacoes/<%= solicitacao._id %>/rejeitar" method="POST" class="inline">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                                     <button type="submit" title="Rejeitar" class="action-btn text-red-600 hover:text-red-800 hover:bg-red-50"
                                                         onclick="return confirm('Tem certeza que deseja REJEITAR esta solicitação?');">
                                                         <i class="fas fa-times"></i>
