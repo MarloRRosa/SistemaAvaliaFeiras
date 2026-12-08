@@ -436,14 +436,110 @@
       color:#718096; font-size:10px; line-height:1.5;
     }
     .legenda-resultados strong { color:#475569; }
+    .admin-results-mobile-list { display:none; }
+
     @media (max-width:767px) {
       .admin-results-panel { padding:13px !important; }
-      /* Em telas estreitas, mantém rolagem horizontal/vertical própria da tabela. */
-      .admin-results-table-wrap { max-height:62vh; overflow:auto; }
-      .admin-results-table { min-width:720px; font-size:11px; }
-      .admin-results-table thead th { padding:10px 8px; }
-      .admin-results-table tbody td { padding:9px 8px; }
-      .admin-results-table .col-projeto { min-width:185px; }
+      /* No celular, cada projeto vira um cartão para exibir todos os critérios
+         sem exigir rolagem horizontal nem esconder as notas. */
+      .admin-results-table-wrap { display:none; }
+      .admin-results-mobile-list {
+        display:grid;
+        gap:12px;
+      }
+      .admin-results-mobile-card {
+        overflow:hidden;
+        border:1px solid #dbe3ee;
+        border-radius:12px;
+        background:#fff;
+        box-shadow:0 2px 7px rgba(15,23,42,.04);
+      }
+      .admin-results-mobile-card__head {
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap:10px;
+        padding:13px;
+        background:#f8fafc;
+        border-bottom:1px solid #e2e8f0;
+      }
+      .admin-results-mobile-card__name {
+        min-width:0;
+        color:#24364b;
+        font-size:12px;
+        line-height:1.45;
+        font-weight:750;
+        overflow-wrap:anywhere;
+      }
+      .admin-results-mobile-card__average {
+        flex:0 0 auto;
+        min-width:58px;
+        padding:7px 8px;
+        border:1px solid #f0e2b5;
+        border-radius:8px;
+        color:#805b12;
+        background:#fff3c8;
+        text-align:center;
+        font-size:14px;
+        font-weight:800;
+        font-variant-numeric:tabular-nums;
+      }
+      .admin-results-mobile-card__average small {
+        display:block;
+        margin-bottom:2px;
+        color:#987b3c;
+        font-size:8px;
+        font-weight:700;
+        letter-spacing:.04em;
+        text-transform:uppercase;
+      }
+      .admin-results-mobile-card__meta {
+        padding:8px 13px;
+        color:#64748b;
+        font-size:10px;
+        border-bottom:1px solid #edf1f6;
+      }
+      .admin-results-mobile-card__criteria {
+        display:grid;
+        grid-template-columns:minmax(0,1fr) auto;
+      }
+      .admin-results-mobile-card__criterion {
+        display:contents;
+      }
+      .admin-results-mobile-card__criterion-name,
+      .admin-results-mobile-card__criterion-value {
+        padding:10px 13px;
+        border-bottom:1px solid #f0f3f7;
+        font-size:11px;
+        line-height:1.35;
+      }
+      .admin-results-mobile-card__criterion-name {
+        min-width:0;
+        color:#475569;
+        overflow-wrap:anywhere;
+      }
+      .admin-results-mobile-card__criterion-value {
+        min-width:58px;
+        color:#315fba;
+        text-align:right;
+        font-weight:750;
+        font-variant-numeric:tabular-nums;
+      }
+      .admin-results-mobile-card__criterion-value.is-unused {
+        color:#a0aaba;
+        background:#f8fafc;
+      }
+      .admin-results-mobile-card__criterion-value.is-pending {
+        color:#a66b18;
+        background:#fffaf0;
+        font-style:italic;
+        font-weight:600;
+      }
+      .admin-results-mobile-card__criterion:last-child .admin-results-mobile-card__criterion-name,
+      .admin-results-mobile-card__criterion:last-child .admin-results-mobile-card__criterion-value {
+        border-bottom:0;
+      }
+      .legenda-resultados { gap:6px 12px; font-size:10px; }
     }
   </style>
 
@@ -868,6 +964,55 @@
 
           </table>
 
+        </div>
+
+        <!-- Cartões responsivos: mostram todas as notas por critério no celular. -->
+        <div class="admin-results-mobile-list">
+          <% projetosCategoria.forEach(projeto => {
+            const criteriosProjetoMobile = Array.isArray(projeto.criterios) ? projeto.criterios : [];
+            const criteriosProjetoIdsMobile = new Set(
+              criteriosProjetoMobile.map(criterio => String(criterio._id || criterio))
+            );
+          %>
+            <article class="admin-results-mobile-card">
+              <header class="admin-results-mobile-card__head">
+                <div class="admin-results-mobile-card__name"><%= projeto.titulo %></div>
+                <div class="admin-results-mobile-card__average">
+                  <small>Média geral</small>
+                  <% if (projeto.mediaGeral !== undefined && projeto.mediaGeral !== null && projeto.mediaGeral !== '' && projeto.mediaGeral !== '-') { %>
+                    <%= projeto.mediaGeral %>
+                  <% } else { %>
+                    -
+                  <% } %>
+                </div>
+              </header>
+
+              <div class="admin-results-mobile-card__meta">
+                <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+                <%= projeto.numAvaliacoes %> avaliação(ões) registrada(s)
+              </div>
+
+              <div class="admin-results-mobile-card__criteria">
+                <% criteriosCategoria.forEach(criterio => {
+                  const criterioIdMobile = String(criterio._id || criterio);
+                  const usaCriterioMobile = criteriosProjetoIdsMobile.has(criterioIdMobile);
+                  const mediaMobile = projeto.mediasCriterios ? projeto.mediasCriterios[criterioIdMobile] : null;
+                  const possuiMediaMobile = mediaMobile !== undefined && mediaMobile !== null && mediaMobile !== '' && mediaMobile !== '-' && mediaMobile !== 'N/A';
+                %>
+                  <div class="admin-results-mobile-card__criterion">
+                    <div class="admin-results-mobile-card__criterion-name"><%= criterio.nome || 'Critério' %></div>
+                    <% if (!usaCriterioMobile) { %>
+                      <div class="admin-results-mobile-card__criterion-value is-unused" title="Este critério não pertence a este projeto">—</div>
+                    <% } else if (!possuiMediaMobile) { %>
+                      <div class="admin-results-mobile-card__criterion-value is-pending" title="Critério ainda sem avaliação">N/A</div>
+                    <% } else { %>
+                      <div class="admin-results-mobile-card__criterion-value"><%= mediaMobile %></div>
+                    <% } %>
+                  </div>
+                <% }); %>
+              </div>
+            </article>
+          <% }); %>
         </div>
 
 
