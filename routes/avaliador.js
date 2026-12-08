@@ -64,13 +64,23 @@ async function limitarTentativasPin(req, res, next) {
                             agora
                         ]
                     },
-                    expiresAt: new Date(agora.getTime() + JANELA_PIN_MS)
+                    expiresAt: {
+                        $cond: [
+                            { $gt: [{ $ifNull: ['$windowStartedAt', new Date(0)] }, limite] },
+                            '$expiresAt',
+                            new Date(agora.getTime() + JANELA_PIN_MS)
+                        ]
+                    }
                 }
             }],
             { upsert: true, returnDocument: 'after' }
         );
 
-        const tentativas = registro && registro.value ? registro.value.count : registro.count;
+        const documentoTentativas = registro && registro.value ? registro.value : registro;
+        const tentativas = documentoTentativas && documentoTentativas.count;
+        if (!Number.isInteger(tentativas)) {
+            throw new Error('Contador de tentativas não retornou um registro válido.');
+        }
         if (tentativas > MAX_TENTATIVAS_PIN) {
             return res.status(429).render('avaliador/login', {
                 titulo: 'Login do Avaliador', layout: 'layouts/public',
