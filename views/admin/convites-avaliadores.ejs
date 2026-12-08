@@ -53,12 +53,25 @@
             <div class="divide-y divide-slate-100 border border-slate-200 rounded-lg">
               <% avaliadores.forEach(avaliador => { %>
                 <label class="p-4 flex items-center gap-3 hover:bg-slate-50 cursor-pointer">
-                  <input type="checkbox" name="avaliadores" value="<%= avaliador._id %>" class="checkbox-avaliador rounded">
+                  <input type="checkbox" name="avaliadores" value="<%= avaliador._id %>" class="checkbox-avaliador rounded" <%= ['cadastrado', 'pendente', 'aceito', 'recusado'].includes(avaliador.statusConvite) ? 'disabled' : '' %>>
                   <span class="flex-1 min-w-0">
                     <span class="block font-semibold"><%= avaliador.nome %></span>
                     <span class="block text-sm text-slate-500"><%= avaliador.email %></span>
                   </span>
-                  <span class="text-xs rounded-full px-2 py-1 <%= avaliador.ativo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500' %>"><%= avaliador.ativo ? 'Ativo na edição anterior' : 'Inativo na edição anterior' %></span>
+                  <% 
+                    const statusExibicao = {
+                      cadastrado: { texto: 'Já cadastrado na nova edição', classe: 'bg-blue-100 text-blue-700' },
+                      pendente: { texto: 'Convite pendente', classe: 'bg-amber-100 text-amber-700' },
+                      aceito: { texto: 'Já aceitou o convite', classe: 'bg-green-100 text-green-700' },
+                      recusado: { texto: 'Recusou o convite', classe: 'bg-red-100 text-red-700' },
+                      expirado: { texto: 'Convite expirado · pode reenviar', classe: 'bg-slate-100 text-slate-600' }
+                    };
+                    const statusAtual = statusExibicao[avaliador.statusConvite] || {
+                      texto: avaliador.ativo ? 'Ativo na edição anterior' : 'Inativo na edição anterior',
+                      classe: avaliador.ativo ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
+                    };
+                  %>
+                  <span class="text-xs rounded-full px-2 py-1 <%= statusAtual.classe %>"><%= statusAtual.texto %></span>
                 </label>
               <% }) %>
             </div>
