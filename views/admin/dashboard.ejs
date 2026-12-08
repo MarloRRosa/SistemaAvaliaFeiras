@@ -652,7 +652,43 @@
     #sidebar .icon-wrapper { width:25px; margin-right:8px; color:inherit; }
     #sidebar form button { border-radius:8px; background:#263a55 !important; color:#dbe6f5; box-shadow:none !important; }
     #sidebar form button:hover { background:#344d6d !important; }
-    @media (max-width:767px) { #contentArea { padding:68px 14px 22px !important; } .admin-current-fair { align-items:flex-start; flex-direction:column; padding:13px; } .admin-current-fair__actions { width:100%; justify-content:space-between; } }
+    @media (max-width:767px) {
+        html, body { width:100%; max-width:100%; overflow-x:hidden; }
+        #contentArea {
+            width:100%; max-width:100vw; min-width:0;
+            box-sizing:border-box; overflow-x:hidden;
+            padding:68px 14px 22px !important;
+        }
+        #contentArea > .tab-content {
+            width:100%; max-width:100%; min-width:0;
+            box-sizing:border-box; overflow-x:hidden;
+        }
+        #contentArea .admin-results-panel,
+        #contentArea .admin-summary-grid,
+        #contentArea .admin-results-mobile-list,
+        #contentArea .admin-results-mobile-card {
+            width:100%; max-width:100%; min-width:0;
+            box-sizing:border-box;
+        }
+        #contentArea .admin-summary-grid {
+            grid-template-columns:repeat(2, minmax(0, 1fr));
+        }
+        #contentArea .admin-results-mobile-card__head {
+            min-width:0; flex-wrap:wrap;
+        }
+        #contentArea .admin-results-mobile-card__name {
+            flex:1 1 150px; min-width:0;
+        }
+        #contentArea .admin-results-mobile-card__average {
+            flex:0 0 auto;
+        }
+        .admin-current-fair {
+            align-items:flex-start; flex-direction:column; padding:13px;
+        }
+        .admin-current-fair__actions {
+            width:100%; justify-content:space-between;
+        }
+    }
 
 </style>
 </head>
