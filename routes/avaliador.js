@@ -315,23 +315,20 @@ const feiraDoAvaliador = await Feira.findById(
                     escolaId: projeto.escolaId,
                     status: { $ne: 'anulada' }
                 }).lean();
-                let criteriosAvaliados = 0;
-                if (avaliacao && Array.isArray(avaliacao.itens)) {
-                    criteriosAvaliados = avaliacao.itens.filter(item => {
-                        const criterioId = String(item.criterio);
-                        const pertenceAoProjeto =
-                            criteriosDoProjeto.some(
-                                criterio =>
-                                    String(criterio) === criterioId
+                const criteriosAvaliados = avaliacao && Array.isArray(avaliacao.itens)
+                    ? new Set(avaliacao.itens
+                        .filter(item => {
+                            const criterioId = String(item.criterio);
+                            const pertenceAoProjeto = criteriosDoProjeto.some(
+                                criterio => String(criterio) === criterioId
                             );
-                        const possuiNota =
-                            item.nota !== undefined &&
-                            item.nota !== null &&
-                            item.nota >= 5 &&
-                            item.nota <= 10;
-                        return pertenceAoProjeto && possuiNota;
-                    }).length;
-                }
+                            const possuiNota = Number.isInteger(item.nota) &&
+                                item.nota >= 5 && item.nota <= 10;
+                            return pertenceAoProjeto && possuiNota;
+                        })
+                        .map(item => String(item.criterio))
+                    ).size
+                    : 0;
 
                 // ------------------------------------------------
                 // STATUS
@@ -1159,29 +1156,20 @@ const avaliacao =
                 // ------------------------------------------------
 
                 const criteriosAvaliados =
-                    avaliacao &&
-                    Array.isArray(avaliacao.itens)
-
-                        ? avaliacao.itens.filter(
-                            item => {
-
-                                const criterioId =
-                                    String(
-                                        item.criterio
+                    avaliacao && Array.isArray(avaliacao.itens)
+                        ? new Set(
+                            avaliacao.itens
+                                .filter(item => {
+                                    const criterioId = String(item.criterio);
+                                    return (
+                                        criteriosDoProjeto.includes(criterioId) &&
+                                        Number.isInteger(item.nota) &&
+                                        item.nota >= 5 &&
+                                        item.nota <= 10
                                     );
-
-                                return (
-                                    criteriosDoProjeto.includes(
-                                        criterioId
-                                    ) &&
-                                    item.nota !== undefined &&
-                                    item.nota !== null &&
-                                    item.nota >= 5 &&
-                                    item.nota <= 10
-                                );
-                            }
-                        ).length
-
+                                })
+                                .map(item => String(item.criterio))
+                        ).size
                         : 0;
 
                 // ------------------------------------------------
