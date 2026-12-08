@@ -4258,44 +4258,44 @@ router.post(
       }
 
 
-      // ------------------------------------------------------
-      // EVITAR ANULAR NOVAMENTE
-      // ------------------------------------------------------
-      if (avaliacao.status === 'anulada') {
+      // Confirma que os três vínculos pertencem à mesma escola e feira.
+      const [feiraValida, projetoValido, avaliadorValido] = await Promise.all([
+        Feira.exists({ _id: avaliacao.feira, escolaId }),
+        Projeto.exists({ _id: avaliacao.projeto, escolaId, feira: avaliacao.feira }),
+        Avaliador.exists({ _id: avaliacao.avaliador, escolaId, feira: avaliacao.feira })
+      ]);
 
-        req.flash(
-          'error_msg',
-          'Esta avaliação já está anulada.'
-        );
-
-        return res.redirect(
-          '/admin/avaliacoes/gerenciar'
-        );
+      if (!feiraValida || !projetoValido || !avaliadorValido) {
+        req.flash('error_msg', 'A avaliação possui vínculos inconsistentes. Nenhuma alteração foi realizada.');
+        return res.redirect('/admin/avaliacoes/gerenciar');
       }
 
+      // Atualização condicional: duas requisições simultâneas não anulam
+      // nem sobrescrevem a auditoria uma da outra.
+      const avaliacaoAtualizada = await Avaliacao.findOneAndUpdate(
+        {
+          _id: id,
+          escolaId,
+          feira: avaliacao.feira,
+          projeto: avaliacao.projeto,
+          avaliador: avaliacao.avaliador,
+          status: { $ne: 'anulada' }
+        },
+        {
+          $set: {
+            status: 'anulada',
+            anuladaEm: new Date(),
+            motivoAnulacao: String(motivoAnulacao).trim(),
+            anuladaPor: { tipo: 'Admin', usuarioId: adminId }
+          }
+        },
+        { new: true, runValidators: true }
+      );
 
-      // ------------------------------------------------------
-      // ANULAR SEM EXCLUIR
-      // ------------------------------------------------------
-      avaliacao.status =
-        'anulada';
-
-      avaliacao.anuladaEm =
-        new Date();
-
-      avaliacao.motivoAnulacao =
-        String(motivoAnulacao).trim();
-
-      avaliacao.anuladaPor = {
-        tipo: 'Admin',
-        usuarioId: adminId
-      };
-
-
-      // ------------------------------------------------------
-      // SALVAR
-      // ------------------------------------------------------
-      await avaliacao.save();
+      if (!avaliacaoAtualizada) {
+        req.flash('error_msg', 'A avaliação já foi alterada por outra operação. Atualize a página e tente novamente.');
+        return res.redirect('/admin/avaliacoes/gerenciar');
+      }
 
 
       console.log(
@@ -4409,26 +4409,40 @@ router.post(
       }
 
 
-      // ------------------------------------------------------
-      // RESTAURAR
-      // ------------------------------------------------------
-      avaliacao.status =
-        'valida';
+      // Antes de restaurar, confirma que feira, projeto e avaliador
+      // continuam vinculados à escola e à mesma feira da avaliação.
+      const [feiraValida, projetoValido, avaliadorValido] = await Promise.all([
+        Feira.exists({ _id: avaliacao.feira, escolaId }),
+        Projeto.exists({ _id: avaliacao.projeto, escolaId, feira: avaliacao.feira }),
+        Avaliador.exists({ _id: avaliacao.avaliador, escolaId, feira: avaliacao.feira })
+      ]);
 
-      avaliacao.anuladaEm =
-        null;
+      if (!feiraValida || !projetoValido || !avaliadorValido) {
+        req.flash('error_msg', 'A avaliação possui vínculos inconsistentes. Não é possível restaurá-la.');
+        return res.redirect('/admin/avaliacoes/gerenciar');
+      }
 
-      avaliacao.motivoAnulacao =
-        '';
+      // A restauração também é condicional para evitar concorrência.
+      const avaliacaoRestaurada = await Avaliacao.findOneAndUpdate(
+        {
+          _id: id,
+          escolaId,
+          feira: avaliacao.feira,
+          projeto: avaliacao.projeto,
+          avaliador: avaliacao.avaliador,
+          status: 'anulada'
+        },
+        {
+          $set: { status: 'valida' },
+          $unset: { anuladaEm: 1, motivoAnulacao: 1, anuladaPor: 1 }
+        },
+        { new: true, runValidators: true }
+      );
 
-      avaliacao.anuladaPor =
-        undefined;
-
-
-      // ------------------------------------------------------
-      // SALVAR
-      // ------------------------------------------------------
-      await avaliacao.save();
+      if (!avaliacaoRestaurada) {
+        req.flash('error_msg', 'A avaliação já foi alterada por outra operação. Atualize a página e tente novamente.');
+        return res.redirect('/admin/avaliacoes/gerenciar');
+      }
 
 
       console.log(
