@@ -83,18 +83,65 @@
       </section>
     <% } %>
 
+    <%
+      const totaisConvites = convites.reduce((totais, convite) => {
+        totais[convite.status] = (totais[convite.status] || 0) + 1;
+        return totais;
+      }, {});
+    %>
     <section class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-lg font-bold mb-3">Convites desta edição</h2>
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold">Acompanhamento dos convites</h2>
+          <p class="text-sm text-slate-500">Veja rapidamente quem já respondeu e quem ainda precisa de retorno.</p>
+        </div>
+        <select id="filtroStatusConvite" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="todos">Todos os convites</option>
+          <option value="pendente">Aguardando resposta</option>
+          <option value="aceito">Aceitos</option>
+          <option value="recusado">Recusados</option>
+          <option value="expirado">Expirados</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+        <div class="rounded-lg bg-amber-50 border border-amber-100 p-3">
+          <p class="text-xs text-amber-700">Aguardando resposta</p>
+          <p class="text-2xl font-bold text-amber-800"><%= totaisConvites.pendente || 0 %></p>
+        </div>
+        <div class="rounded-lg bg-green-50 border border-green-100 p-3">
+          <p class="text-xs text-green-700">Aceitos</p>
+          <p class="text-2xl font-bold text-green-800"><%= totaisConvites.aceito || 0 %></p>
+        </div>
+        <div class="rounded-lg bg-red-50 border border-red-100 p-3">
+          <p class="text-xs text-red-700">Recusados</p>
+          <p class="text-2xl font-bold text-red-800"><%= totaisConvites.recusado || 0 %></p>
+        </div>
+        <div class="rounded-lg bg-slate-100 border border-slate-200 p-3">
+          <p class="text-xs text-slate-600">Expirados</p>
+          <p class="text-2xl font-bold text-slate-800"><%= totaisConvites.expirado || 0 %></p>
+        </div>
+      </div>
       <% if (convites.length) { %>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead><tr class="text-left text-slate-500 border-b"><th class="py-2">Avaliador</th><th class="py-2">E-mail</th><th class="py-2">Status</th><th class="py-2">Validade</th></tr></thead>
             <tbody>
               <% convites.forEach(convite => { %>
-                <tr class="border-b last:border-0">
+                <tr class="border-b last:border-0 linha-convite" data-status="<%= convite.status %>">
                   <td class="py-3 font-medium"><%= convite.nome %></td>
                   <td class="py-3"><%= convite.email %></td>
-                  <td class="py-3"><%= convite.status %></td>
+                  <td class="py-3">
+                    <%
+                      const rotulosStatus = {
+                        pendente: ['Aguardando resposta', 'bg-amber-100 text-amber-800'],
+                        aceito: ['Aceitou', 'bg-green-100 text-green-800'],
+                        recusado: ['Recusou', 'bg-red-100 text-red-800'],
+                        expirado: ['Expirado · pode reenviar', 'bg-slate-100 text-slate-700']
+                      };
+                      const rotulo = rotulosStatus[convite.status] || [convite.status, 'bg-slate-100 text-slate-700'];
+                    %>
+                    <span class="inline-block rounded-full px-2 py-1 text-xs font-semibold <%= rotulo[1] %>"><%= rotulo[0] %></span>
+                  </td>
                   <td class="py-3"><%= new Date(convite.expiraEm).toLocaleDateString('pt-BR') %></td>
                 </tr>
               <% }) %>
@@ -109,6 +156,11 @@
   <script>
     document.getElementById('selecionarTodos')?.addEventListener('change', function () {
       document.querySelectorAll('.checkbox-avaliador').forEach(cb => cb.checked = this.checked);
+    });
+    document.getElementById('filtroStatusConvite')?.addEventListener('change', function () {
+      document.querySelectorAll('.linha-convite').forEach(linha => {
+        linha.hidden = this.value !== 'todos' && linha.dataset.status !== this.value;
+      });
     });
   </script>
 </body>
