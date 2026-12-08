@@ -1356,10 +1356,19 @@ router.post('/solicitacoes/:id/aprovar', verificarSuperAdmin, async (req, res) =
 
     // Compensa falhas parciais: não deixa escola/admin órfãos e libera
     // novamente a solicitação somente se esta requisição a reservou.
-    try {
-      if (adminCriadoId) await Admin.deleteOne({ _id: adminCriadoId });
-      if (escolaCriadaId) await Escola.deleteOne({ _id: escolaCriadaId });
-      if (solicitacaoReservada) {
+    const tarefasReversao = [];
+    if (adminCriadoId) tarefasReversao.push(Admin.deleteOne({ _id: adminCriadoId }));
+    if (escolaCriadaId) tarefasReversao.push(Escola.deleteOne({ _id: escolaCriadaId }));
+
+    const resultadosReversao = await Promise.allSettled(tarefasReversao);
+    resultadosReversao.forEach(resultado => {
+      if (resultado.status === 'rejected') {
+        console.error('Falha ao remover registro criado durante aprovação:', resultado.reason);
+      }
+    });
+
+    if (solicitacaoReservada) {
+      try {
         await SolicitacaoAcesso.updateOne(
           {
             _id: solicitacaoReservada._id,
@@ -1371,9 +1380,9 @@ router.post('/solicitacoes/:id/aprovar', verificarSuperAdmin, async (req, res) =
             $unset: { dataProcessamento: 1, processadoPor: 1 }
           }
         );
+      } catch (rollbackErr) {
+        console.error('Falha ao liberar novamente a solicitação após erro:', rollbackErr);
       }
-    } catch (rollbackErr) {
-      console.error('Falha ao reverter aprovação parcial da solicitação:', rollbackErr);
     }
 
     if (!res.headersSent) {
