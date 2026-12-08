@@ -13,7 +13,9 @@ const { Resend } = require('resend');
  * - RESEND_API_KEY
  * - EMAIL_FROM (ex: no-reply@rosatech.com.br ou "AvaliaFeiras <no-reply@rosatech.com.br>")
  */
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 async function sendEmail({ to, subject, html }) {
   if (!process.env.RESEND_API_KEY) {
@@ -21,6 +23,9 @@ async function sendEmail({ to, subject, html }) {
   }
   if (!process.env.EMAIL_FROM) {
     throw new Error('EMAIL_FROM não configurada no ambiente.');
+  }
+  if (!resend) {
+  throw new Error('Serviço de e-mail não inicializado.');
   }
 
   return resend.emails.send({

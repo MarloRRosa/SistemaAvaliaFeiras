@@ -376,6 +376,11 @@ const ModeloCertificadoSchema =
             type: String,
             default: ''
         },
+        fundoResourceType: {
+    type: String,
+    enum: ['image', 'raw'],
+    default: 'raw'
+},
 
 
         // =================================================

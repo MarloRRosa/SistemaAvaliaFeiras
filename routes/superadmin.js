@@ -22,7 +22,9 @@ const { Resend } = require('resend');
 // Funções Auxiliares e Configurações
 // ========================================================================
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 
 /**
  * Envia e-mail via Resend.
@@ -36,6 +38,9 @@ async function sendEmail({ to, subject, html }) {
   }
   if (!process.env.EMAIL_FROM) {
     throw new Error('EMAIL_FROM não configurada');
+  }
+  if (!resend) {
+  throw new Error('Serviço de e-mail não inicializado.');
   }
 
   return resend.emails.send({

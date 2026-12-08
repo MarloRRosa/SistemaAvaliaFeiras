@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose'); // Importar mongoose para validação de ObjectId
-const archiver = require('archiver');
+const { ZipArchive } = require('archiver');
 
 // Importações dos modelos, garantindo que sejam carregados corretamente
 const Escola = require('../models/Escola');
@@ -21,23 +21,29 @@ const PreCadastroAvaliador = require('../models/PreCadastroAvaliador');
 const ConfiguracaoFormularioPreCadastro = require('../models/ConfiguracaoFormularioPreCadastro');
 
 const bcrypt = require('bcryptjs');
-const nodemailer = require('nodemailer');
 const { sendEmail } = require('../utils/emailSender');
 const crypto = require('crypto');
-const puppeteer = require('puppeteer');
-const chromium = require('@sparticuz/chromium');
+const puppeteer = require('puppeteer-core');
+const chromium = require('@sparticuz/chromium').default;
 const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 const ejs = require('ejs');
 const QRCode = require('qrcode');
-const { storage } = require('../config/cloudinary');
-const upload = multer({ storage });
+const {
+  storageImagem,
+  storageLogo,
+  storagePdf,
+  cloudinary
+} = require('../config/cloudinary');
+
+const uploadImagem = multer({ storage: storageImagem });
+const uploadLogo = multer({ storage: storageLogo });
+const uploadPdf = multer({ storage: storagePdf });
 const rotasPreCadastros = require('./preCadastro');
 const Mensagem = require('../models/mensagensSuporte');
 const enviarMensagemTelegram = require('../utils/telegram');
 const MensagemSuporte = require('../models/mensagensSuporte');
-const cloudinary = require('cloudinary').v2;
 const { generatePin, hashPin, generateAccessToken, hashAccessToken } = require('../utils/avaliadorCredentials');
 
 
@@ -1395,7 +1401,7 @@ router.post(
 router.post(
     '/certificados/modelos/:id/fundo',
     verificarAdminEscola,
-    upload.single('fundoCertificado'),
+    uploadImagem.single('fundoCertificado'),
     async (req, res) => {
 
         const { id } = req.params;
@@ -1479,11 +1485,13 @@ router.post(
             //
             // =================================================
 
-            const novaUrl =
-                req.file.path || '';
+            const novaUrl = req.file.secure_url || req.file.path || '';
 
             const novoPublicId =
-                req.file.filename || '';
+                req.file.public_id || req.file.filename || '';
+
+            const novoResourceType =
+                req.file.resource_type || 'image';
 
 
             if (!novaUrl) {
@@ -1506,6 +1514,8 @@ router.post(
             const fundoPublicIdAntigo =
                 modelo.fundoPublicId;
 
+            const fundoResourceTypeAntigo =
+                modelo.fundoResourceType || 'raw';
 
             // =================================================
             // SALVAR NOVO FUNDO
@@ -1516,6 +1526,9 @@ router.post(
 
             modelo.fundoPublicId =
                 novoPublicId;
+
+            modelo.fundoResourceType =
+                novoResourceType;
 
 
             // =================================================
@@ -1563,11 +1576,11 @@ router.post(
                 try {
 
                     await cloudinary.uploader.destroy(
-                        fundoPublicIdAntigo,
-                        {
-                            resource_type: 'image'
-                        }
-                    );
+                fundoPublicIdAntigo,
+                    {
+                        resource_type: fundoResourceTypeAntigo
+                    }
+            );
 
                 } catch (cloudinaryError) {
 
@@ -2638,12 +2651,10 @@ async function generatePdfReport(req, res, templateName, data, filename) {
 
         // Configuração Puppeteer para Render com @sparticuz/chromium
         browser = await puppeteer.launch({
-            args: [...chromium.args, '--hide-scrollbars', '--disable-web-security'],
-            defaultViewport: chromium.defaultViewport,
-            executablePath: await chromium.executablePath(), // Corrigido: `executablePath` é uma propriedade, não uma função
-            headless: chromium.headless,
-            ignoreHTTPSErrors: true,
-        });
+    args: [...chromium.args, '--hide-scrollbars', '--disable-web-security'],
+    executablePath: await chromium.executablePath(),
+    headless: true,
+});
 
         const page = await browser.newPage();
         await page.setContent(html, { waitUntil: 'networkidle0' });
@@ -2715,26 +2726,14 @@ async function generatePdfBuffer(
         // =====================================================
 
         browser = await puppeteer.launch({
-
-            args: [
-                ...chromium.args,
-                '--hide-scrollbars',
-                '--disable-web-security'
-            ],
-
-            defaultViewport:
-                chromium.defaultViewport,
-
-            executablePath:
-                await chromium.executablePath(),
-
-            headless:
-                chromium.headless,
-
-            ignoreHTTPSErrors:
-                true
-        });
-
+    args: [
+        ...chromium.args,
+        '--hide-scrollbars',
+        '--disable-web-security'
+    ],
+    executablePath: await chromium.executablePath(),
+    headless: true,
+});
 
         const page =
             await browser.newPage();
@@ -3488,7 +3487,7 @@ const mensagens = await Mensagem.find({ autorId: req.session.adminEscola.id })
 // ===========================================
 
 // Criar Projeto (POST)
-router.post('/projetos', verificarAdminEscola, upload.single('relatorioPdf'), async (req, res) => {
+router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'), async (req, res) => {
   try {
     const {
       titulo,
@@ -3546,7 +3545,7 @@ router.post('/projetos', verificarAdminEscola, upload.single('relatorioPdf'), as
 });
 
 // Editar Projeto (PUT)
-router.post('/projetos/:id/editar', verificarAdminEscola, upload.single('relatorioPdf'), async (req, res) => {
+router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('relatorioPdf'), async (req, res) => {
   const { id } = req.params;
   const {   titulo,   descricao,   categoria,   turma,   alunos,   criterios,   orientador,   coorientador,   numeroEstande } = req.body;
   const adminEscolaId = req.session.adminEscola.escolaId;
@@ -3584,6 +3583,20 @@ router.post('/projetos/:id/editar', verificarAdminEscola, upload.single('relator
     : (criterios ? [criterios].filter(Boolean) : [])
 };
 
+    // Recuperar o projeto anterior para preservar e, se necessário,
+    // excluir seu PDF somente depois da atualização bem-sucedida.
+    const projetoAnterior = await Projeto.findOne({
+      _id: id,
+      escolaId: adminEscolaId
+    });
+
+    if (!projetoAnterior) {
+      req.flash('error_msg', 'Projeto não encontrado ou você não tem permissão para editá-lo.');
+      return res.redirect('/admin/dashboard?tab=projetos');
+    }
+
+    const pdfAntigo = projetoAnterior.relatorioPdf;
+
     if (req.file) {
       updateData.relatorioPdf = req.file.secure_url || req.file.path || req.file.url;
     }
@@ -3597,6 +3610,21 @@ router.post('/projetos/:id/editar', verificarAdminEscola, upload.single('relator
     if (!updatedProjeto) {
       req.flash('error_msg', 'Projeto não encontrado ou você não tem permissão para editá-lo.');
       return res.redirect('/admin/dashboard?tab=projetos');
+    }
+
+    // Excluir o PDF anterior somente após confirmar a atualização.
+    if (req.file && pdfAntigo && pdfAntigo !== updatedProjeto.relatorioPdf) {
+      const publicIdAntigo = getCloudinaryPublicId(pdfAntigo);
+
+      if (publicIdAntigo) {
+        try {
+          await cloudinary.uploader.destroy(publicIdAntigo, {
+            resource_type: 'raw'
+          });
+        } catch (cloudinaryError) {
+          console.error('Erro ao excluir PDF antigo do Cloudinary:', cloudinaryError);
+        }
+      }
     }
 
     req.flash('success_msg', 'Projeto atualizado com sucesso!');
@@ -9219,15 +9247,11 @@ router.post(
             // CRIAR ZIP
             // =================================================
 
-            const archive =
-                archiver(
-                    'zip',
-                    {
-                        zlib: {
-                            level: 9
-                        }
-                    }
-                );
+            const archive = new ZipArchive({
+                zlib: {
+                    level: 9
+                }
+            });
 
 
             // Total de bytes escritos
@@ -9531,7 +9555,7 @@ router.post('/configuracoes/feiradata', verificarAdminEscola, async (req, res) =
 });
 
 // Atualizar dados da escola (POST)
-router.post('/escola/atualizar', verificarAdminEscola, upload.single('logo'), async (req, res) => {
+router.post('/escola/atualizar', verificarAdminEscola, uploadLogo.single('logo'), async (req, res) => {
   const escolaId = req.session.adminEscola.escolaId;
   const { nome, telefone, endereco } = req.body;
 

@@ -56,9 +56,18 @@ const ProjetoSchema = new mongoose.Schema({
         default: Date.now
     },
     relatorioPdf: {
-        type: String,
-        required: false
-    }
+    type: String,
+    required: false
+},
+relatorioPdfPublicId: {
+    type: String,
+    default: ''
+},
+relatorioPdfResourceType: {
+    type: String,
+    enum: ['raw', 'image'],
+    default: 'raw'
+}
 });
 
 const Projeto = mongoose.model('Projeto', ProjetoSchema);

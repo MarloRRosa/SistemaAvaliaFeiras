@@ -50,7 +50,11 @@ const escolaSchema = new mongoose.Schema({
         type: Date 
     },
     logo: {
-  type: String
+    type: String
+},
+logoPublicId: {
+    type: String,
+    default: ''
 }
 });
 
