@@ -154,6 +154,11 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       escolaId: conviteReservado.escolaId
     });
     if (!feiraDestino) {
+      await ConviteAvaliador.updateOne(
+        { _id: conviteReservado._id, status: 'processando' },
+        { $set: { status: 'expirado' }, $unset: { processandoEm: 1 } }
+      );
+      conviteEmProcessamentoId = null;
       return res.status(410).render('public/convite-avaliador', {
         layout: 'layouts/public', titulo: 'Edição indisponível',
         convite, mensagem: 'A edição para a qual você foi convidado não está mais disponível.',
@@ -193,7 +198,9 @@ router.post('/convite-avaliador/:token', async (req, res) => {
     conviteReservado.status = 'aceito';
     conviteReservado.respondidoEm = new Date();
     conviteReservado.avaliadorDestino = avaliador._id;
+    conviteReservado.processandoEm = null;
     await conviteReservado.save();
+    conviteEmProcessamentoId = null;
 
     let emailEnviado = true;
     if (pin && linkAcesso) {
@@ -218,7 +225,7 @@ router.post('/convite-avaliador/:token', async (req, res) => {
     return res.render('public/convite-avaliador', {
       layout: 'layouts/public',
       titulo: 'Convite aceito',
-      convite,
+      convite: conviteReservado,
       mensagem: emailEnviado
         ? 'Sua participação foi confirmada! Enviamos seus novos dados de acesso por e-mail.'
         : 'Sua participação foi confirmada e seu cadastro foi criado, mas não conseguimos enviar o e-mail. Guarde os dados abaixo.',
@@ -229,7 +236,7 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       try {
         await ConviteAvaliador.updateOne(
           { _id: conviteEmProcessamentoId, status: 'processando' },
-          { $set: { status: 'pendente' } }
+          { $set: { status: 'pendente' }, $unset: { processandoEm: 1 } }
         );
       } catch (restoreErr) {
         console.error('Não foi possível liberar o convite após falha:', restoreErr);
