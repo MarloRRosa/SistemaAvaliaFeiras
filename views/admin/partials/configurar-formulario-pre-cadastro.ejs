@@ -9,122 +9,89 @@
     :root {
       --navy:#172b45; --blue:#2563eb; --blue-dark:#1d4ed8;
       --bg:#f3f6fb; --surface:#fff; --text:#1e293b; --muted:#64748b;
-      --border:#e2e8f0; --soft:#f8faff; --danger:#dc2626;
-      --radius:16px; --shadow:0 8px 28px rgba(15,23,42,.07);
+      --border:#dbe3ed; --soft:#f7f9fc; --danger:#b91c1c;
     }
     * { box-sizing:border-box; }
     html { min-height:100%; background:var(--bg); }
     body {
-      margin:0; min-height:100vh; padding:32px 18px;
+      margin:0; min-height:100vh; padding:28px 16px;
       color:var(--text); background:var(--bg);
       font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
       -webkit-font-smoothing:antialiased;
     }
     button,input,select { font:inherit; }
-    .page { width:min(100%,920px); margin:0 auto; }
-    .panel {
-      overflow:hidden; background:var(--surface); border:1px solid var(--border);
-      border-radius:20px; box-shadow:var(--shadow);
-    }
-    .page-header { padding:30px 34px 25px; border-bottom:1px solid var(--border); }
-    .eyebrow { margin:0 0 8px; color:var(--blue); font-size:11px; font-weight:800; letter-spacing:.11em; text-transform:uppercase; }
-    h1 { margin:0; color:var(--navy); font-size:clamp(22px,3vw,29px); line-height:1.2; letter-spacing:-.035em; }
+    .page { width:min(100%,960px); margin:0 auto; }
+    .panel { overflow:hidden; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:0 8px 28px rgba(15,23,42,.06); }
+    .page-header { padding:28px 32px 24px; border-bottom:1px solid var(--border); }
+    .eyebrow { margin:0 0 7px; color:var(--blue); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+    h1 { margin:0; color:var(--navy); font-size:clamp(22px,3vw,28px); line-height:1.2; letter-spacing:-.03em; }
     .intro { margin:9px 0 0; color:var(--muted); font-size:14px; line-height:1.6; }
-    .form-body { padding:28px 34px 32px; }
-    .notice {
-      display:flex; align-items:flex-start; gap:10px; margin:0 0 22px; padding:13px 15px;
-      color:#166534; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px;
-      font-size:13px; line-height:1.5;
-    }
-    .section { margin-top:28px; }
+    .form-body { padding:28px 32px 32px; }
+    .notice { display:flex; gap:10px; margin:0 0 22px; padding:13px 15px; color:#166534; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:11px; font-size:13px; }
+    .section { margin-top:30px; }
     .section:first-of-type { margin-top:0; }
-    .section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
-    .section-heading h2 { margin:0; color:var(--navy); font-size:16px; font-weight:750; letter-spacing:-.015em; }
+    .section-heading { display:flex; align-items:center; gap:11px; margin-bottom:14px; }
+    .section-icon { display:grid; place-items:center; flex:0 0 38px; width:38px; height:38px; color:var(--blue); background:#edf4ff; border:1px solid #d9e7ff; border-radius:11px; font-weight:800; }
+    .section-heading h2 { margin:0; color:var(--navy); font-size:16px; font-weight:800; }
     .section-heading p { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.5; }
-    .section-icon {
-      display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px;
-      color:var(--blue); background:var(--blue-soft,#edf4ff); border-radius:11px;
-    }
-    .heading-copy { display:flex; align-items:center; gap:11px; min-width:0; }
     .fixed-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-    .fixed-item {
-      display:flex; align-items:center; justify-content:space-between; gap:12px;
-      min-width:0; padding:15px 16px; background:var(--soft);
-      border:1px solid var(--border); border-radius:12px;
-    }
-    .fixed-item strong { font-size:14px; }
-    .fixed-tag { flex:0 0 auto; color:#475569; background:#eef2ff; border:1px solid #dbe4ff; border-radius:999px; padding:5px 9px; font-size:10px; font-weight:700; }
-    .fields-list { display:grid; gap:12px; }
-    .field-card {
-      min-width:0; padding:17px; background:#fff; border:1px solid var(--border);
-      border-radius:14px; transition:border-color .18s,box-shadow .18s;
-    }
-    .field-card:focus-within { border-color:#93b4f8; box-shadow:0 0 0 3px rgba(37,99,235,.07); }
-    .field-grid { display:grid; grid-template-columns:minmax(180px,1.35fr) minmax(135px,.8fr) minmax(190px,1.4fr); gap:13px; align-items:end; }
+    .fixed-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 17px; background:#f8fafc; border:1px solid var(--border); border-radius:11px; }
+    .fixed-item strong { color:#26384e; font-size:14px; }
+    .fixed-tag { flex:0 0 auto; padding:5px 9px; color:#1d4ed8; background:#eff6ff; border:1px solid #dbeafe; border-radius:999px; font-size:10px; font-weight:800; }
+    .fields-list { display:grid; gap:15px; }
+    .field-card { overflow:hidden; padding:0; background:#fff; border:1px solid #cbd7e5; border-radius:13px; box-shadow:0 2px 7px rgba(15,23,42,.035); }
+    .field-card:focus-within { border-color:#8bb2f8; box-shadow:0 0 0 3px rgba(37,99,235,.08); }
+    .field-card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 17px; background:#f1f5f9; border-bottom:1px solid #dbe3ed; }
+    .field-number { color:#334155; font-size:11px; font-weight:850; letter-spacing:.07em; text-transform:uppercase; }
+    .field-required-indicator { color:#64748b; font-size:11px; }
+    .field-content { display:grid; gap:17px; padding:18px; }
     .control { min-width:0; }
-    .control label,.control-label { display:block; margin:0 0 7px; color:#475569; font-size:11px; font-weight:750; letter-spacing:.045em; text-transform:uppercase; }
+    .control label { display:block; margin:0 0 7px; color:#26384e; font-size:13px; font-weight:800; }
+    .control .help { display:block; margin:-2px 0 8px; color:#64748b; font-size:11px; line-height:1.45; }
     .control input,.control select {
-      display:block; width:100%; min-width:0; height:43px; padding:0 12px;
-      color:var(--text); background:#fff; border:1px solid #d7e0eb; border-radius:9px;
-      outline:none; font-size:13px; transition:border-color .15s,box-shadow .15s;
+      display:block; width:100%; min-width:0; height:46px; padding:0 13px;
+      color:var(--text); background:#fff; border:1px solid #b9c7d8; border-radius:9px;
+      outline:none; font-size:14px; transition:border-color .15s,box-shadow .15s;
     }
-    .control input:focus,.control select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.10); }
     .control input::placeholder { color:#94a3b8; }
-    .field-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:15px; padding-top:13px; border-top:1px solid #eef2f7; }
-    .checkbox-wrap { display:inline-flex; align-items:center; gap:9px; color:#475569; font-size:13px; font-weight:600; cursor:pointer; }
-    .checkbox-wrap input { width:17px; height:17px; margin:0; accent-color:var(--blue); }
-    .field-hint { color:#94a3b8; font-size:11px; }
-    .btn {
-      display:inline-flex; align-items:center; justify-content:center; gap:8px;
-      min-height:42px; padding:0 15px; border:1px solid transparent; border-radius:10px;
-      font-size:13px; font-weight:700; text-decoration:none; cursor:pointer;
-      transition:background .15s,border-color .15s,transform .15s,box-shadow .15s;
-    }
+    .control input:focus,.control select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+    .type-row { display:grid; grid-template-columns:minmax(220px, .75fr) minmax(0,1.25fr); gap:16px; align-items:start; }
+    .options-control { padding:14px; background:#f5f8ff; border:1px solid #d8e5fb; border-radius:10px; }
+    .options-control label { color:#1e40af; }
+    .field-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 18px; background:#fbfcfe; border-top:1px solid #e7edf4; }
+    .checkbox-wrap { display:inline-flex; align-items:center; gap:9px; color:#334155; font-size:13px; font-weight:700; cursor:pointer; }
+    .checkbox-wrap input { width:18px; height:18px; margin:0; accent-color:var(--blue); }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:0 15px; border:1px solid transparent; border-radius:9px; font-size:13px; font-weight:750; text-decoration:none; cursor:pointer; transition:background .15s,border-color .15s,transform .15s; }
     .btn:focus-visible { outline:3px solid rgba(37,99,235,.25); outline-offset:2px; }
-    .btn-primary { color:#fff; background:var(--blue); box-shadow:0 3px 8px rgba(37,99,235,.18); }
-    .btn-primary:hover { background:var(--blue-dark); transform:translateY(-1px); }
-    .btn-secondary { color:#334155; background:#fff; border-color:#dbe3ed; }
-    .btn-secondary:hover { background:#f8fafc; border-color:#b9c7d8; }
+    .btn-primary { color:#fff; background:var(--blue); box-shadow:0 3px 8px rgba(37,99,235,.16); }
+    .btn-primary:hover { background:var(--blue-dark); }
+    .btn-secondary { color:#334155; background:#fff; border-color:#cbd5e1; }
+    .btn-secondary:hover { background:#f8fafc; border-color:#94a3b8; }
     .btn-danger { min-height:34px; padding:0 11px; color:var(--danger); background:#fff; border-color:#fecaca; font-size:12px; }
     .btn-danger:hover { background:#fef2f2; border-color:#fca5a5; }
-    .btn-add { margin-top:14px; }
-    .empty-state {
-      padding:24px 16px; color:var(--muted); text-align:center; background:var(--soft);
-      border:1px dashed #cbd5e1; border-radius:13px; font-size:13px;
-    }
-    .empty-state strong { display:block; margin-bottom:4px; color:#475569; font-size:14px; }
-    .form-actions {
-      display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center;
-      gap:12px; margin-top:28px; padding-top:22px; border-top:1px solid var(--border);
-    }
+    .btn-add { margin-top:14px; color:#1d4ed8; border-color:#b8cff7; background:#f5f9ff; }
+    .btn-add:hover { background:#eaf2ff; border-color:#8bb2f8; }
+    .empty-state { padding:25px 16px; color:var(--muted); text-align:center; background:#f8fafc; border:1px dashed #b9c7d8; border-radius:12px; font-size:13px; }
+    .empty-state strong { display:block; margin-bottom:4px; color:#334155; font-size:14px; }
+    .form-actions { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-top:28px; padding-top:22px; border-top:1px solid var(--border); }
     .action-group { display:flex; flex-wrap:wrap; gap:9px; }
     .save-status { color:var(--muted); font-size:11px; }
     .hidden { display:none !important; }
     @media (max-width:680px) {
-      body { padding:14px 10px 24px; }
-      .panel { border-radius:15px; }
-      .page-header { padding:23px 19px 19px; }
-      .form-body { padding:21px 16px 22px; }
+      body { padding:12px 9px 22px; }
+      .panel { border-radius:14px; }
+      .page-header { padding:22px 18px 18px; }
+      .form-body { padding:20px 14px 22px; }
       .fixed-fields { grid-template-columns:1fr; gap:8px; }
-      .field-card { padding:14px; }
-      .field-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:11px; }
-      .field-grid .control:first-child { grid-column:1 / -1; }
-      .field-grid .options-control { grid-column:1 / -1; }
-      .field-footer { align-items:flex-start; }
+      .type-row { grid-template-columns:1fr; gap:15px; }
+      .field-content { padding:15px; gap:15px; }
+      .field-footer { padding:12px 15px; }
       .form-actions { align-items:stretch; }
       .action-group { display:grid; grid-template-columns:1fr; width:100%; }
       .action-group .btn { width:100%; }
-      .form-actions > .btn { width:100%; }
-      .save-status { text-align:center; width:100%; order:3; }
+      .save-status { width:100%; text-align:center; }
     }
-    @media (max-width:360px) {
-      .field-grid { grid-template-columns:1fr; }
-      .field-grid .control:first-child,.field-grid .options-control { grid-column:auto; }
-      .fixed-item { align-items:flex-start; flex-direction:column; gap:7px; }
-    }
-    @media (prefers-reduced-motion:reduce) {
-      *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
-    }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; } }
   </style>
 </head>
 <body>
@@ -133,73 +100,69 @@
       <header class="page-header">
         <p class="eyebrow">Área administrativa · Avaliadores</p>
         <h1 id="page-title">Formulário de pré-cadastro</h1>
-        <p class="intro">Personalize as informações solicitadas aos avaliadores antes de participarem da feira.</p>
+        <p class="intro">Defina quais informações serão solicitadas aos avaliadores. Os campos básicos já vêm prontos; abaixo você pode criar suas próprias perguntas.</p>
       </header>
 
       <div class="form-body">
         <% if (success_msg && (Array.isArray(success_msg) ? success_msg.length : String(success_msg).trim())) { %>
-          <div class="notice" role="status">
-            <span aria-hidden="true">✓</span>
-            <span><%= Array.isArray(success_msg) ? success_msg.join(' ') : success_msg %></span>
-          </div>
+          <div class="notice" role="status"><span aria-hidden="true">✓</span><span><%= Array.isArray(success_msg) ? success_msg.join(' ') : success_msg %></span></div>
         <% } %>
 
         <form action="/admin/formulario-pre-cadastro/configurar" method="POST" id="formCamposExtras">
           <section class="section" aria-labelledby="fixed-title">
             <div class="section-heading">
-              <div class="heading-copy">
-                <span class="section-icon" aria-hidden="true">✓</span>
-                <div>
-                  <h2 id="fixed-title">Informações básicas</h2>
-                  <p>Estes dados são solicitados em todos os pré-cadastros.</p>
-                </div>
-              </div>
+              <span class="section-icon" aria-hidden="true">✓</span>
+              <div><h2 id="fixed-title">1. Informações básicas</h2><p>Estas informações aparecem para todos os avaliadores e não precisam ser configuradas.</p></div>
             </div>
             <div class="fixed-fields">
-              <div class="fixed-item"><strong>Nome completo</strong><span class="fixed-tag">Obrigatório</span></div>
-              <div class="fixed-item"><strong>E-mail</strong><span class="fixed-tag">Obrigatório</span></div>
+              <div class="fixed-item"><strong>Nome completo</strong><span class="fixed-tag">Sempre obrigatório</span></div>
+              <div class="fixed-item"><strong>E-mail</strong><span class="fixed-tag">Sempre obrigatório</span></div>
             </div>
           </section>
 
           <section class="section" aria-labelledby="custom-title">
             <div class="section-heading">
-              <div class="heading-copy">
-                <span class="section-icon" aria-hidden="true">⚙</span>
-                <div>
-                  <h2 id="custom-title">Campos personalizados</h2>
-                  <p>Inclua perguntas e informações específicas para sua feira.</p>
-                </div>
-              </div>
+              <span class="section-icon" aria-hidden="true">2</span>
+              <div><h2 id="custom-title">Perguntas personalizadas</h2><p>Cada cartão abaixo representa uma pergunta que será exibida no pré-cadastro.</p></div>
             </div>
 
             <div id="campos-container" class="fields-list">
               <% if (camposExtras && camposExtras.length > 0) { %>
                 <% camposExtras.forEach((campo, idx) => { %>
                   <article class="field-card" data-field>
-                    <div class="field-grid">
+                    <div class="field-card-head">
+                      <span class="field-number">Pergunta <span class="field-number-value"><%= String(idx + 1).padStart(2, '0') %></span></span>
+                      <span class="field-required-indicator"><%= campo.obrigatorio ? 'Resposta obrigatória' : 'Resposta opcional' %></span>
+                    </div>
+                    <div class="field-content">
                       <div class="control">
-                        <label for="label_<%= idx %>">Nome do campo</label>
-                        <input id="label_<%= idx %>" type="text" name="camposExtras[<%= idx %>][label]" value="<%= campo.label %>" placeholder="Ex.: Área de atuação" required>
+                        <label for="label_<%= idx %>">O que você deseja perguntar?</label>
+                        <span class="help">Escreva o texto que o avaliador verá no formulário.</span>
+                        <input id="label_<%= idx %>" type="text" name="camposExtras[<%= idx %>][label]" value="<%= campo.label %>" placeholder="Ex.: Qual é sua área de atuação?" required>
                       </div>
-                      <div class="control">
-                        <label for="tipo_<%= idx %>">Tipo de resposta</label>
-                        <select id="tipo_<%= idx %>" name="camposExtras[<%= idx %>][tipo]" onchange="toggleOpcoes(this)" data-idx="<%= idx %>">
-                          <option value="texto" <%= campo.tipo === 'texto' ? 'selected' : '' %>>Texto</option>
-                          <option value="número" <%= campo.tipo === 'número' ? 'selected' : '' %>>Número</option>
-                          <option value="seleção" <%= campo.tipo === 'seleção' ? 'selected' : '' %>>Lista de opções</option>
-                        </select>
-                      </div>
-                      <div class="control options-control <%= campo.tipo === 'seleção' ? '' : 'hidden' %>" id="options_wrap_<%= idx %>">
-                        <label for="opcoes_<%= idx %>">Opções de resposta</label>
-                        <input type="text" name="camposExtras[<%= idx %>][opcoes]" id="opcoes_<%= idx %>" value="<%= campo.opcoes || '' %>" placeholder="Separe as opções por vírgula">
+                      <div class="type-row">
+                        <div class="control">
+                          <label for="tipo_<%= idx %>">Como o avaliador responderá?</label>
+                          <span class="help">Escolha o formato da resposta.</span>
+                          <select id="tipo_<%= idx %>" name="camposExtras[<%= idx %>][tipo]" onchange="toggleOpcoes(this)" data-idx="<%= idx %>">
+                            <option value="texto" <%= campo.tipo === 'texto' ? 'selected' : '' %>>Texto livre</option>
+                            <option value="número" <%= campo.tipo === 'número' ? 'selected' : '' %>>Número</option>
+                            <option value="seleção" <%= campo.tipo === 'seleção' ? 'selected' : '' %>>Escolher em uma lista</option>
+                          </select>
+                        </div>
+                        <div class="control options-control <%= campo.tipo === 'seleção' ? '' : 'hidden' %>" id="options_wrap_<%= idx %>">
+                          <label for="opcoes_<%= idx %>">Quais opções estarão disponíveis?</label>
+                          <span class="help">Digite as alternativas separadas por vírgula.</span>
+                          <input type="text" name="camposExtras[<%= idx %>][opcoes]" id="opcoes_<%= idx %>" value="<%= campo.opcoes || '' %>" placeholder="Ex.: Manhã, Tarde, Noite" <%= campo.tipo === 'seleção' ? 'required' : '' %>>
+                        </div>
                       </div>
                     </div>
                     <div class="field-footer">
                       <label class="checkbox-wrap">
-                        <input type="checkbox" name="camposExtras[<%= idx %>][obrigatorio]" value="true" <%= campo.obrigatorio ? 'checked' : '' %>>
-                        <span>Resposta obrigatória</span>
+                        <input type="checkbox" name="camposExtras[<%= idx %>][obrigatorio]" value="true" <%= campo.obrigatorio ? 'checked' : '' %> onchange="atualizarIndicador(this)">
+                        <span>O avaliador será obrigado a responder</span>
                       </label>
-                      <button type="button" class="btn btn-danger" onclick="removerCampo(this)" aria-label="Excluir campo">Excluir campo</button>
+                      <button type="button" class="btn btn-danger" onclick="removerCampo(this)" aria-label="Excluir pergunta">Excluir pergunta</button>
                     </div>
                   </article>
                 <% }) %>
@@ -207,17 +170,15 @@
             </div>
 
             <div id="empty-state" class="empty-state <%= camposExtras && camposExtras.length ? 'hidden' : '' %>">
-              <strong>Nenhum campo personalizado ainda</strong>
-              Adicione perguntas para coletar outras informações dos avaliadores.
+              <strong>Nenhuma pergunta personalizada cadastrada</strong>
+              Clique em “Adicionar pergunta” para criar a primeira.
             </div>
 
-            <button type="button" onclick="adicionarCampo()" class="btn btn-secondary btn-add">
-              <span aria-hidden="true">＋</span> Adicionar campo
-            </button>
+            <button type="button" onclick="adicionarCampo()" class="btn btn-add"><span aria-hidden="true">＋</span> Adicionar pergunta</button>
           </section>
 
           <footer class="form-actions">
-            <span class="save-status">As alterações só serão aplicadas após salvar.</span>
+            <span class="save-status">As alterações só entram em vigor depois de salvar.</span>
             <div class="action-group">
               <a href="/admin/dashboard" class="btn btn-secondary">Voltar ao painel</a>
               <button type="submit" class="btn btn-primary" id="btnSalvar">Salvar configuração</button>
@@ -231,9 +192,23 @@
   <script>
     let nextFieldIndex = <%= (camposExtras || []).length %>;
 
+    function atualizarNumeracao() {
+      document.querySelectorAll('#campos-container [data-field]').forEach((card, index) => {
+        const number = card.querySelector('.field-number-value');
+        if (number) number.textContent = String(index + 1).padStart(2, '0');
+      });
+    }
+
     function atualizarEstadoVazio() {
       const container = document.getElementById('campos-container');
       document.getElementById('empty-state').classList.toggle('hidden', container.querySelectorAll('[data-field]').length > 0);
+      atualizarNumeracao();
+    }
+
+    function atualizarIndicador(checkbox) {
+      const card = checkbox.closest('[data-field]');
+      const indicator = card.querySelector('.field-required-indicator');
+      indicator.textContent = checkbox.checked ? 'Resposta obrigatória' : 'Resposta opcional';
     }
 
     function adicionarCampo() {
@@ -242,35 +217,44 @@
       card.className = 'field-card';
       card.setAttribute('data-field', '');
       card.innerHTML = `
-        <div class="field-grid">
+        <div class="field-card-head">
+          <span class="field-number">Pergunta <span class="field-number-value"></span></span>
+          <span class="field-required-indicator">Resposta opcional</span>
+        </div>
+        <div class="field-content">
           <div class="control">
-            <label for="label_${idx}">Nome do campo</label>
-            <input id="label_${idx}" type="text" name="camposExtras[${idx}][label]" placeholder="Ex.: Área de atuação" required>
+            <label for="label_${idx}">O que você deseja perguntar?</label>
+            <span class="help">Escreva o texto que o avaliador verá no formulário.</span>
+            <input id="label_${idx}" type="text" name="camposExtras[${idx}][label]" placeholder="Ex.: Qual é sua área de atuação?" required>
           </div>
-          <div class="control">
-            <label for="tipo_${idx}">Tipo de resposta</label>
-            <select id="tipo_${idx}" name="camposExtras[${idx}][tipo]" onchange="toggleOpcoes(this)" data-idx="${idx}">
-              <option value="texto">Texto</option>
-              <option value="número">Número</option>
-              <option value="seleção">Lista de opções</option>
-            </select>
-          </div>
-          <div class="control options-control hidden" id="options_wrap_${idx}">
-            <label for="opcoes_${idx}">Opções de resposta</label>
-            <input type="text" name="camposExtras[${idx}][opcoes]" id="opcoes_${idx}" placeholder="Separe as opções por vírgula">
+          <div class="type-row">
+            <div class="control">
+              <label for="tipo_${idx}">Como o avaliador responderá?</label>
+              <span class="help">Escolha o formato da resposta.</span>
+              <select id="tipo_${idx}" name="camposExtras[${idx}][tipo]" onchange="toggleOpcoes(this)" data-idx="${idx}">
+                <option value="texto">Texto livre</option>
+                <option value="número">Número</option>
+                <option value="seleção">Escolher em uma lista</option>
+              </select>
+            </div>
+            <div class="control options-control hidden" id="options_wrap_${idx}">
+              <label for="opcoes_${idx}">Quais opções estarão disponíveis?</label>
+              <span class="help">Digite as alternativas separadas por vírgula.</span>
+              <input type="text" name="camposExtras[${idx}][opcoes]" id="opcoes_${idx}" placeholder="Ex.: Manhã, Tarde, Noite">
+            </div>
           </div>
         </div>
         <div class="field-footer">
           <label class="checkbox-wrap">
-            <input type="checkbox" name="camposExtras[${idx}][obrigatorio]" value="true">
-            <span>Resposta obrigatória</span>
+            <input type="checkbox" name="camposExtras[${idx}][obrigatorio]" value="true" onchange="atualizarIndicador(this)">
+            <span>O avaliador será obrigado a responder</span>
           </label>
-          <button type="button" class="btn btn-danger" onclick="removerCampo(this)" aria-label="Excluir campo">Excluir campo</button>
+          <button type="button" class="btn btn-danger" onclick="removerCampo(this)" aria-label="Excluir pergunta">Excluir pergunta</button>
         </div>
       `;
       document.getElementById('campos-container').appendChild(card);
       atualizarEstadoVazio();
-      card.querySelector('input[type="text"]').focus();
+      card.querySelector('#label_' + idx).focus();
     }
 
     function removerCampo(button) {
@@ -292,7 +276,6 @@
     }
 
     document.getElementById('formCamposExtras').addEventListener('submit', function() {
-      // Reindexa os campos antes do envio para evitar lacunas após exclusões.
       this.querySelectorAll('#campos-container [data-field]').forEach((card, index) => {
         card.querySelectorAll('[name]').forEach(control => {
           control.name = control.name.replace(/camposExtras\[\d+\]/, 'camposExtras[' + index + ']');
