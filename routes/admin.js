@@ -5257,11 +5257,11 @@ router.post('/feiras/excluir', verificarAdminEscola, async (req, res) => {
       return res.redirect('/admin/dashboard?tab=feiras');
     }
     const [projetos, avaliadores, categorias, criterios, avaliacoes, preCadastros] = await Promise.all([
-      Projeto.countDocuments({ feira: feira._id, escolaId }),
-      Avaliador.countDocuments({ feira: feira._id, escolaId }),
-      Categoria.countDocuments({ feira: feira._id, escolaId }),
-      Criterio.countDocuments({ feira: feira._id, escolaId }),
-      Avaliacao.countDocuments({ feira: feira._id, escolaId }),
+      Projeto.countDocuments({ feira: feira._id }),
+      Avaliador.countDocuments({ feira: feira._id }),
+      Categoria.countDocuments({ feira: feira._id }),
+      Criterio.countDocuments({ feira: feira._id }),
+      Avaliacao.countDocuments({ feira: feira._id }),
       PreCadastroAvaliador.countDocuments({ feiraId: feira._id })
     ]);
     if (projetos + avaliadores + categorias + criterios + avaliacoes + preCadastros > 0) {
@@ -5394,11 +5394,11 @@ router.delete('/feiras/:id', verificarAdminEscola, async (req, res) => {
         }
 
         const [projetos, avaliadores, categorias, criterios, avaliacoes, preCadastros] = await Promise.all([
-            Projeto.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
-            Avaliador.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
-            Categoria.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
-            Criterio.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
-            Avaliacao.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
+            Projeto.countDocuments({ feira: feiraParaExcluir._id }),
+            Avaliador.countDocuments({ feira: feiraParaExcluir._id }),
+            Categoria.countDocuments({ feira: feiraParaExcluir._id }),
+            Criterio.countDocuments({ feira: feiraParaExcluir._id }),
+            Avaliacao.countDocuments({ feira: feiraParaExcluir._id }),
             PreCadastroAvaliador.countDocuments({ feiraId: feiraParaExcluir._id })
         ]);
         if (projetos + avaliadores + categorias + criterios + avaliacoes + preCadastros > 0) {
