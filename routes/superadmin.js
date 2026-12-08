@@ -2,6 +2,14 @@
 const express = require('express');
 const { validarTokenCsrf } = require('../utils/csrf');
 const router = express.Router();
+
+// Todas as operações que alteram dados exigem token CSRF válido.
+router.use((req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return validarTokenCsrf(req, res, next);
+  }
+  return next();
+});
 const mongoose = require('mongoose');
 const Escola = require('../models/Escola');
 const Admin = require('../models/Admin');
