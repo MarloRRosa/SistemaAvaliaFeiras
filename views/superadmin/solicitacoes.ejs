@@ -83,9 +83,11 @@
                   </a>
                   <% if (s.status === 'Pendente') { %>
                     <form action="/superadmin/solicitacoes/<%= s._id %>/aprovar" method="POST" onsubmit="return confirm('Deseja APROVAR esta solicitação?');" class="inline">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                       <button title="Aprovar" class="text-green-600 hover:text-green-800"><i class="fas fa-check-circle"></i></button>
                     </form>
                     <form action="/superadmin/solicitacoes/<%= s._id %>/rejeitar" method="POST" onsubmit="return confirm('Deseja REJEITAR esta solicitação?');" class="inline">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                       <button title="Rejeitar" class="text-red-600 hover:text-red-800"><i class="fas fa-times-circle"></i></button>
                     </form>
                   <% } %>
