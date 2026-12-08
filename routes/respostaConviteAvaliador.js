@@ -78,6 +78,7 @@ router.get('/convite-avaliador/:token', async (req, res) => {
 });
 
 router.post('/convite-avaliador/:token', async (req, res) => {
+  let conviteEmProcessamentoId = null;
   try {
     const convite = await carregarConvite(req.params.token);
     if (!convite) {
@@ -97,12 +98,27 @@ router.post('/convite-avaliador/:token', async (req, res) => {
 
     const decisao = req.body.decisao;
     if (decisao === 'recusar') {
-      convite.status = 'recusado';
-      convite.respondidoEm = new Date();
-      await convite.save();
+      const conviteRecusado = await ConviteAvaliador.findOneAndUpdate(
+        {
+          _id: convite._id,
+          status: 'pendente',
+          expiraEm: { $gt: new Date() }
+        },
+        { $set: { status: 'recusado', respondidoEm: new Date() } },
+        { new: true }
+      );
+      if (!conviteRecusado) {
+        const estadoAtual = await ConviteAvaliador.findById(convite._id);
+        return res.render('public/convite-avaliador', {
+          layout: 'layouts/public', titulo: 'Convite respondido',
+          convite: estadoAtual || convite,
+          mensagem: 'Este convite já foi respondido ou expirou.',
+          credenciais: null
+        });
+      }
       return res.render('public/convite-avaliador', {
         layout: 'layouts/public', titulo: 'Convite recusado',
-        convite, mensagem: 'Sua resposta foi registrada. Obrigado pelo retorno.',
+        convite: conviteRecusado, mensagem: 'Sua resposta foi registrada. Obrigado pelo retorno.',
         credenciais: null
       });
     }
@@ -111,9 +127,31 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       return res.status(400).send('Resposta inválida.');
     }
 
+    // Reserva atomicamente o convite: apenas uma requisição pode processar o aceite.
+    const conviteReservado = await ConviteAvaliador.findOneAndUpdate(
+      {
+        _id: convite._id,
+        status: 'pendente',
+        expiraEm: { $gt: new Date() }
+      },
+      { $set: { status: 'processando' } },
+      { new: true }
+    );
+
+    if (!conviteReservado) {
+      const estadoAtual = await ConviteAvaliador.findById(convite._id);
+      return res.render('public/convite-avaliador', {
+        layout: 'layouts/public', titulo: 'Convite respondido',
+        convite: estadoAtual || convite,
+        mensagem: 'Este convite já está sendo processado, foi respondido ou expirou.',
+        credenciais: null
+      });
+    }
+    conviteEmProcessamentoId = conviteReservado._id;
+
     const feiraDestino = await Feira.findOne({
-      _id: convite.feiraDestino,
-      escolaId: convite.escolaId
+      _id: conviteReservado.feiraDestino,
+      escolaId: conviteReservado.escolaId
     });
     if (!feiraDestino) {
       return res.status(410).render('public/convite-avaliador', {
@@ -124,9 +162,9 @@ router.post('/convite-avaliador/:token', async (req, res) => {
     }
 
     let avaliador = await Avaliador.findOne({
-      escolaId: convite.escolaId,
-      feira: convite.feiraDestino,
-      email: convite.email
+      escolaId: conviteReservado.escolaId,
+      feira: conviteReservado.feiraDestino,
+      email: conviteReservado.email
     });
 
     let pin = null;
@@ -138,10 +176,10 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       if (!process.env.APP_URL) throw new Error('APP_URL não está configurada no ambiente.');
       const qrcode = await QRCode.toDataURL(linkAcesso);
       avaliador = new Avaliador({
-        nome: convite.nome,
-        email: convite.email,
-        escolaId: convite.escolaId,
-        feira: convite.feiraDestino,
+        nome: conviteReservado.nome,
+        email: conviteReservado.email,
+        escolaId: conviteReservado.escolaId,
+        feira: conviteReservado.feiraDestino,
         pinHash: hashPin(pin),
         accessTokenHash: hashAccessToken(accessToken),
         projetosAtribuidos: [],
@@ -152,10 +190,10 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       await avaliador.save();
     }
 
-    convite.status = 'aceito';
-    convite.respondidoEm = new Date();
-    convite.avaliadorDestino = avaliador._id;
-    await convite.save();
+    conviteReservado.status = 'aceito';
+    conviteReservado.respondidoEm = new Date();
+    conviteReservado.avaliadorDestino = avaliador._id;
+    await conviteReservado.save();
 
     let emailEnviado = true;
     if (pin && linkAcesso) {
@@ -187,6 +225,16 @@ router.post('/convite-avaliador/:token', async (req, res) => {
       credenciais: !emailEnviado && pin ? { pin, linkAcesso } : null
     });
   } catch (err) {
+    if (conviteEmProcessamentoId) {
+      try {
+        await ConviteAvaliador.updateOne(
+          { _id: conviteEmProcessamentoId, status: 'processando' },
+          { $set: { status: 'pendente' } }
+        );
+      } catch (restoreErr) {
+        console.error('Não foi possível liberar o convite após falha:', restoreErr);
+      }
+    }
     console.error('Erro ao responder convite de avaliador:', err);
     return res.status(500).send('Não foi possível processar sua resposta. Entre em contato com a organização da feira.');
   }
