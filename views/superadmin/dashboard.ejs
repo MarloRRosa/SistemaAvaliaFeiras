@@ -1024,15 +1024,19 @@ function toggleDatasPersonalizadas(valor) {
                                                 </a>
                                                 
                                                 <% if (escola.ativa) { %>
-                                                    <a href="/superadmin/escolas/<%= escola._id %>/inativar" title="Inativar" class="action-btn text-yellow-600 hover:text-yellow-800 hover:bg-yellow-50"
-                                                        onclick="return confirm('Tem certeza que deseja INATIVAR esta escola?');">
-                                                        <i class="fas fa-pause"></i>
-                                                    </a>
+                                                    <form action="/superadmin/escolas/<%= escola._id %>/inativar" method="POST" class="inline"
+                                                        onsubmit="return confirm('Tem certeza que deseja INATIVAR esta escola?');">
+                                                        <button type="submit" title="Inativar" class="action-btn text-yellow-600 hover:text-yellow-800 hover:bg-yellow-50">
+                                                            <i class="fas fa-pause"></i>
+                                                        </button>
+                                                    </form>
                                                 <% } else { %>
-                                                    <a href="/superadmin/escolas/<%= escola._id %>/ativar" title="Ativar" class="action-btn text-green-600 hover:text-green-800 hover:bg-green-50"
-                                                        onclick="return confirm('Tem certeza que deseja ATIVAR esta escola?');">
-                                                        <i class="fas fa-play"></i>
-                                                    </a>
+                                                    <form action="/superadmin/escolas/<%= escola._id %>/ativar" method="POST" class="inline"
+                                                        onsubmit="return confirm('Tem certeza que deseja ATIVAR esta escola?');">
+                                                        <button type="submit" title="Ativar" class="action-btn text-green-600 hover:text-green-800 hover:bg-green-50">
+                                                            <i class="fas fa-play"></i>
+                                                        </button>
+                                                    </form>
                                                 <% } %>
 
                                                 <button type="button" 
