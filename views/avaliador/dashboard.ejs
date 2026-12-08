@@ -109,7 +109,10 @@
     <% } %>
 
     <div class="mt-8 text-center">
-      <a href="/avaliador/agradecimento" class="text-purple-600 hover:underline">Sair do Dashboard</a>
+      <form action="/avaliador/logout" method="POST" class="inline-block">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="text-purple-600 hover:underline">Sair do Dashboard</button>
+    </form>
     </div>
   </div>
 
