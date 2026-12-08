@@ -47,6 +47,32 @@ router.get('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
           escolaId,
           feira: feiraOrigemSelecionada._id
         }).select('nome email ativo').sort({ nome: 1 }).lean();
+
+        // Relaciona cada avaliador da edição anterior ao convite enviado para a edição atual.
+        const convitesAnteriores = await ConviteAvaliador.find({
+          escolaId,
+          feiraDestino: feiraDestino._id,
+          avaliadorOrigem: { $in: avaliadores.map(a => a._id) }
+        }).select('avaliadorOrigem status').lean();
+
+        const statusPorAvaliador = new Map(
+          convitesAnteriores.map(convite => [String(convite.avaliadorOrigem), convite.status])
+        );
+
+        const emails = avaliadores.map(a => a.email);
+        const jaCadastradosDestino = await Avaliador.find({
+          escolaId,
+          feira: feiraDestino._id,
+          email: { $in: emails }
+        }).select('email').lean();
+        const emailsCadastrados = new Set(jaCadastradosDestino.map(a => a.email));
+
+        avaliadores = avaliadores.map(avaliador => ({
+          ...avaliador,
+          statusConvite: emailsCadastrados.has(avaliador.email)
+            ? 'cadastrado'
+            : statusPorAvaliador.get(String(avaliador._id)) || null
+        }));
       }
     }
 
