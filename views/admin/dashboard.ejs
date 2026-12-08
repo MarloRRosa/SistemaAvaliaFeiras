@@ -3260,6 +3260,17 @@ document.querySelectorAll('.btn-editar-projeto').forEach(button => {
     });
   });
 
+  // Após duplicar, abre automaticamente o formulário para nome e datas da nova edição.
+  const paramsFeira = new URLSearchParams(window.location.search);
+  const feiraParaEditar = paramsFeira.get('editarFeiraId');
+  if (feiraParaEditar) {
+    const botaoFeira = document.querySelector(`.btn-editar-feira[data-id="${feiraParaEditar}"]`);
+    if (botaoFeira) botaoFeira.click();
+    paramsFeira.delete('editarFeiraId');
+    const queryAtualizada = paramsFeira.toString();
+    window.history.replaceState({}, '', `${window.location.pathname}${queryAtualizada ? '?' + queryAtualizada : ''}`);
+  }
+
   function fecharModalEditarFeira() {
     document.getElementById('modalEditarFeira').classList.add('hidden');
   }
