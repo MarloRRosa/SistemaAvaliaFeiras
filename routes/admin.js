@@ -5247,13 +5247,34 @@ router.post('/feiras/excluir', verificarAdminEscola, async (req, res) => {
   const { feiraId } = req.body;
   const escolaId = req.session.adminEscola.escolaId;
   try {
-    await Feira.deleteOne({ _id: feiraId, escolaId });
-    req.flash('success_msg', 'Feira excluída com sucesso.');
-    res.redirect('/admin/dashboard?tab=feiras');
+    if (!feiraId || !mongoose.Types.ObjectId.isValid(feiraId)) {
+      req.flash('error_msg', 'ID da feira inválido para exclusão.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+    const feira = await Feira.findOne({ _id: feiraId, escolaId }).select('_id').lean();
+    if (!feira) {
+      req.flash('error_msg', 'Feira não encontrada ou não pertence à sua escola.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+    const [projetos, avaliadores, categorias, criterios, avaliacoes, preCadastros] = await Promise.all([
+      Projeto.countDocuments({ feira: feira._id, escolaId }),
+      Avaliador.countDocuments({ feira: feira._id, escolaId }),
+      Categoria.countDocuments({ feira: feira._id, escolaId }),
+      Criterio.countDocuments({ feira: feira._id, escolaId }),
+      Avaliacao.countDocuments({ feira: feira._id, escolaId }),
+      PreCadastroAvaliador.countDocuments({ feiraId: feira._id })
+    ]);
+    if (projetos + avaliadores + categorias + criterios + avaliacoes + preCadastros > 0) {
+      req.flash('error_msg', 'Esta feira possui dados vinculados. Arquive-a para preservar o histórico; a exclusão só é permitida quando estiver vazia.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+    await Feira.deleteOne({ _id: feira._id, escolaId });
+    req.flash('success_msg', 'Feira vazia excluída com sucesso.');
+    return res.redirect('/admin/dashboard?tab=feiras');
   } catch (err) {
     console.error('Erro ao excluir feira:', err);
     req.flash('error_msg', 'Erro ao excluir feira.');
-    res.redirect('/admin/dashboard?tab=feiras');
+    return res.redirect('/admin/dashboard?tab=feiras');
   }
 });
 
@@ -5363,17 +5384,30 @@ router.delete('/feiras/:id', verificarAdminEscola, async (req, res) => {
     }
 
     try {
-        // Encontra a feira e garante que ela pertence à escola do admin antes de excluir
-        const feiraParaExcluir = await Feira.findOne({ _id: id, escolaId: adminEscolaId }); // USANDO escolaId AQUI
+        const feiraParaExcluir = await Feira.findOne({
+            _id: id,
+            escolaId: adminEscolaId
+        }).select('_id').lean();
         if (!feiraParaExcluir) {
             req.flash('error_msg', 'Feira não encontrada ou você não tem permissão para excluí-la.');
             return res.redirect('/admin/dashboard?tab=feiras');
         }
 
-        
-        await Feira.deleteOne({ _id: id, escolaId: adminEscolaId }); // Finalmente, exclui a feira (USANDO escolaId AQUI)
+        const [projetos, avaliadores, categorias, criterios, avaliacoes, preCadastros] = await Promise.all([
+            Projeto.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
+            Avaliador.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
+            Categoria.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
+            Criterio.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
+            Avaliacao.countDocuments({ feira: feiraParaExcluir._id, escolaId: adminEscolaId }),
+            PreCadastroAvaliador.countDocuments({ feiraId: feiraParaExcluir._id })
+        ]);
+        if (projetos + avaliadores + categorias + criterios + avaliacoes + preCadastros > 0) {
+            req.flash('error_msg', 'Esta feira possui dados vinculados. Arquive-a para preservar o histórico; a exclusão só é permitida quando estiver vazia.');
+            return res.redirect('/admin/dashboard?tab=feiras');
+        }
 
-        req.flash('success_msg', 'Feira e todos os dados associados excluídos com sucesso!');
+        await Feira.deleteOne({ _id: feiraParaExcluir._id, escolaId: adminEscolaId });
+        req.flash('success_msg', 'Feira vazia excluída com sucesso.');
     } catch (err) {
         console.error('Erro ao excluir feira:', err);
         req.flash('error_msg', 'Erro ao excluir feira. Detalhes: ' + err.message);
