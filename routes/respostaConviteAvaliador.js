@@ -131,10 +131,16 @@ router.post('/convite-avaliador/:token', async (req, res) => {
     const conviteReservado = await ConviteAvaliador.findOneAndUpdate(
       {
         _id: convite._id,
-        status: 'pendente',
-        expiraEm: { $gt: new Date() }
+        expiraEm: { $gt: new Date() },
+        $or: [
+          { status: 'pendente' },
+          {
+            status: 'processando',
+            processandoEm: { $lte: new Date(Date.now() - 5 * 60 * 1000) }
+          }
+        ]
       },
-      { $set: { status: 'processando' } },
+      { $set: { status: 'processando', processandoEm: new Date() } },
       { new: true }
     );
 
