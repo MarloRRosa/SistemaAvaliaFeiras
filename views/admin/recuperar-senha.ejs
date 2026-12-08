@@ -13,6 +13,7 @@
     <% } %>
 
     <form action="/admin/recuperar-senha" method="POST" class="space-y-4">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div>
         <label for="email" class="block text-sm font-medium text-gray-700">E-mail</label>
         <input type="email" id="email" name="email" required class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring focus:border-blue-300" placeholder="seu.email@escola.com.br">
