@@ -3526,6 +3526,37 @@ router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'),
       return res.redirect('/admin/dashboard?tab=projetos');
     }
 
+    // Categoria e critérios precisam pertencer à mesma escola e feira do projeto.
+    let categoriaValidada = null;
+    if (categoria) {
+      if (!mongoose.Types.ObjectId.isValid(categoria)) {
+        req.flash('error_msg', 'Categoria inválida.');
+        return res.redirect('/admin/dashboard?tab=projetos');
+      }
+      const categoriaEncontrada = await Categoria.findOne({
+        _id: categoria, escolaId: adminEscolaId, feira: feira._id
+      }).select('_id').lean();
+      if (!categoriaEncontrada) {
+        req.flash('error_msg', 'A categoria selecionada não pertence à feira atual.');
+        return res.redirect('/admin/dashboard?tab=projetos');
+      }
+      categoriaValidada = categoriaEncontrada._id;
+    }
+    const criteriosRecebidos = Array.isArray(criterios) ? criterios : (criterios ? [criterios] : []);
+    const criteriosIds = [...new Set(criteriosRecebidos.filter(Boolean).map(id => String(id).trim()))];
+    if (criteriosIds.some(id => !mongoose.Types.ObjectId.isValid(id))) {
+      req.flash('error_msg', 'Um ou mais critérios selecionados são inválidos.');
+      return res.redirect('/admin/dashboard?tab=projetos');
+    }
+    const criteriosEncontrados = criteriosIds.length
+      ? await Criterio.find({ _id: { $in: criteriosIds }, escolaId: adminEscolaId, feira: feira._id }).select('_id').lean()
+      : [];
+    if (criteriosEncontrados.length !== criteriosIds.length) {
+      req.flash('error_msg', 'Um ou mais critérios não pertencem à feira atual.');
+      return res.redirect('/admin/dashboard?tab=projetos');
+    }
+    const criteriosValidados = criteriosEncontrados.map(item => item._id);
+
     const relatorioUrl = req.file ? req.file.path : null;
 
     const novoProjeto = new Projeto({
@@ -3541,10 +3572,8 @@ router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'),
       alunos: typeof alunos === 'string'
     ? alunos.split('\n').map(a => a.trim()).filter(Boolean)
     : [],
-      criterios: Array.isArray(criterios)
-    ? criterios
-    : (criterios ? [criterios] : []),
-          categoria,
+      criterios: criteriosValidados,
+          categoria: categoriaValidada,
           escolaId: adminEscolaId,
           feira: feira._id,
           orientador,
@@ -3612,6 +3641,38 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
       req.flash('error_msg', 'Projeto não encontrado ou você não tem permissão para editá-lo.');
       return res.redirect('/admin/dashboard?tab=projetos');
     }
+
+    // Preserva a feira original do projeto e rejeita referências externas.
+    let categoriaValidada = null;
+    if (categoria) {
+      if (!mongoose.Types.ObjectId.isValid(categoria)) {
+        req.flash('error_msg', 'Categoria inválida.');
+        return res.redirect('/admin/dashboard?tab=projetos');
+      }
+      const categoriaEncontrada = await Categoria.findOne({
+        _id: categoria, escolaId: adminEscolaId, feira: projetoAnterior.feira
+      }).select('_id').lean();
+      if (!categoriaEncontrada) {
+        req.flash('error_msg', 'A categoria selecionada não pertence à feira deste projeto.');
+        return res.redirect('/admin/dashboard?tab=projetos');
+      }
+      categoriaValidada = categoriaEncontrada._id;
+    }
+    const criteriosRecebidos = Array.isArray(criterios) ? criterios : (criterios ? [criterios] : []);
+    const criteriosIds = [...new Set(criteriosRecebidos.filter(Boolean).map(id => String(id).trim()))];
+    if (criteriosIds.some(id => !mongoose.Types.ObjectId.isValid(id))) {
+      req.flash('error_msg', 'Um ou mais critérios selecionados são inválidos.');
+      return res.redirect('/admin/dashboard?tab=projetos');
+    }
+    const criteriosEncontrados = criteriosIds.length
+      ? await Criterio.find({ _id: { $in: criteriosIds }, escolaId: adminEscolaId, feira: projetoAnterior.feira }).select('_id').lean()
+      : [];
+    if (criteriosEncontrados.length !== criteriosIds.length) {
+      req.flash('error_msg', 'Um ou mais critérios não pertencem à feira deste projeto.');
+      return res.redirect('/admin/dashboard?tab=projetos');
+    }
+    updateData.categoria = categoriaValidada;
+    updateData.criterios = criteriosEncontrados.map(item => item._id);
 
     const pdfAntigo = projetoAnterior.relatorioPdf;
 
@@ -5370,10 +5431,18 @@ router.put('/categorias/:id', verificarAdminEscola, async (req, res) => {
     }
 
     try {
-        // Garante que a categoria a ser atualizada pertence à escola do admin
+        const categoriaAtual = await Categoria.findOne({
+            _id: id, escolaId: adminEscolaId
+        }).select('feira').lean();
+        if (!categoriaAtual || !await Feira.exists({
+            _id: categoriaAtual.feira, escolaId: adminEscolaId
+        })) {
+            req.flash('error_msg', 'Categoria não encontrada ou vinculada a uma feira inválida.');
+            return res.redirect('/admin/dashboard?tab=categorias');
+        }
         const updatedCategoria = await Categoria.findOneAndUpdate(
-            { _id: id, escolaId: adminEscolaId }, // USANDO escolaId AQUI
-            { nome }, 
+            { _id: id, escolaId: adminEscolaId, feira: categoriaAtual.feira },
+            { nome },
             { new: true }
         );
 
@@ -5404,13 +5473,18 @@ router.delete('/categorias/:id/excluir', verificarAdminEscola, async (req, res) 
 
     try {
         // Encontra a categoria e garante que pertence à escola do admin antes de excluir
-        const categoriaParaExcluir = await Categoria.findOne({ _id: req.params.id, escolaId: adminEscolaId }); // USANDO escolaId AQUI
-        if (!categoriaParaExcluir) {
-            req.flash('error_msg', 'Categoria não encontrada ou você não tem permissão para excluí-la.');
+        const categoriaParaExcluir = await Categoria.findOne({
+            _id: req.params.id, escolaId: adminEscolaId
+        }).select('feira').lean();
+        if (!categoriaParaExcluir || !await Feira.exists({
+            _id: categoriaParaExcluir.feira, escolaId: adminEscolaId
+        })) {
+            req.flash('error_msg', 'Categoria não encontrada ou vinculada a uma feira inválida.');
             return res.redirect('/admin/dashboard?tab=categorias');
         }
-
-        await Categoria.deleteOne({ _id: req.params.id, escolaId: adminEscolaId }); // USANDO escolaId AQUI
+        await Categoria.deleteOne({
+            _id: req.params.id, escolaId: adminEscolaId, feira: categoriaParaExcluir.feira
+        });
         req.flash('success_msg', 'Categoria excluída com sucesso!');
     } catch (err) {
         console.error('Erro ao excluir categoria:', err);
@@ -5469,12 +5543,19 @@ router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
     }
 
     try {
+        const criterioAtual = await Criterio.findOne({
+            _id: req.params.id, escolaId: adminEscolaId
+        }).select('feira').lean();
+        if (!criterioAtual || !await Feira.exists({
+            _id: criterioAtual.feira, escolaId: adminEscolaId
+        })) {
+            req.flash('error_msg', 'Critério não encontrado ou vinculado a uma feira inválida.');
+            return res.redirect('/admin/dashboard?tab=criterios');
+        }
         const updatedCriterio = await Criterio.findOneAndUpdate(
-            { _id: req.params.id, escolaId: adminEscolaId },
+            { _id: req.params.id, escolaId: adminEscolaId, feira: criterioAtual.feira },
             {
-                nome,
-                peso,
-                observacao,
+                nome, peso, observacao,
                 ordemDesempate: parseInt(ordemDesempate || 0, 10)
             }
         );
@@ -5506,13 +5587,18 @@ router.delete('/criterios/:id/excluir', verificarAdminEscola, async (req, res) =
 
     try {
         // Encontra o critério e garante que pertence à escola do admin antes de excluir
-        const criterioParaExcluir = await Criterio.findOne({ _id: req.params.id, escolaId: adminEscolaId }); // USANDO escolaId AQUI
-        if (!criterioParaExcluir) {
-            req.flash('error_msg', 'Critério não encontrado ou você não tem permissão para excluí-lo.');
+        const criterioParaExcluir = await Criterio.findOne({
+            _id: req.params.id, escolaId: adminEscolaId
+        }).select('feira').lean();
+        if (!criterioParaExcluir || !await Feira.exists({
+            _id: criterioParaExcluir.feira, escolaId: adminEscolaId
+        })) {
+            req.flash('error_msg', 'Critério não encontrado ou vinculado a uma feira inválida.');
             return res.redirect('/admin/dashboard?tab=criterios');
         }
-
-        await Criterio.deleteOne({ _id: req.params.id, escolaId: adminEscolaId }); // USANDO escolaId AQUI
+        await Criterio.deleteOne({
+            _id: req.params.id, escolaId: adminEscolaId, feira: criterioParaExcluir.feira
+        });
         req.flash('success_msg', 'Critério excluído com sucesso!');
     } catch (err) {
         console.error('Erro ao excluir critério:', err);
@@ -8714,7 +8800,11 @@ router.get('/relatorio/avaliacao-offline/:feiraId/:avaliadorId', verificarAdminE
         }
         
 
-        const avaliador = await Avaliador.findOne({ _id: avaliadorId, escolaId: adminEscolaId }).lean();
+        const avaliador = await Avaliador.findOne({
+            _id: avaliadorId,
+            escolaId: adminEscolaId,
+            feira: feira._id
+        }).lean();
         if (!avaliador) {
             req.flash('error_msg', 'Avaliador não encontrado ou não pertence a esta escola.');
             return res.redirect('/admin/dashboard?tab=relatorios');
