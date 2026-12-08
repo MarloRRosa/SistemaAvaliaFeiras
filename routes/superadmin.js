@@ -796,18 +796,19 @@ router.post('/escolas/nova', verificarSuperAdmin, async (req, res) => {
   const { nome, emailAdmin, senhaAdmin } = req.body;
   let errors = [];
 
-  if (!nome || nome.trim() === '') {
+  if (typeof nome !== 'string' || nome.trim() === '') {
     errors.push({ text: 'Nome da escola inválido.' });
   }
-  if (!emailAdmin || emailAdmin.trim() === '') {
+  if (typeof emailAdmin !== 'string' || emailAdmin.trim() === '') {
     errors.push({ text: 'E-mail do administrador da escola inválido.' });
   } else {
-    const existingAdmin = await Admin.findOne({ email: emailAdmin });
+    const emailNormalizado = emailAdmin.trim().toLowerCase();
+    const existingAdmin = await Admin.findOne({ email: emailNormalizado });
     if (existingAdmin) {
       errors.push({ text: 'Já existe um administrador com este e-mail.' });
     }
   }
-  if (!senhaAdmin || senhaAdmin.length < 6) {
+  if (typeof senhaAdmin !== 'string' || senhaAdmin.length < 6) {
     errors.push({ text: 'A senha do administrador da escola deve ter pelo menos 6 caracteres.' });
   }
 
@@ -839,7 +840,7 @@ router.post('/escolas/nova', verificarSuperAdmin, async (req, res) => {
 
     const novoAdmin = new Admin({
       nome: `Admin ${nome.trim()}`,
-      email: emailAdmin.trim(),
+      email: emailAdmin.trim().toLowerCase(),
       senha: hashedPasswordAdmin,
       escolaId: novaEscola._id,
       cargo: 'Administrador Principal',
@@ -1197,6 +1198,11 @@ router.get('/solicitacoes/:id/editar', verificarSuperAdmin, async (req, res) => 
 
 router.post('/solicitacoes/:id/atualizar', verificarSuperAdmin, async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      req.flash('error_msg', 'ID da solicitação inválido.');
+      return res.redirect('/superadmin/solicitacoes');
+    }
+
     const {
       nomeEscola,
       cnpj,
@@ -1208,8 +1214,8 @@ router.post('/solicitacoes/:id/atualizar', verificarSuperAdmin, async (req, res)
       telefoneContato
     } = req.body;
 
-    await SolicitacaoAcesso.findByIdAndUpdate(
-      req.params.id,
+    const solicitacaoAtualizada = await SolicitacaoAcesso.findOneAndUpdate(
+      { _id: req.params.id, status: 'Pendente' },
       {
         nomeEscola,
         cnpj,
@@ -1217,26 +1223,35 @@ router.post('/solicitacoes/:id/atualizar', verificarSuperAdmin, async (req, res)
         telefoneEscola,
         nomeResponsavel,
         cargoResponsavel,
-        emailContato,
+        emailContato: typeof emailContato === 'string' ? emailContato.trim().toLowerCase() : emailContato,
         telefoneContato
       },
       { new: true, runValidators: true }
     );
 
+    if (!solicitacaoAtualizada) {
+      const existe = await SolicitacaoAcesso.exists({ _id: req.params.id });
+      req.flash(
+        'error_msg',
+        existe ? 'Solicitações processadas não podem ser alteradas.' : 'Solicitação não encontrada.'
+      );
+      return res.redirect('/superadmin/solicitacoes');
+    }
+
     req.flash('success_msg', 'Dados da solicitação atualizados com sucesso!');
-    res.redirect('/superadmin/solicitacoes/' + req.params.id + '/editar');
+    return res.redirect('/superadmin/solicitacoes/' + req.params.id + '/editar');
   } catch (err) {
     console.error('Erro ao atualizar solicitação:', err);
     if (!res.headersSent) {
       if (err.name === 'ValidationError') {
-        let errors = Object.values(err.errors).map(el => el.message);
+        const errors = Object.values(err.errors).map(el => el.message);
         req.flash('error_msg', errors.join(', '));
       } else if (err.code === 11000) {
         req.flash('error_msg', 'Erro: Dados duplicados (e-mail ou CNPJ) já cadastrados. Por favor, verifique.');
       } else {
-        req.flash('error_msg', 'Erro ao atualizar a solicitação. Tente novamente. Detalhes: ' + err.message);
+        req.flash('error_msg', 'Erro ao atualizar a solicitação. Tente novamente.');
       }
-      res.redirect('/superadmin/solicitacoes/' + req.params.id + '/editar');
+      return res.redirect('/superadmin/solicitacoes/' + req.params.id + '/editar');
     }
   }
 });
