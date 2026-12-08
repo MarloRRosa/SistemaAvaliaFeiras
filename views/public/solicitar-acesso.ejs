@@ -59,6 +59,7 @@
 
   <div class="access-layout">
     <form action="/solicitar-acesso" method="POST" class="access-form-card" id="formSolicitarAcesso">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <section class="access-section">
         <div class="access-section-heading">
           <span class="access-section-icon"><i class="fas fa-school"></i></span>
