@@ -300,9 +300,10 @@ const feiraDoAvaliador = await Feira.findById(
                 // ------------------------------------------------
                 // CRITÉRIOS DO PRÓPRIO PROJETO
                 // ------------------------------------------------
-                const criteriosDoProjeto = Array.isArray(projeto.criterios)
-                    ? projeto.criterios
-                    : [];
+                const criteriosDoProjeto = [...new Set(
+                    (Array.isArray(projeto.criterios) ? projeto.criterios : [])
+                        .map(criterio => String(criterio))
+                )];
                 const totalCriteriosProjeto = criteriosDoProjeto.length;
 
                 // ------------------------------------------------
@@ -1100,12 +1101,10 @@ router.post(
                 // CRITÉRIOS DESTE PROJETO
                 // ------------------------------------------------
 
-                const criteriosDoProjeto =
-                    Array.isArray(projeto.criterios)
-                        ? projeto.criterios.map(
-                            id => String(id)
-                        )
-                        : [];
+                const criteriosDoProjeto = [...new Set(
+                    (Array.isArray(projeto.criterios) ? projeto.criterios : [])
+                        .map(id => String(id))
+                )];
 
                 const totalCriteriosProjeto =
                     criteriosDoProjeto.length;
