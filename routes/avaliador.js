@@ -126,6 +126,26 @@ function iniciarSessaoAvaliador(req, res, avaliador, destino = '/avaliador/dashb
 }
 
 
+// Confirma que os vínculos do avaliador ainda existem e que a feira
+// pertence à mesma escola cadastrada no avaliador.
+async function vinculoAvaliadorValido(avaliador) {
+    if (
+        !avaliador ||
+        !mongoose.Types.ObjectId.isValid(avaliador.escolaId) ||
+        !mongoose.Types.ObjectId.isValid(avaliador.feira)
+    ) {
+        return false;
+    }
+
+    const escolaExiste = await Escola.exists({ _id: avaliador.escolaId });
+    if (!escolaExiste) return false;
+
+    return Boolean(await Feira.exists({
+        _id: avaliador.feira,
+        escolaId: avaliador.escolaId
+    }));
+}
+
 // ============================================================
 // MIDDLEWARE - VERIFICAR AVALIADOR
 // ============================================================
@@ -146,13 +166,19 @@ async function verificarAvaliador(req, res, next) {
             req.session.avaliador.id
         );
 
-        if (!avaliador || !avaliador.ativo) {
-            req.flash(
-                'error_msg',
-                'Acesso não autorizado. Informe seu PIN.'
-            );
-
-            return res.redirect('/avaliador/login');
+        const vinculoValido = avaliador && await vinculoAvaliadorValido(avaliador);
+        if (!avaliador || !avaliador.ativo || !vinculoValido) {
+            const avaliadorId = req.session.avaliador.id;
+            await mongoose.connection.collection('sessions').deleteMany({
+                'session.avaliador.id': String(avaliadorId)
+            });
+            return req.session.destroy(err => {
+                if (err) console.error('Erro ao encerrar sessão inválida do avaliador:', err);
+                if (!res.headersSent) {
+                    req.flash('error_msg', 'Acesso não autorizado. Informe seu PIN.');
+                    return res.redirect('/avaliador/login');
+                }
+            });
         }
 
         // Mantém o avaliador completo disponível nas rotas
@@ -224,8 +250,8 @@ router.post('/login', validarTokenCsrf, limitarTentativasPin, async (req, res) =
             return res.redirect('/avaliador/login');
         }
 
-        if (!avaliador.escolaId || !avaliador.feira) {
-            req.flash('error_msg', 'O cadastro do avaliador está incompleto. Escola ou feira não identificada.');
+        if (!(await vinculoAvaliadorValido(avaliador))) {
+            req.flash('error_msg', 'O cadastro do avaliador possui vínculo inválido de escola ou feira. Solicite a correção ao administrador.');
             return res.redirect('/avaliador/login');
         }
 
@@ -1294,14 +1320,6 @@ router.get('/acesso-direto/:token', async (req, res) => {
             accessTokenHash: tokenHash
         }).select('+accessTokenHash').populate('projetosAtribuidos');
 
-        // Compatibilidade temporária: identifica também QR Codes legados,
-        // caso ainda exista algum PIN antigo armazenado.
-        if (!avaliador) {
-            avaliador = await Avaliador.findOne({
-                pin: req.params.token
-            }).select('+pin').populate('projetosAtribuidos');
-        }
-
         if (!avaliador) {
             return res.status(404).render('avaliador/acesso-indisponivel', {
                 titulo: 'Link de acesso indisponível',
@@ -1318,9 +1336,9 @@ router.get('/acesso-direto/:token', async (req, res) => {
             });
         }
 
-        if (!avaliador.escolaId || !avaliador.feira) {
+        if (!(await vinculoAvaliadorValido(avaliador))) {
             return res.status(400).render('avaliador/acesso-indisponivel', {
-                titulo: 'Cadastro incompleto',
+                titulo: 'Cadastro incompleto ou vínculo inválido',
                 layout: 'layouts/public',
                 tipoAcesso: 'expirado'
             });
