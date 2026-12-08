@@ -9602,36 +9602,35 @@ router.post('/escola', verificarAdminEscola, async (req, res) => {
     const adminEscolaId = req.session.adminEscola.escolaId;
 
     try {
-        if (id) {
-            // Garante que apenas a escola associada ao admin logado possa ser atualizada
-            const updatedEscola = await Escola.findOneAndUpdate({ _id: id, _id: adminEscolaId }, { // Dupla verificação do ID da escola
-                nome, endereco, telefone, email, descricao, diretor, responsavel
-            }, { new: true });
-
-            if (!updatedEscola) {
-                req.flash('error_msg', 'Informações da escola não encontradas ou você não tem permissão para editá-las.');
-                return res.redirect('/admin/dashboard?tab=configuracoes');
-            }
-
-            req.flash('success_msg', 'Informações da escola atualizadas com sucesso!');
-        } else {
-            // Este bloco é para criar a primeira escola do admin (se ele não tiver uma)
-            const newEscola = new Escola({
-                nome, endereco, telefone, email, descricao, diretor, responsavel
-            });
-            await newEscola.save();
-
-            // Vincula esta nova escola ao admin logado
-            await Admin.findByIdAndUpdate(req.session.adminEscola.id, { escolaId: newEscola._id }); // USANDO escolaId AQUI
-            req.session.adminEscola.escolaId = newEscola._id.toString(); // Atualiza a sessão imediatamente
-
-            req.flash('success_msg', 'Informações da escola salvas com sucesso!');
+        // O administrador só pode atualizar a escola já vinculada à sua sessão.
+        // A criação e a troca de vínculo de escolas são operações administrativas,
+        // não devem estar disponíveis nesta rota.
+        if (
+            !id ||
+            !mongoose.Types.ObjectId.isValid(id) ||
+            String(id) !== String(adminEscolaId)
+        ) {
+            req.flash('error_msg', 'Escola inválida ou você não tem permissão para editá-la.');
+            return res.redirect('/admin/dashboard?tab=configuracoes');
         }
-        res.redirect('/admin/dashboard?tab=configuracoes');
+
+        const updatedEscola = await Escola.findOneAndUpdate(
+            { _id: adminEscolaId },
+            { nome, endereco, telefone, email, descricao, diretor, responsavel },
+            { new: true, runValidators: true }
+        );
+
+        if (!updatedEscola) {
+            req.flash('error_msg', 'Escola não encontrada ou você não tem permissão para editá-la.');
+            return res.redirect('/admin/dashboard?tab=configuracoes');
+        }
+
+        req.flash('success_msg', 'Informações da escola atualizadas com sucesso!');
+        return res.redirect('/admin/dashboard?tab=configuracoes');
     } catch (err) {
         console.error('Erro ao salvar informações da escola:', err);
-        req.flash('error_msg', 'Erro ao salvar informações da escola. Detalhes: ' + err.message);
-        res.redirect('/admin/dashboard?tab=configuracoes');
+        req.flash('error_msg', 'Erro ao salvar informações da escola.');
+        return res.redirect('/admin/dashboard?tab=configuracoes');
     }
 });
 
