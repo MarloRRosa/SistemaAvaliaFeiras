@@ -13,9 +13,9 @@
     <div class="bg-slate-50 rounded-xl p-4 mb-5 space-y-2 text-sm">
       <p><span class="text-slate-500">Avaliador:</span> <strong><%= convite.nome %></strong></p>
       <p><span class="text-slate-500">E-mail:</span> <strong><%= convite.email %></strong></p>
-      <% if (origem) { %><p><span class="text-slate-500">Edição anterior:</span> <strong><%= origem.nome %></strong></p><% } %>
-      <% if (destino) { %><p><span class="text-slate-500">Nova edição:</span> <strong><%= destino.nome %></strong></p><% } %>
-      <% if (escola) { %><p><span class="text-slate-500">Escola:</span> <strong><%= escola.nome %></strong></p><% } %>
+      <% if (typeof origem !== 'undefined' && origem) { %><p><span class="text-slate-500">Edição anterior:</span> <strong><%= origem.nome %></strong></p><% } %>
+      <% if (typeof destino !== 'undefined' && destino) { %><p><span class="text-slate-500">Nova edição:</span> <strong><%= destino.nome %></strong></p><% } %>
+      <% if (typeof escola !== 'undefined' && escola) { %><p><span class="text-slate-500">Escola:</span> <strong><%= escola.nome %></strong></p><% } %>
       <p><span class="text-slate-500">Situação:</span> <strong><%= convite.status %></strong></p>
     </div>
   <% } %>
