@@ -36,6 +36,17 @@ router.get('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
       _id: { $ne: feiraDestino._id }
     }).sort({ criadaEm: -1, inicioFeira: -1 }).lean();
 
+    // Atualiza convites pendentes vencidos para que possam ser identificados e reenviados.
+    await ConviteAvaliador.updateMany(
+      {
+        escolaId,
+        feiraDestino: feiraDestino._id,
+        status: 'pendente',
+        expiraEm: { $lte: new Date() }
+      },
+      { $set: { status: 'expirado' } }
+    );
+
     const feiraOrigemId = req.query.feiraOrigemId;
     let avaliadores = [];
     let feiraOrigemSelecionada = null;
