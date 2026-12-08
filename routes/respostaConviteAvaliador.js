@@ -1,4 +1,5 @@
 const express = require('express');
+const { validarTokenCsrf } = require('../utils/csrf');
 const crypto = require('crypto');
 const QRCode = require('qrcode');
 const router = express.Router();
@@ -77,7 +78,7 @@ router.get('/convite-avaliador/:token', async (req, res) => {
   }
 });
 
-router.post('/convite-avaliador/:token', async (req, res) => {
+router.post('/convite-avaliador/:token', validarTokenCsrf, async (req, res) => {
   let conviteEmProcessamentoId = null;
   try {
     const convite = await carregarConvite(req.params.token);
