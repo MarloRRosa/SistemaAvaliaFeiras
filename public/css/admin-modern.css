@@ -562,3 +562,300 @@ body {
     font-size: 12px !important;
   }
 }
+
+
+/* ==========================================================
+   AVALIADORES — CARTÕES MOBILE
+   Mantém a tabela original no desktop e todos os controles
+   existentes (seleção, filtros, PIN, projetos e ações).
+   ========================================================== */
+@media (max-width: 767px) {
+  #avaliadores {
+    padding: 0 !important;
+  }
+
+  #avaliadores .avaliadores-table-wrap {
+    display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  #avaliadores .avaliadores-table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0 !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+
+  #avaliadores .avaliadores-table thead {
+    display: none !important;
+  }
+
+  #avaliadores .avaliadores-table tbody {
+    display: grid !important;
+    gap: 11px;
+    width: 100%;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row {
+    display: grid !important;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "select identity status"
+      ". pin pin"
+      ". projects projects"
+      "actions actions actions";
+    align-items: center;
+    width: 100%;
+    min-width: 0 !important;
+    padding: 11px 10px 9px;
+    border: 1px solid var(--af-border);
+    border-radius: 13px;
+    background: #fff !important;
+    box-shadow: 0 2px 8px rgba(15,23,42,.045);
+    box-sizing: border-box;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    white-space: normal !important;
+    box-shadow: none !important;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(1) {
+    grid-area: select;
+    display: flex !important;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 7px !important;
+  }
+
+  #avaliadores .checkbox-avaliador {
+    width: 18px !important;
+    height: 18px !important;
+    margin: 0 !important;
+    cursor: pointer;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(2) {
+    grid-area: identity;
+    padding: 2px 7px 7px 0 !important;
+  }
+
+  #avaliadores .avaliador-identidade {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  #avaliadores .avaliador-avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    font-size: 13px;
+  }
+
+  #avaliadores .avaliador-identidade > div:last-child {
+    min-width: 0;
+  }
+
+  #avaliadores .avaliador-nome {
+    display: block;
+    color: var(--af-blue) !important;
+    font-size: 14px !important;
+    font-weight: 750;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  #avaliadores .avaliador-email {
+    display: block;
+    max-width: 100%;
+    margin-top: 3px;
+    color: var(--af-muted) !important;
+    font-size: 11px !important;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    white-space: normal !important;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(3) {
+    grid-area: pin;
+    display: flex !important;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 0 !important;
+    border-top: 1px solid #edf1f6 !important;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(3)::before {
+    content: "PIN";
+    color: #8996a8;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .07em;
+  }
+
+  #avaliadores .avaliador-pin {
+    display: inline-flex;
+    align-items: center;
+    min-height: 23px;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(4) {
+    grid-area: status;
+    justify-self: end;
+    align-self: start;
+    padding: 5px 0 0 4px !important;
+  }
+
+  #avaliadores .status-indicator {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 10px !important;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(5) {
+    grid-area: projects;
+    padding: 8px 0 !important;
+    border-top: 1px solid #edf1f6 !important;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(5)::before {
+    content: "PROJETOS ATRIBUÍDOS";
+    display: block;
+    margin-bottom: 7px;
+    color: #8996a8;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .07em;
+  }
+
+  #avaliadores .projetos-avaliador {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  #avaliadores .projetos-avaliador .badge-animate {
+    max-width: 100%;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+
+  #avaliadores .avaliadores-table tbody tr.avaliador-row > td:nth-child(6) {
+    grid-area: actions;
+    padding-top: 9px !important;
+    border-top: 1px solid #edf1f6 !important;
+  }
+
+  #avaliadores .acoes-avaliador {
+    display: flex !important;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+  }
+
+  #avaliadores .acoes-avaliador > button,
+  #avaliadores .acoes-avaliador > form,
+  #avaliadores .acoes-avaliador > form button {
+    flex: 0 0 42px;
+    width: 42px !important;
+    height: 40px !important;
+    min-height: 40px;
+    margin: 0 !important;
+  }
+
+  #avaliadores .avaliadores-scroll-hint {
+    display: none !important;
+  }
+
+  /* Filtros e seleção com alvos confortáveis ao toque. */
+  #avaliadores .avaliadores-filtros {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  #avaliadores .avaliadores-filtros > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #avaliadores .avaliadores-filtros input,
+  #avaliadores .avaliadores-filtros select,
+  #avaliadores .avaliadores-filtros button {
+    width: 100% !important;
+    min-height: 42px;
+  }
+
+  #avaliadores .avaliadores-selecao {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px !important;
+  }
+
+  #avaliadores #btnReenviarSelecionados {
+    min-height: 40px;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  #avaliadores .subtab-btn {
+    min-height: 48px;
+    padding: 9px 7px !important;
+    line-height: 1.3;
+  }
+
+  #avaliadores > .mb-6.flex,
+  #avaliadores .flex.flex-wrap.items-center.gap-3 {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 9px !important;
+  }
+
+  #avaliadores > .mb-6.flex > *,
+  #avaliadores .flex.flex-wrap.items-center.gap-3 > * {
+    width: 100% !important;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  #avaliadores .avaliadores-table tbody tr.avaliador-row {
+    grid-template-columns: 29px minmax(0, 1fr) auto;
+    padding: 9px 8px;
+  }
+
+  #avaliadores .avaliador-avatar {
+    flex-basis: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  #avaliadores .avaliador-nome { font-size: 13px !important; }
+  #avaliadores .acoes-avaliador { gap: 7px; }
+}
