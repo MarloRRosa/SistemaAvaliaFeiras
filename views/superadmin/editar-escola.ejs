@@ -16,6 +16,7 @@
         <% } %>
 
         <form action="/superadmin/escolas/<%= escola._id %>/editar" method="POST" class="space-y-5">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <!-- Campos da Escola -->
             <div>
                 <label for="nome" class="block text-sm font-medium text-gray-700 mb-1">Nome da Escola</label>
