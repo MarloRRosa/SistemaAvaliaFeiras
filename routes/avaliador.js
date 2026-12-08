@@ -570,6 +570,7 @@ if (
 // ============================================================
 router.post(
     '/avaliar/:projetoId',
+    validarTokenCsrf,
     verificarAvaliador,
     async (req, res) => {
 
@@ -979,6 +980,7 @@ router.post(
 
 router.post(
     '/finalizar-avaliacoes',
+    validarTokenCsrf,
     verificarAvaliador,
     async (req, res) => {
 
@@ -1334,7 +1336,7 @@ router.get('/acesso-direto/:token', async (req, res) => {
 // FEEDBACK
 // ============================================================
 
-router.post('/feedback', async (req, res) => {
+router.post('/feedback', validarTokenCsrf, async (req, res) => {
 
     try {
 
