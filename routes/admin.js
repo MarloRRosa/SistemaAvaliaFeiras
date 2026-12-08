@@ -3463,7 +3463,7 @@ const mensagens = await Mensagem.find({ autorId: req.session.adminEscola.id })
   usuarioLogado: req.session.adminEscola,
   activeTab: activeTab,
   feiras,
-  escolas,
+
   feiraAtual: feiraAtual ? feiraAtual.toObject() : null,
   progressoFeira,
   projetos: projetosFetched,
