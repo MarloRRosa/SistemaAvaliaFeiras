@@ -1002,10 +1002,10 @@
 
                                                 <form
                                                     method="POST"
-                                                    action="/admin/avaliacoes/<%= avaliacao._id %>
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">/restaurar"
+                                                    action="/admin/avaliacoes/<%= avaliacao._id %>/restaurar"
                                                     onsubmit="return confirm('Deseja restaurar esta avaliação? Ela voltará a participar dos resultados.');"
                                                 >
+                                                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
                                                     <button
                                                         type="submit"
