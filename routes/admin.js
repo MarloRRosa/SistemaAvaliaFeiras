@@ -3825,12 +3825,37 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
     // NORMALIZAR NOVA LISTA DE PROJETOS
     // ==========================================================
 
-    const projetos =
+    const projetosRecebidos =
       Array.isArray(projetosAtribuidos)
-        ? projetosAtribuidos.filter(Boolean)
+        ? projetosAtribuidos
         : projetosAtribuidos
           ? [projetosAtribuidos]
           : [];
+
+    // Normalizar, validar e remover IDs repetidos antes de consultar o banco.
+    const projetos = [...new Set(projetosRecebidos
+      .filter(Boolean)
+      .map(projetoId => String(projetoId).trim()))];
+
+    if (projetos.some(projetoId => !mongoose.Types.ObjectId.isValid(projetoId))) {
+      req.flash('error_msg', 'Um ou mais projetos selecionados são inválidos.');
+      return res.redirect('/admin/dashboard?tab=avaliadores');
+    }
+
+    // Um avaliador só pode receber projetos da mesma escola e da mesma feira.
+    const projetosPermitidos = await Projeto.find({
+      _id: { $in: projetos },
+      escolaId,
+      feira: avaliadorAtual.feira
+    }).select('_id').lean();
+
+    if (projetosPermitidos.length !== projetos.length) {
+      req.flash(
+        'error_msg',
+        'Um ou mais projetos selecionados não pertencem à feira deste avaliador.'
+      );
+      return res.redirect('/admin/dashboard?tab=avaliadores');
+    }
 
 
     // ==========================================================
