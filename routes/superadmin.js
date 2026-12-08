@@ -497,14 +497,28 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       ]);
 
       const categoriaIds = categorias.map(c => c._id).filter(Boolean);
-      const projetos = categoriaIds.length
-        ? await Projeto.find({ categoria: { $in: categoriaIds } }).lean()
+      const escolaIds = escolasCadastradas.map(escola => escola._id);
+      const projetos = categoriaIds.length && escolaIds.length
+        ? await Projeto.find({
+            categoria: { $in: categoriaIds },
+            escolaId: { $in: escolaIds }
+          }).lean()
         : [];
       const projetoIds = projetos.map(p => p._id);
+      const feiraIds = [...new Set(projetos.map(p => p.feira ? String(p.feira) : null).filter(Boolean))];
       const [avaliacoes, criterios] = projetoIds.length
         ? await Promise.all([
-            Avaliacao.find({ projeto: { $in: projetoIds }, status: { $ne: 'anulada' } }).lean(),
-            Criterio.find({ _id: { $in: projetos.flatMap(p => p.criterios || []) } }).lean()
+            Avaliacao.find({
+              projeto: { $in: projetoIds },
+              escolaId: { $in: escolaIds },
+              feira: { $in: feiraIds },
+              status: { $ne: 'anulada' }
+            }).lean(),
+            Criterio.find({
+              _id: { $in: projetos.flatMap(p => p.criterios || []) },
+              escolaId: { $in: escolaIds },
+              feira: { $in: feiraIds }
+            }).lean()
           ])
         : [[], []];
 
@@ -540,7 +554,11 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           for (const avaliacao of avaliacoesDoProjeto) {
             for (const item of (avaliacao.itens || [])) {
               const notas = notasPorCriterio.get(String(item.criterio));
-              if (notas && item.nota !== undefined && item.nota !== null) notas.push(item.nota);
+              const nota = Number(item.nota);
+              if (notas && item.nota !== undefined && item.nota !== null &&
+                  item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
+                notas.push(nota);
+              }
             }
           }
 
@@ -548,10 +566,11 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           let totalPesos = 0;
           for (const criterio of criteriosOficiaisProjeto) {
             const notas = notasPorCriterio.get(String(criterio._id)) || [];
-            if (notas.length > 0) {
+            const peso = Number(criterio.peso);
+            if (notas.length > 0 && Number.isFinite(peso) && peso > 0) {
               const mediaCriterio = notas.reduce((sum, nota) => sum + nota, 0) / notas.length;
-              totalPontuacao += mediaCriterio * criterio.peso;
-              totalPesos += criterio.peso;
+              totalPontuacao += mediaCriterio * peso;
+              totalPesos += peso;
             }
           }
 
@@ -562,6 +581,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
             numAvaliacoes: avaliacoesDoProjeto.length
           });
         }
+        projetosComRanking.sort((a, b) => b.mediaGeral - a.mediaGeral);
         rankingPorCategoria[categoria.nome || 'Sem Categoria'] = projetosComRanking;
       }
       dataForTab.rankingProjetosPorCategoria = rankingPorCategoria;
@@ -676,10 +696,20 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
         : [];
       const projetoIds = projetos.map(proj => proj._id);
       const criterioIds = [...new Set(projetos.flatMap(proj => (proj.criterios || []).map(id => String(id))))];
+      const feiraIds = [...new Set(projetos.map(proj => proj.feira ? String(proj.feira) : null).filter(Boolean))];
       const [avaliacoes, criterios] = projetoIds.length
         ? await Promise.all([
-            Avaliacao.find({ projeto: { $in: projetoIds }, status: { $ne: 'anulada' } }).lean(),
-            Criterio.find({ _id: { $in: criterioIds } }).lean()
+            Avaliacao.find({
+              projeto: { $in: projetoIds },
+              escolaId: { $in: escolaIds },
+              feira: { $in: feiraIds },
+              status: { $ne: 'anulada' }
+            }).lean(),
+            Criterio.find({
+              _id: { $in: criterioIds },
+              escolaId: { $in: escolaIds },
+              feira: { $in: feiraIds }
+            }).lean()
           ])
         : [[], []];
 
@@ -721,14 +751,19 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
             const notas = [];
             for (const avaliacao of avaliacoesDoProjeto) {
               for (const item of (avaliacao.itens || [])) {
-                if (String(item.criterio) === criterioId && item.nota != null) notas.push(item.nota);
+                const nota = Number(item.nota);
+                if (String(item.criterio) === criterioId && item.nota != null &&
+                    item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
+                  notas.push(nota);
+                }
               }
             }
-            if (notas.length > 0) {
+            const peso = Number(criterio.peso);
+            if (notas.length > 0 && Number.isFinite(peso) && peso > 0) {
               const mediaCriterio = notas.reduce((a, b) => a + b, 0) / notas.length;
               mediasCriterios[criterioId] = mediaCriterio.toFixed(2);
-              totalPontuacao += mediaCriterio * criterio.peso;
-              totalPesos += criterio.peso;
+              totalPontuacao += mediaCriterio * peso;
+              totalPesos += peso;
             }
           }
 
