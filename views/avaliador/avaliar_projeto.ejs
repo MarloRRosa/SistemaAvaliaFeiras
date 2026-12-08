@@ -55,6 +55,7 @@
       <% } %>
 
       <form action="/avaliador/avaliar/<%= projeto._id %>" method="POST">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <% if (criterios && criterios.length > 0) { %>
           <% criterios.forEach(function(criterio) { %>
             <div class="mb-6 p-4 border rounded bg-gray-50">
