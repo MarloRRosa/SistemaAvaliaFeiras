@@ -1,6 +1,7 @@
 // routes/public.js
 
 const express = require('express');
+const { validarTokenCsrf } = require('../utils/csrf');
 const router = express.Router();
 const SolicitacaoAcesso = require('../models/SolicitacaoAcesso');
 require('dotenv').config();
@@ -64,7 +65,7 @@ router.get('/solicitar-acesso', (req, res) => {
 });
 
 // POST - envio do formulário
-router.post('/solicitar-acesso', async (req, res) => {
+router.post('/solicitar-acesso', validarTokenCsrf, async (req, res) => {
   const {
     nomeEscola,
     cnpj,
@@ -220,7 +221,7 @@ router.get('/termos-de-uso', (req, res) => {
   });
 });
 
-router.post('/feedback', async (req, res) => {
+router.post('/feedback', validarTokenCsrf, async (req, res) => {
   const { tipo, mensagem, categoria, nome, email } = req.body;
 
   try {
