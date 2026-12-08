@@ -493,7 +493,16 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           }
         },
         { $unwind: { path: '$categoriaInfo', preserveNullAndEmptyArrays: true } },
-        { $project: { _id: 1, nome: '$categoriaInfo.nome' } }
+        {
+          $lookup: {
+            from: 'escolas',
+            localField: 'categoriaInfo.escolaId',
+            foreignField: '_id',
+            as: 'escolaInfo'
+          }
+        },
+        { $unwind: { path: '$escolaInfo', preserveNullAndEmptyArrays: true } },
+        { $project: { _id: 1, nome: '$categoriaInfo.nome', escolaNome: '$escolaInfo.nome' } }
       ]);
 
       const categoriaIds = categorias.map(c => c._id).filter(Boolean);
@@ -582,7 +591,8 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           });
         }
         projetosComRanking.sort((a, b) => b.mediaGeral - a.mediaGeral);
-        rankingPorCategoria[categoria.nome || 'Sem Categoria'] = projetosComRanking;
+        const chaveCategoria = `${categoria.nome || 'Sem Categoria'} — ${categoria.escolaNome || 'Escola não identificada'}`;
+        rankingPorCategoria[chaveCategoria] = projetosComRanking;
       }
       dataForTab.rankingProjetosPorCategoria = rankingPorCategoria;
     } else if (activeTab === 'resumo-avaliadores') {
