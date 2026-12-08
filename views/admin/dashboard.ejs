@@ -1123,11 +1123,11 @@
                 </button>
                 <form
                   method="POST"
-                  action="/admin/projetos/<%= projeto._id %>
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">?_method=DELETE"
+                  action="/admin/projetos/<%= projeto._id %>?_method=DELETE"
                   class="inline-block"
                   onsubmit="return confirm('Tem certeza que deseja deletar este projeto?');"
                 >
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <input
                     type="hidden"
                     name="_method"
@@ -1172,8 +1172,8 @@
                                                 data-nome="<%= categoria.nome %>">
                                             <i class="fas fa-edit mr-1"></i> Editar
                                         </button>
-                                        <form method="POST" action="/admin/categorias/<%= categoria._id %>
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">/excluir?_method=DELETE" class="inline-block" onsubmit="return confirm('Tem certeza que deseja deletar esta categoria?');">
+                                        <form method="POST" action="/admin/categorias/<%= categoria._id %>/excluir?_method=DELETE" class="inline-block" onsubmit="return confirm('Tem certeza que deseja deletar esta categoria?');">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <input type="hidden" name="_method" value="DELETE">
                                             <button type="submit"  class="bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded-md text-sm shadow-sm transition duration-300 ease-in-out">
                                                 <i class="fas fa-trash-alt mr-1"></i>Excluir
@@ -1229,8 +1229,8 @@
     <i class="fas fa-edit mr-1"></i>Editar
 </button>
                                    
-                                        <form method="POST" action="/admin/criterios/<%= criterio._id %>
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">/excluir?_method=DELETE" class="inline-block" onsubmit="return confirm('Tem certeza que deseja deletar este critério?');">
+                                        <form method="POST" action="/admin/criterios/<%= criterio._id %>/excluir?_method=DELETE" class="inline-block" onsubmit="return confirm('Tem certeza que deseja deletar este critério?');">
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                                             <input type="hidden"  name="_method" value="DELETE">
                                             <button type="submit"  class="bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded-md text-sm shadow-sm transition duration-300 ease-in-out">
                                                 <i class="fas fa-trash-alt mr-1"></i>Excluir
