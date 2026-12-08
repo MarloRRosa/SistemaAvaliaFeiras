@@ -10,6 +10,8 @@ const AvaliadorSchema = new mongoose.Schema({
   pinHash: { type: String, default: undefined, select: false },
   accessTokenHash: { type: String, default: undefined, select: false },
   ativo: { type: Boolean, default: true },
+  // Impede reabertura das avaliações após a finalização geral.
+  statusAvaliacaoGeral: { type: Boolean, default: false },
   projetosAtribuidos: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Projeto' }],
   escolaId: { type: mongoose.Schema.Types.ObjectId, ref: 'Escola', required: true },
   feira: { type: mongoose.Schema.Types.ObjectId, ref: 'Feira', required: true },
