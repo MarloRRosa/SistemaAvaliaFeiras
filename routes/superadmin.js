@@ -1231,78 +1231,125 @@ router.post('/solicitacoes/:id/atualizar', verificarSuperAdmin, async (req, res)
 });
 
 router.post('/solicitacoes/:id/aprovar', verificarSuperAdmin, async (req, res) => {
-  try {
-    const solicitacao = await SolicitacaoAcesso.findById(req.params.id);
+  let solicitacaoReservada = null;
+  let escolaCriadaId = null;
+  let adminCriadoId = null;
 
-    if (!solicitacao) {
-      req.flash('error_msg', 'Solicitação não encontrada.');
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      req.flash('error_msg', 'ID da solicitação inválido.');
       return res.redirect('/superadmin/solicitacoes');
     }
 
-    if (solicitacao.status !== 'Pendente') {
-      req.flash('error_msg', 'Esta solicitação já foi processada.');
+    // Reserva a solicitação em uma única operação. Uma segunda requisição
+    // concorrente (ou uma rejeição simultânea) não poderá processá-la também.
+    solicitacaoReservada = await SolicitacaoAcesso.findOneAndUpdate(
+      { _id: req.params.id, status: 'Pendente' },
+      {
+        $set: {
+          status: 'Aprovada',
+          dataProcessamento: new Date(),
+          processadoPor: req.session.superAdminId
+        }
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!solicitacaoReservada) {
+      const existe = await SolicitacaoAcesso.exists({ _id: req.params.id });
+      req.flash(
+        'error_msg',
+        existe ? 'Esta solicitação já foi processada.' : 'Solicitação não encontrada.'
+      );
       return res.redirect('/superadmin/solicitacoes');
     }
 
     const novaEscola = new Escola({
-      nome: solicitacao.nomeEscola,
-      cnpj: solicitacao.cnpj,
-      endereco: solicitacao.endereco,
-      telefone: solicitacao.telefoneEscola
+      nome: solicitacaoReservada.nomeEscola,
+      cnpj: solicitacaoReservada.cnpj,
+      endereco: solicitacaoReservada.endereco,
+      telefone: solicitacaoReservada.telefoneEscola
     });
+    escolaCriadaId = novaEscola._id;
     await novaEscola.save();
 
     const senhaProvisoria = generateTemporaryPassword();
     const senhaHasheada = await hashPassword(senhaProvisoria);
 
     const novoAdmin = new Admin({
-      nome: solicitacao.nomeResponsavel,
-      email: solicitacao.emailContato,
+      nome: solicitacaoReservada.nomeResponsavel,
+      email: solicitacaoReservada.emailContato,
       senha: senhaHasheada,
       escolaId: novaEscola._id,
-      cargo: solicitacao.cargoResponsavel,
-      telefone: solicitacao.telefoneContato
+      cargo: solicitacaoReservada.cargoResponsavel,
+      telefone: solicitacaoReservada.telefoneContato
     });
+    adminCriadoId = novoAdmin._id;
     await novoAdmin.save();
 
-    solicitacao.status = 'Aprovada';
-    solicitacao.dataProcessamento = Date.now();
-    solicitacao.processadoPor = req.session.superAdminId;
-    await solicitacao.save();
+    console.log(`Solicitação aprovada para ${solicitacaoReservada.emailContato}.`);
 
-    console.log(`Solicitação aprovada para ${solicitacao.emailContato}.`);
-    req.flash(
-      'success_msg',
-      `Solicitação aprovada! A escola (${novaEscola.nome}) e o administrador foram criados. A senha provisória foi encaminhada por e-mail quando possível.`
-    );
-
-    const appUrl = process.env.APP_URL || 'http://localhost:3000';
+    const appUrl = (process.env.APP_URL || '').replace(/\/$/, '');
+    const escaparHtmlEmail = valor => String(valor ?? '').replace(/[&<>"']/g, caractere => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[caractere]);
 
     try {
+      if (!appUrl) throw new Error('APP_URL não está configurada.');
       await sendEmail({
-        to: solicitacao.emailContato,
+        to: solicitacaoReservada.emailContato,
         subject: 'Sua Solicitação de Acesso ao AvaliaFeiras foi Aprovada!',
         html: `
-            <p>Olá, ${solicitacao.nomeResponsavel},</p>
-            <p>Sua solicitação de acesso para a escola <strong>${solicitacao.nomeEscola}</strong> no sistema AvaliaFeiras foi aprovada!</p>
+            <p>Olá, ${escaparHtmlEmail(solicitacaoReservada.nomeResponsavel)},</p>
+            <p>Sua solicitação de acesso para a escola <strong>${escaparHtmlEmail(solicitacaoReservada.nomeEscola)}</strong> no sistema AvaliaFeiras foi aprovada!</p>
             <p>Você pode acessar sua conta de administrador usando as seguintes credenciais:</p>
-            <p><strong>E-mail:</strong> ${solicitacao.emailContato}</p>
-            <p><strong>Senha Provisória:</strong> ${senhaProvisoria}</p>
-            <p>Recomendamos que você altere sua senha no primeiro login para garantir a segurança da sua conta.</p>
-            <p>Clique aqui para fazer login: <a href="${appUrl}/admin/login">${appUrl}/admin/login</a></p>
+            <p><strong>E-mail:</strong> ${escaparHtmlEmail(solicitacaoReservada.emailContato)}</p>
+            <p><strong>Senha Provisória:</strong> ${escaparHtmlEmail(senhaProvisoria)}</p>
+            <p>Recomendamos que você altere a senha imediatamente após o primeiro login.</p>
+            <p>Clique aqui para fazer login: <a href="${escaparHtmlEmail(appUrl)}/admin/login">Acessar o AvaliaFeiras</a></p>
             <p>Atenciosamente,<br>Equipe AvaliaFeiras</p>
             <hr>
             <p style="font-size: 10px; color: #777;">Este é um e-mail automático, por favor, não responda.</p>
         `
       });
-      console.log(`E-mail de aprovação enviado para ${solicitacao.emailContato}`);
+      req.flash(
+        'success_msg',
+        `Solicitação aprovada! A escola (${novaEscola.nome}) e o administrador foram criados. A senha provisória foi enviada por e-mail.`
+      );
     } catch (errEmail) {
       console.error('Erro ao enviar e-mail de aprovação:', errEmail);
+      req.flash(
+        'error_msg',
+        `A escola (${novaEscola.nome}) e o administrador foram criados, mas o e-mail não foi enviado. Verifique as configurações de e-mail antes de liberar o acesso.`
+      );
     }
 
-    res.redirect('/superadmin/solicitacoes');
+    return res.redirect('/superadmin/solicitacoes');
   } catch (err) {
     console.error('Erro ao aprovar solicitação:', err);
+
+    // Compensa falhas parciais: não deixa escola/admin órfãos e libera
+    // novamente a solicitação somente se esta requisição a reservou.
+    try {
+      if (adminCriadoId) await Admin.deleteOne({ _id: adminCriadoId });
+      if (escolaCriadaId) await Escola.deleteOne({ _id: escolaCriadaId });
+      if (solicitacaoReservada) {
+        await SolicitacaoAcesso.updateOne(
+          {
+            _id: solicitacaoReservada._id,
+            status: 'Aprovada',
+            processadoPor: req.session.superAdminId
+          },
+          {
+            $set: { status: 'Pendente' },
+            $unset: { dataProcessamento: 1, processadoPor: 1 }
+          }
+        );
+      }
+    } catch (rollbackErr) {
+      console.error('Falha ao reverter aprovação parcial da solicitação:', rollbackErr);
+    }
+
     if (!res.headersSent) {
       if (err.code === 11000) {
         let errorMessage = 'Erro: E-mail ou CNPJ já cadastrado para outra escola/administrador.';
@@ -1311,12 +1358,12 @@ router.post('/solicitacoes/:id/aprovar', verificarSuperAdmin, async (req, res) =
         }
         req.flash('error_msg', errorMessage);
       } else if (err.name === 'ValidationError') {
-        let errors = Object.values(err.errors).map(el => el.message);
+        const errors = Object.values(err.errors).map(el => el.message);
         req.flash('error_msg', 'Erro de validação: ' + errors.join(', '));
       } else {
-        req.flash('error_msg', 'Erro ao aprovar solicitação: ' + err.message);
+        req.flash('error_msg', 'Erro ao aprovar solicitação. A operação foi revertida quando possível. Tente novamente.');
       }
-      res.redirect('/superadmin/solicitacoes');
+      return res.redirect('/superadmin/solicitacoes');
     }
   }
 });
