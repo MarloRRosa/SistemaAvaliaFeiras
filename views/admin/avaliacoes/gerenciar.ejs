@@ -884,7 +884,8 @@
 
                                                     <form
                                                         method="POST"
-                                                        action="/admin/avaliacoes/<%= avaliacao._id %>/anular"
+                                                        action="/admin/avaliacoes/<%= avaliacao._id %>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">/anular"
                                                     >
 
                                                         <label
@@ -1001,7 +1002,8 @@
 
                                                 <form
                                                     method="POST"
-                                                    action="/admin/avaliacoes/<%= avaliacao._id %>/restaurar"
+                                                    action="/admin/avaliacoes/<%= avaliacao._id %>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">/restaurar"
                                                     onsubmit="return confirm('Deseja restaurar esta avaliação? Ela voltará a participar dos resultados.');"
                                                 >
 
