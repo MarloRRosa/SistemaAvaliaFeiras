@@ -610,6 +610,16 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       const avaliacaoPorPar = new Map(
         avaliacoes.map(a => [`${String(a.avaliador)}:${String(a.projeto)}`, a])
       );
+      const feiraIds = [...new Set(projetosAtribuidos.map(p => p.feira ? String(p.feira) : null).filter(Boolean))];
+      const criteriosDaEscola = feiraIds.length && escolaIds.length
+        ? await Criterio.find({ feira: { $in: feiraIds }, escolaId: { $in: escolaIds } }).select('_id escolaId feira').lean()
+        : [];
+      const criteriosValidosPorEscolaFeira = new Map();
+      for (const criterio of criteriosDaEscola) {
+        const key = `${String(criterio.escolaId)}:${String(criterio.feira)}`;
+        if (!criteriosValidosPorEscolaFeira.has(key)) criteriosValidosPorEscolaFeira.set(key, new Set());
+        criteriosValidosPorEscolaFeira.get(key).add(String(criterio._id));
+      }
       const avaliadoresPorEscola = new Map();
       for (const avaliador of avaliadores) {
         const key = String(avaliador.escolaId);
@@ -631,7 +641,13 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
                 String(avaliacao.feira) !== String(projeto.feira) ||
                 !Array.isArray(avaliacao.itens) || avaliacao.itens.length === 0) continue;
 
-            const criteriosDoProjeto = new Set((projeto.criterios || []).map(id => String(id)));
+            const criteriosValidos = criteriosValidosPorEscolaFeira.get(
+              `${String(escola._id)}:${String(projeto.feira)}`
+            ) || new Set();
+            const criteriosDoProjeto = new Set(
+              (projeto.criterios || []).map(id => String(id))
+                .filter(id => criteriosValidos.has(id))
+            );
             const criteriosAvaliadosComNota = new Set(
               avaliacao.itens
                 .filter(item => {
