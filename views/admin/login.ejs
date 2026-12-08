@@ -2,69 +2,491 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a5f" />
   <title><%= titulo %></title>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/js/all.min.js" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --navy: #172b45;
+      --navy-deep: #10243d;
+      --blue: #2563eb;
+      --blue-light: #60a5fa;
+      --text: #172b45;
+      --muted: #64748b;
+      --border: #dbe4f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 15%, rgba(96, 165, 250, .13), transparent 28%),
+        radial-gradient(circle at 88% 85%, rgba(79, 70, 229, .10), transparent 30%),
+        #f1f5fb;
+    }
+
+    .login-shell {
+      width: min(100%, 1040px);
+      min-height: 610px;
+      display: grid;
+      grid-template-columns: 1.03fr .97fr;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 26px;
+      background: #fff;
+      box-shadow: 0 28px 80px rgba(23, 43, 69, .16);
+    }
+
+    .brand-panel {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      padding: 48px;
+      overflow: hidden;
+      color: #fff;
+      background: linear-gradient(135deg, #172f50 0%, #1e4d82 52%, #315cc2 100%);
+    }
+
+    .brand-panel::before,
+    .brand-panel::after {
+      position: absolute;
+      z-index: -1;
+      content: "";
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .brand-panel::before {
+      width: 440px;
+      height: 440px;
+      right: -190px;
+      top: -155px;
+      box-shadow: 0 0 0 35px rgba(255,255,255,.025), 0 0 0 75px rgba(255,255,255,.02);
+    }
+
+    .brand-panel::after {
+      width: 330px;
+      height: 330px;
+      left: -210px;
+      bottom: -165px;
+      box-shadow: 0 0 0 35px rgba(255,255,255,.025), 0 0 0 75px rgba(255,255,255,.02);
+    }
+
+    .brand-top {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.2px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 13px;
+      color: #fff;
+      background: rgba(255,255,255,.13);
+      box-shadow: 0 8px 24px rgba(7, 20, 40, .12);
+      font-size: 20px;
+    }
+
+    .brand-copy {
+      position: relative;
+      max-width: 430px;
+      margin: auto 0;
+      padding: 64px 0;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 22px;
+      color: #bfdbfe;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 25px;
+      height: 2px;
+      content: "";
+      background: #93c5fd;
+    }
+
+    .brand-copy h1 {
+      margin: 0 0 20px;
+      font-size: clamp(32px, 4vw, 43px);
+      line-height: 1.13;
+      font-weight: 800;
+      letter-spacing: -1.8px;
+    }
+
+    .brand-copy p {
+      max-width: 390px;
+      margin: 0;
+      color: rgba(239,246,255,.82);
+      font-size: 14px;
+      line-height: 1.85;
+    }
+
+    .brand-footer {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: rgba(219,234,254,.72);
+      font-size: 11px;
+    }
+
+    .brand-footer i { color: #93c5fd; }
+
+    .form-panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 58px 54px;
+      background: #fff;
+    }
+
+    .form-content { width: 100%; max-width: 360px; }
+
+    .mobile-brand { display: none; }
+
+    .form-heading { margin-bottom: 34px; }
+
+    .form-heading .overline {
+      margin: 0 0 10px;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .form-heading h2 {
+      margin: 0 0 9px;
+      color: #172b45;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -.9px;
+    }
+
+    .form-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .field { margin-bottom: 21px; }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .input-wrap { position: relative; }
+
+    .input-wrap > i {
+      position: absolute;
+      top: 50%;
+      left: 15px;
+      transform: translateY(-50%);
+      color: #94a3b8;
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    input {
+      width: 100%;
+      height: 49px;
+      padding: 0 45px 0 43px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      color: #172b45;
+      background: #f8fafc;
+      font: inherit;
+      font-size: 13px;
+      transition: border-color .2s, box-shadow .2s, background .2s;
+    }
+
+    input::placeholder { color: #a0aec0; }
+
+    input:focus {
+      border-color: #60a5fa;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(37,99,235,.10);
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      transform: translateY(-50%);
+      border: 0;
+      border-radius: 7px;
+      color: #64748b;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .password-toggle:hover { color: var(--blue); background: #eff6ff; }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .forgot-link {
+      color: #3268c8;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .forgot-link:hover { color: #1d4ed8; text-decoration: underline; }
+
+    .submit-button {
+      min-width: 122px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 10px;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #315cc2);
+      box-shadow: 0 8px 18px rgba(37,99,235,.22);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s, filter .2s;
+    }
+
+    .submit-button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+      box-shadow: 0 11px 22px rgba(37,99,235,.28);
+    }
+
+    .submit-button:active { transform: translateY(0); }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 34px;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: color .2s;
+    }
+
+    .back-link:hover { color: var(--blue); }
+
+    .secure-note {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      margin-top: 42px;
+      color: #94a3b8;
+      font-size: 10px;
+    }
+
+    .secure-note i { color: #16a34a; }
+
+    @media (max-width: 760px) {
+      body { padding: 16px; }
+      .login-shell {
+        width: min(100%, 480px);
+        min-height: auto;
+        grid-template-columns: 1fr;
+        border-radius: 21px;
+      }
+      .brand-panel { display: none; }
+      .form-panel { padding: 38px 30px 32px; }
+      .mobile-brand {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        margin-bottom: 34px;
+        color: #1e3a5f;
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .mobile-brand .brand-mark {
+        width: 40px;
+        height: 40px;
+        color: #fff;
+        background: linear-gradient(135deg, #1e3a5f, #315cc2);
+      }
+      .form-heading { margin-bottom: 28px; }
+      .secure-note { margin-top: 30px; }
+    }
+
+    @media (max-width: 380px) {
+      body { padding: 10px; }
+      .form-panel { padding: 30px 21px 26px; }
+      .form-actions { align-items: flex-start; }
+      .submit-button { min-width: 108px; padding: 0 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
 </head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
 
-  <div class="bg-white p-8 rounded-xl shadow-xl w-full max-w-md">
-    <h2 class="text-3xl font-bold mb-6 text-center text-blue-700">Login do Administrador Escolar</h2>
-
-    <form action="/admin/login" method="POST" class="space-y-5">
-      <div>
-        <label for="usuario" class="block text-sm font-medium text-gray-700 mb-1">Usuário (E-mail)</label>
-        <input
-          type="email"
-          id="usuario"
-          name="usuario"
-          required
-          placeholder="seu.email@escola.com.br"
-          class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300"
-        />
+<body>
+  <main class="login-shell">
+    <section class="brand-panel" aria-label="Apresentação do Sistema Avalia Feiras">
+      <div class="brand-top">
+        <span class="brand-mark"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+        <span>Sistema Avalia Feiras</span>
       </div>
 
-      <div class="relative">
-        <label for="senha" class="block text-sm font-medium text-gray-700 mb-1">Senha</label>
-        <input
-          type="password"
-          id="senha"
-          name="senha"
-          required
-          class="w-full border border-gray-300 rounded px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-blue-300"
-        />
-        <button type="button" class="absolute top-8 right-3 text-gray-500 hover:text-blue-700" onclick="toggleSenha()">
-          <i id="icon-senha" class="fas fa-eye"></i>
-        </button>
+      <div class="brand-copy">
+        <div class="eyebrow">Gestão educacional inteligente</div>
+        <h1>Boas ideias merecem grandes avaliações.</h1>
+        <p>Organize feiras científicas, acompanhe projetos e transforme avaliações escolares em resultados claros, com praticidade e segurança.</p>
       </div>
 
-      <div class="flex justify-between items-center text-sm">
-        <a href="/admin/recuperar-senha" class="text-blue-600 hover:underline">Esqueceu sua senha?</a>
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 font-semibold">
-          Entrar
-        </button>
+      <div class="brand-footer">
+        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+        <span>Uma plataforma para valorizar o conhecimento.</span>
       </div>
-    </form>
+    </section>
 
-    <div class="text-center mt-6 text-sm">
-      <a href="/" class="text-blue-600 hover:underline">← Voltar para a página inicial</a>
-    </div>
-  </div>
+    <section class="form-panel">
+      <div class="form-content">
+        <div class="mobile-brand">
+          <span class="brand-mark"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+          <span>Sistema Avalia Feiras</span>
+        </div>
+
+        <header class="form-heading">
+          <p class="overline">Área administrativa</p>
+          <h2>Bem-vindo de volta!</h2>
+          <p>Entre com suas credenciais para acessar o painel de gestão.</p>
+        </header>
+
+        <form action="/admin/login" method="POST">
+          <div class="field">
+            <label for="usuario">Usuário (E-mail)</label>
+            <div class="input-wrap">
+              <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+              <input
+                type="email"
+                id="usuario"
+                name="usuario"
+                required
+                autocomplete="username"
+                placeholder="seu.email@escola.com.br"
+              />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="senha">Senha</label>
+            <div class="input-wrap">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i>
+              <input
+                type="password"
+                id="senha"
+                name="senha"
+                required
+                autocomplete="current-password"
+                placeholder="Digite sua senha"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                id="toggle-senha"
+                aria-label="Mostrar senha"
+                aria-pressed="false"
+                onclick="toggleSenha()"
+              >
+                <i id="icon-senha" class="fa-regular fa-eye" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <a href="/admin/recuperar-senha" class="forgot-link">Esqueceu sua senha?</a>
+            <button type="submit" class="submit-button">
+              Entrar <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </form>
+
+        <a href="/" class="back-link">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          Voltar para a página inicial
+        </a>
+
+        <div class="secure-note">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <span>Acesso protegido e seguro</span>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
     function toggleSenha() {
       const input = document.getElementById('senha');
       const icon = document.getElementById('icon-senha');
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.classList.remove('fa-eye');
-        icon.classList.add('fa-eye-slash');
-      } else {
-        input.type = 'password';
-        icon.classList.remove('fa-eye-slash');
-        icon.classList.add('fa-eye');
-      }
+      const button = document.getElementById('toggle-senha');
+      const mostrar = input.type === 'password';
+
+      input.type = mostrar ? 'text' : 'password';
+      icon.classList.toggle('fa-eye', !mostrar);
+      icon.classList.toggle('fa-eye-slash', mostrar);
+      button.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+      button.setAttribute('aria-pressed', String(mostrar));
     }
   </script>
 </body>
