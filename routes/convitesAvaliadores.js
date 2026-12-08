@@ -1,4 +1,5 @@
 const express = require('express');
+const { validarTokenCsrf } = require('../utils/csrf');
 const router = express.Router();
 const crypto = require('crypto');
 
@@ -111,7 +112,7 @@ router.get('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
 });
 
 // Envia convites individuais; cada convite possui token aleatório, armazenado somente como hash.
-router.post('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
+router.post('/avaliadores/convites', verificarAdminEscola, validarTokenCsrf, async (req, res) => {
   const escolaId = req.session.adminEscola.escolaId;
   const feiraOrigemId = req.body.feiraOrigemId;
   const idsRecebidos = Array.isArray(req.body.avaliadores)
