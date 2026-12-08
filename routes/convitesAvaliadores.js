@@ -56,7 +56,7 @@ router.get('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
     }).sort({ criadoEm: -1 }).lean();
 
     return res.render('admin/convites-avaliadores', {
-      layout: 'layouts/admin',
+      layout: false,
       titulo: 'Convidar avaliadores',
       feiraDestino,
       feirasAnteriores,
