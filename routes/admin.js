@@ -308,7 +308,7 @@ router.post('/recuperar-senha', async (req, res) => {
 
       if (admin) {
         const token = crypto.randomBytes(32).toString('hex');
-        admin.resetPasswordToken = token;
+        admin.resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
         admin.resetPasswordExpires = Date.now() + 3600000;
         await admin.save();
 
@@ -343,8 +343,14 @@ router.post('/recuperar-senha', async (req, res) => {
 // Rota GET para exibir o formulário de redefinição de senha (com token)
 router.get('/resetar-senha/:token', async (req, res) => {
   try {
+    const tokenInformado = typeof req.params.token === 'string' ? req.params.token : '';
+    if (!/^[a-f0-9]{64}$/i.test(tokenInformado)) {
+      req.flash('error_msg', 'Token de redefinição de senha inválido ou expirado.');
+      return res.redirect('/admin/recuperar-senha');
+    }
+    const tokenHash = crypto.createHash('sha256').update(tokenInformado).digest('hex');
     const admin = await Admin.findOne({
-      resetPasswordToken: req.params.token,
+      resetPasswordToken: tokenHash,
       resetPasswordExpires: { $gt: Date.now() }
     });
 
@@ -390,8 +396,13 @@ router.post('/resetar-senha/:token', async (req, res) => {
   }
 
   try {
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+      req.flash('error_msg', 'Token de redefinição de senha inválido ou expirado.');
+      return res.redirect('/admin/recuperar-senha');
+    }
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     const admin = await Admin.findOne({
-      resetPasswordToken: token,
+      resetPasswordToken: tokenHash,
       resetPasswordExpires: { $gt: Date.now() }
     });
 
