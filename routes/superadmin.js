@@ -405,7 +405,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       dataForTab.selectedEscolaId = selectedEscolaId;
 
       if (selectedEscolaId && mongoose.Types.ObjectId.isValid(selectedEscolaId)) {
-        const feiraAtual = await Feira.findOne({ status: 'ativa', escola: selectedEscolaId });
+        const feiraAtual = await Feira.findOne({ status: 'ativa', escolaId: selectedEscolaId });
 
         if (feiraAtual) {
           const projetos = await Projeto.find({
@@ -415,7 +415,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
 
           const avaliacoes = await Avaliacao.find({
             feira: feiraAtual._id,
-            escola: selectedEscolaId,
+            escolaId: selectedEscolaId,
             status: { $ne: 'anulada' }
           }).lean();
 
