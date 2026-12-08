@@ -16,32 +16,79 @@ const Feedback = require('../models/Feedback');
 const QRCode = require('qrcode');
 const { hashPin, hashAccessToken } = require('../utils/avaliadorCredentials');
 
-// Limite simples por IP para reduzir tentativas automatizadas de PIN.
-const tentativasPin = new Map();
+// Limite compartilhado entre instâncias usando MongoDB.
+const crypto = require('crypto');
 const JANELA_PIN_MS = 15 * 60 * 1000;
 const MAX_TENTATIVAS_PIN = 10;
+let indiceTentativasPinPromise;
 
-function limitarTentativasPin(req, res, next) {
-    const agora = Date.now();
-    // Remove entradas expiradas para evitar crescimento indefinido do mapa em memória.
-    for (const [ip, registroAntigo] of tentativasPin.entries()) {
-        if (agora - registroAntigo.inicio > JANELA_PIN_MS) tentativasPin.delete(ip);
-    }
-    const chave = req.ip || req.socket.remoteAddress || 'desconhecido';
-    const registro = tentativasPin.get(chave);
-    if (!registro || agora - registro.inicio > JANELA_PIN_MS) {
-        tentativasPin.set(chave, { inicio: agora, quantidade: 1 });
+function chaveTentativasPin(req) {
+    const ip = req.ip || req.socket.remoteAddress || 'desconhecido';
+    const segredo = process.env.AVALIADOR_PIN_SECRET || process.env.SESSION_SECRET || 'desenvolvimento-local';
+    return crypto.createHmac('sha256', segredo).update(ip).digest('hex');
+}
+
+async function limitarTentativasPin(req, res, next) {
+    try {
+        const agora = new Date();
+        const limite = new Date(agora.getTime() - JANELA_PIN_MS);
+        const collection = mongoose.connection.collection('login_attempts');
+
+        if (!indiceTentativasPinPromise) {
+            indiceTentativasPinPromise = collection.createIndex(
+                { expiresAt: 1 },
+                { expireAfterSeconds: 0, name: 'ttl_login_attempts' }
+            ).catch(err => {
+                indiceTentativasPinPromise = null;
+                throw err;
+            });
+        }
+        await indiceTentativasPinPromise;
+
+        const chave = chaveTentativasPin(req);
+        const registro = await collection.findOneAndUpdate(
+            { _id: chave },
+            [{
+                $set: {
+                    count: {
+                        $cond: [
+                            { $gt: [{ $ifNull: ['$windowStartedAt', new Date(0)] }, limite] },
+                            { $add: [{ $ifNull: ['$count', 0] }, 1] },
+                            1
+                        ]
+                    },
+                    windowStartedAt: {
+                        $cond: [
+                            { $gt: [{ $ifNull: ['$windowStartedAt', new Date(0)] }, limite] },
+                            '$windowStartedAt',
+                            agora
+                        ]
+                    },
+                    expiresAt: new Date(agora.getTime() + JANELA_PIN_MS)
+                }
+            }],
+            { upsert: true, returnDocument: 'after' }
+        );
+
+        const tentativas = registro && registro.value ? registro.value.count : registro.count;
+        if (tentativas > MAX_TENTATIVAS_PIN) {
+            return res.status(429).render('avaliador/login', {
+                titulo: 'Login do Avaliador', layout: 'layouts/public',
+                error_msg: ['Muitas tentativas. Aguarde 15 minutos e tente novamente.'],
+                success_msg: []
+            });
+        }
+
+        req.chaveTentativasPin = chave;
         return next();
-    }
-    if (registro.quantidade >= MAX_TENTATIVAS_PIN) {
-        return res.status(429).render('avaliador/login', {
+    } catch (err) {
+        console.error('Erro ao verificar limite de tentativas do PIN:', err);
+        return res.status(503).render('avaliador/login', {
             titulo: 'Login do Avaliador', layout: 'layouts/public',
-            error_msg: ['Muitas tentativas. Aguarde 15 minutos e tente novamente.'],
+            error_msg: ['Não foi possível validar o acesso agora. Tente novamente em instantes.'],
             success_msg: []
         });
     }
-    registro.quantidade++;
-    next();
 }
 
 function iniciarSessaoAvaliador(req, res, avaliador, destino = '/avaliador/dashboard') {
@@ -171,7 +218,7 @@ router.post('/login', limitarTentativasPin, async (req, res) => {
             return res.redirect('/avaliador/login');
         }
 
-        tentativasPin.delete(req.ip || req.socket.remoteAddress || 'desconhecido');
+        if (req.chaveTentativasPin) await mongoose.connection.collection('login_attempts').deleteOne({ _id: req.chaveTentativasPin });
         return iniciarSessaoAvaliador(req, res, avaliador);
     } catch (err) {
         console.error('Erro no login do avaliador:', err);
