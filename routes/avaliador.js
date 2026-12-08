@@ -1236,7 +1236,7 @@ const avaliacao =
 // LOGOUT
 // ============================================================
 
-router.get('/logout', (req, res) => {
+router.post('/logout', validarTokenCsrf, (req, res) => {
 
     req.session.destroy(err => {
 
