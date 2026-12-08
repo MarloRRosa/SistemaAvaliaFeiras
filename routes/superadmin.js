@@ -823,12 +823,16 @@ router.post('/escolas/nova', verificarSuperAdmin, async (req, res) => {
     });
   }
 
+  let escolaCriadaId = null;
+  let adminCriadoId = null;
+
   try {
     const novaEscola = new Escola({
       nome: nome.trim(),
       ativa: true,
       criadaEm: Date.now()
     });
+    escolaCriadaId = novaEscola._id;
     await novaEscola.save();
 
     const hashedPasswordAdmin = await hashPassword(senhaAdmin);
@@ -841,12 +845,19 @@ router.post('/escolas/nova', verificarSuperAdmin, async (req, res) => {
       cargo: 'Administrador Principal',
       telefone: ''
     });
+    adminCriadoId = novoAdmin._id;
     await novoAdmin.save();
 
     req.flash('success_msg', 'Escola e administrador inicial criados com sucesso!');
     res.redirect('/superadmin/dashboard?tab=gerenciar-escolas');
   } catch (err) {
     console.error('Erro ao adicionar nova escola:', err);
+    try {
+      if (adminCriadoId) await Admin.deleteOne({ _id: adminCriadoId });
+      if (escolaCriadaId) await Escola.deleteOne({ _id: escolaCriadaId });
+    } catch (rollbackErr) {
+      console.error('Falha ao reverter criação parcial da escola:', rollbackErr);
+    }
     if (!res.headersSent) {
       if (err.code === 11000 && err.keyPattern && err.keyPattern.nome) {
         req.flash(
