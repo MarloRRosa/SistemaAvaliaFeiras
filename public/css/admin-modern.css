@@ -1,0 +1,330 @@
+/*
+ * Avalia Feiras — sistema visual administrativo
+ * Camada de apresentação: não altera rotas, formulários ou lógica de negócio.
+ */
+
+:root {
+  --af-navy: #172b45;
+  --af-navy-2: #203b5d;
+  --af-blue: #315fba;
+  --af-blue-strong: #2563eb;
+  --af-blue-soft: #edf4ff;
+  --af-bg: #f3f6fb;
+  --af-surface: #ffffff;
+  --af-text: #1e293b;
+  --af-muted: #64748b;
+  --af-border: #e2e8f0;
+  --af-radius: 14px;
+  --af-shadow: 0 2px 10px rgba(15, 23, 42, .045);
+}
+
+html { color-scheme: light; }
+body {
+  color: var(--af-text) !important;
+  background: var(--af-bg) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#contentArea {
+  min-width: 0;
+  background: var(--af-bg) !important;
+}
+
+#contentArea > .tab-content {
+  min-width: 0;
+  padding: 24px !important;
+  border: 1px solid var(--af-border) !important;
+  border-radius: var(--af-radius) !important;
+  background: var(--af-surface) !important;
+  box-shadow: var(--af-shadow) !important;
+}
+
+#sidebar {
+  background: var(--af-navy) !important;
+  border-right: 1px solid rgba(255,255,255,.07);
+  box-shadow: 8px 0 28px rgba(15, 23, 42, .10) !important;
+}
+
+#sidebar > div:first-child {
+  min-height: 72px;
+  margin-bottom: 18px !important;
+  padding: 18px 16px !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+
+#sidebar h1 {
+  font-size: 19px !important;
+  letter-spacing: -.45px;
+}
+
+#sidebar .sidebar-link {
+  min-height: 42px;
+  margin: 3px 10px !important;
+  padding: 10px 12px !important;
+  border-radius: 9px !important;
+  color: #c4d0df !important;
+  font-size: 13px !important;
+  font-weight: 550;
+  transition: background .18s ease, color .18s ease, transform .18s ease;
+}
+
+#sidebar .sidebar-link:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,.08) !important;
+  transform: translateX(2px);
+}
+
+#sidebar .sidebar-link.active {
+  color: #fff !important;
+  background: #294d82 !important;
+  box-shadow: inset 3px 0 #91baff !important;
+}
+
+#sidebar .icon-wrapper { color: inherit; }
+
+#sidebarToggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  padding: 0 !important;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 11px !important;
+  color: #fff !important;
+  background: var(--af-navy) !important;
+  box-shadow: 0 5px 16px rgba(15,23,42,.18) !important;
+}
+
+#overlay { backdrop-filter: blur(2px); }
+
+.admin-current-fair {
+  border-radius: var(--af-radius) !important;
+  border-color: var(--af-border) !important;
+  box-shadow: var(--af-shadow) !important;
+}
+
+.admin-current-fair__icon {
+  border-radius: 12px !important;
+  background: var(--af-blue-soft) !important;
+  color: var(--af-blue) !important;
+}
+
+.admin-current-fair__name {
+  letter-spacing: -.35px;
+}
+
+#contentArea > .tab-content h2,
+#contentArea > .tab-content h3 {
+  color: var(--af-text);
+  letter-spacing: -.35px;
+}
+
+#contentArea > .tab-content h2 { font-weight: 750; }
+
+#contentArea .bg-white.rounded-lg,
+#contentArea .bg-white.rounded-xl {
+  border-color: var(--af-border);
+  box-shadow: var(--af-shadow);
+}
+
+#contentArea input:not([type="checkbox"]):not([type="radio"]),
+#contentArea select,
+#contentArea textarea {
+  max-width: 100%;
+  min-height: 40px;
+  border: 1px solid #d5deea;
+  border-radius: 9px;
+  color: #24364b;
+  background-color: #fff;
+}
+
+#contentArea input:focus,
+#contentArea select:focus,
+#contentArea textarea:focus {
+  border-color: #75a2ec;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(49,95,186,.12);
+}
+
+#contentArea button,
+#contentArea a.btn,
+#contentArea input[type="submit"] {
+  border-radius: 9px;
+}
+
+#contentArea button:focus-visible,
+#contentArea a:focus-visible,
+#sidebar a:focus-visible {
+  outline: 3px solid rgba(96,165,250,.55);
+  outline-offset: 2px;
+}
+
+/* Tabelas: preservar todas as colunas. Em telas estreitas, rolar dentro do quadro,
+   sem aumentar a largura da página nem esconder dados silenciosamente. */
+#contentArea .table-responsive,
+#contentArea .overflow-x-auto,
+#contentArea .avaliadores-table-wrap,
+#contentArea .admin-results-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto !important;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 10px;
+}
+
+#contentArea .table-responsive table,
+#contentArea .overflow-x-auto table {
+  max-width: none;
+}
+
+#contentArea .table-responsive table {
+  min-width: 760px;
+}
+
+#contentArea .table-responsive::after {
+  content: "Deslize para ver todas as colunas";
+  display: block;
+  position: sticky;
+  left: 0;
+  width: 100%;
+  padding: 8px 12px;
+  border-top: 1px solid var(--af-border);
+  color: var(--af-muted);
+  background: #f8fafc;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+#contentArea .table-responsive th,
+#contentArea .table-responsive td {
+  white-space: normal;
+  vertical-align: middle;
+}
+
+#contentArea .table-responsive tbody tr:hover {
+  background: #f8fbff;
+}
+
+/* A antiga folha escondia colunas por posição em celulares. Aqui mantemos os dados. */
+@media (max-width: 767px) {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #sidebarToggle { display: inline-flex !important; align-items: center; justify-content: center; }
+
+  #contentArea {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    padding: 70px 12px 22px !important;
+    overflow-x: clip !important;
+  }
+
+  #contentArea > .tab-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 15px !important;
+    border-radius: 12px !important;
+  }
+
+  .admin-page-header { margin-bottom: 12px !important; }
+
+  .admin-current-fair {
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 13px !important;
+  }
+
+  .admin-current-fair__identity { align-items: flex-start; }
+  .admin-current-fair__name { font-size: 16px !important; overflow-wrap: anywhere; }
+  .admin-current-fair__meta { flex-wrap: wrap; }
+  .admin-current-fair__actions { flex-wrap: wrap; gap: 8px !important; }
+
+  #contentArea .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  #contentArea .admin-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  #contentArea .admin-results-panel,
+  #contentArea .admin-results-mobile-list,
+  #contentArea .admin-results-mobile-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #contentArea .admin-results-mobile-card__head {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  #contentArea .admin-results-mobile-card__name {
+    flex: 1 1 145px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #contentArea .admin-results-mobile-card__average { flex: 0 0 auto; }
+
+  /* Nunca ocultar colunas por nth-child: os dados continuam acessíveis por rolagem. */
+  #contentArea .table-responsive th,
+  #contentArea .table-responsive td {
+    display: table-cell !important;
+    padding: 9px 10px !important;
+    font-size: 11px !important;
+  }
+
+  #contentArea .table-responsive table { min-width: 680px !important; }
+  #contentArea .table-responsive td:nth-child(2),
+  #contentArea .table-responsive td:nth-child(5) { max-width: none; }
+
+  #avaliadores { padding: 0 !important; }
+  #avaliadores .avaliadores-table { min-width: 760px !important; }
+
+  #contentArea form .flex,
+  #contentArea .flex.items-center.justify-between {
+    flex-wrap: wrap;
+  }
+
+  #contentArea input:not([type="checkbox"]):not([type="radio"]),
+  #contentArea select,
+  #contentArea textarea {
+    font-size: 16px;
+  }
+
+  .modal-scrollable,
+  .modal-content {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  #contentArea { padding-left: 9px !important; padding-right: 9px !important; }
+  #contentArea > .tab-content { padding: 11px !important; }
+  #contentArea .admin-summary-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Respeita usuários que preferem menos animações. */
+@media (prefers-reduced-motion: reduce) {
+  #sidebar, #contentArea, #sidebar .sidebar-link, * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
