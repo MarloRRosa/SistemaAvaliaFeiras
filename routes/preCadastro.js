@@ -1,4 +1,5 @@
 const express = require('express');
+const { validarTokenCsrf } = require('../utils/csrf');
 const router = express.Router();
 const PreCadastroAvaliador = require('../models/PreCadastroAvaliador');
 const Feira = require('../models/Feira');
@@ -53,7 +54,7 @@ router.get('/pre-cadastro/:feiraId', async (req, res) => {
 // ===============================
 // POST: Enviar dados de pré-cadastro
 // ===============================
-router.post('/pre-cadastro/:feiraId', async (req, res) => {
+router.post('/pre-cadastro/:feiraId', validarTokenCsrf, async (req, res) => {
   try {
     const { feiraId } = req.params;
     const extras = req.body.extras || {};
