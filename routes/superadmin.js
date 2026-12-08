@@ -239,8 +239,8 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Logout. O GET é mantido temporariamente para compatibilidade com o link atual
-// do painel; o formulário do novo layout deverá usar POST.
+// Encerrar sessão somente por POST: um link ou pré-carregamento GET
+// não deve conseguir desconectar o usuário.
 function encerrarSessaoSuperAdmin(req, res) {
   req.session.destroy(err => {
     if (err) {
@@ -252,7 +252,6 @@ function encerrarSessaoSuperAdmin(req, res) {
   });
 }
 
-router.get('/logout', verificarSuperAdmin, encerrarSessaoSuperAdmin);
 router.post('/logout', verificarSuperAdmin, encerrarSessaoSuperAdmin);
 
 // Alteração da senha do próprio Super Admin.
