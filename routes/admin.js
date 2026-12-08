@@ -3565,7 +3565,7 @@ router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'),
 });
 
 // Editar Projeto (PUT)
-router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('relatorioPdf'), async (req, res) => {
+router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('relatorioPdf'), validarTokenCsrf, async (req, res) => {
   const { id } = req.params;
   const {   titulo,   descricao,   categoria,   turma,   alunos,   criterios,   orientador,   coorientador,   numeroEstande } = req.body;
   const adminEscolaId = req.session.adminEscola.escolaId;
