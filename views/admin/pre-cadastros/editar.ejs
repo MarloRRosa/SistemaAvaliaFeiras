@@ -108,6 +108,7 @@
         <div class="form-card p-8">
             <!-- Mantendo exatamente sua estrutura EJS original -->
             <form action="/admin/pre-cadastros/<%= pre._id %>/aprovar" method="POST" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 
                 <!-- Header melhorado -->
                 <div class="text-center mb-8">
