@@ -294,50 +294,48 @@ router.get('/recuperar-senha', (req, res) => {
 
 // Rota POST para processar a solicitação de recuperação de senha (envia o e-mail)
 router.post('/recuperar-senha', async (req, res) => {
-  const { email } = req.body;
+  const emailInformado = typeof req.body.email === 'string'
+    ? req.body.email.trim().toLowerCase()
+    : '';
+
+  // A mesma resposta é apresentada independentemente da existência da conta.
+  // Isso evita revelar quais endereços estão cadastrados no sistema.
+  const mensagemPadrao = 'Se houver uma conta associada a esse e-mail, enviaremos as instruções de redefinição.';
 
   try {
-    if (!email) {
-      req.flash('error_msg', 'Informe seu e-mail.');
-      return res.redirect('/admin/recuperar-senha');
+    if (emailInformado && emailInformado.length <= 254) {
+      const admin = await Admin.findOne({ email: emailInformado });
+
+      if (admin) {
+        const token = crypto.randomBytes(32).toString('hex');
+        admin.resetPasswordToken = token;
+        admin.resetPasswordExpires = Date.now() + 3600000;
+        await admin.save();
+
+        const baseUrl = process.env.APP_URL || 'http://localhost:3000';
+        const resetURL = `${baseUrl}/admin/resetar-senha/${token}`;
+
+        await sendEmail({
+          to: admin.email,
+          subject: 'Redefinição de Senha - Sistema AvaliaFeiras',
+          html: `
+            <p>Olá,</p>
+            <p>Foi solicitada uma redefinição de senha para sua conta no Sistema AvaliaFeiras.</p>
+            <p><a href="${resetURL}">Clique aqui para redefinir sua senha</a>.</p>
+            <p>Este link é válido por 1 hora. Se você não solicitou esta redefinição, ignore este e-mail.</p>
+            <p>Atenciosamente,<br>Equipe AvaliaFeiras</p>
+          `,
+          from: process.env.EMAIL_FROM
+        });
+      }
     }
 
-    const admin = await Admin.findOne({ email: email.trim() });
-    if (!admin) {
-      req.flash('error_msg', 'E-mail não encontrado.');
-      return res.redirect('/admin/recuperar-senha');
-    }
-
-    // Gera token e salva no admin
-    const token = crypto.randomBytes(20).toString('hex');
-    admin.resetPasswordToken = token;
-    admin.resetPasswordExpires = Date.now() + 3600000; // 1 hora
-    await admin.save();
-
-    const baseUrl = process.env.APP_URL || 'http://localhost:3000';
-    const resetURL = `${baseUrl}/admin/resetar-senha/${token}`;
-
-    // Envia email (usa seu utils/emailSender)
-    await sendEmail({
-      to: admin.email,
-      subject: 'Redefinição de Senha - Sistema AvaliaFeiras',
-      html: `
-        <p>Olá,</p>
-        <p>Você solicitou a redefinição da sua senha no Sistema AvaliaFeiras.</p>
-        <p>Clique no link abaixo para redefinir sua senha:</p>
-        <p><a href="${resetURL}">${resetURL}</a></p>
-        <p>Este link é válido por 1 hora. Se você não solicitou esta redefinição, ignore este e-mail.</p>
-        <p>Atenciosamente,<br>Equipe AvaliaFeiras</p>
-      `,
-      from: process.env.EMAIL_FROM,
-    });
-
-    req.flash('success_msg', 'Um link de redefinição de senha foi enviado para seu e-mail.');
+    req.flash('success_msg', mensagemPadrao);
     return res.redirect('/admin/recuperar-senha');
-
   } catch (err) {
     console.error('Erro na solicitação de recuperação de senha:', err);
-    req.flash('error_msg', 'Ocorreu um erro ao processar sua solicitação. Por favor, tente novamente.');
+    // Não revelar existência de conta nem detalhes internos em caso de falha.
+    req.flash('success_msg', mensagemPadrao);
     return res.redirect('/admin/recuperar-senha');
   }
 });
