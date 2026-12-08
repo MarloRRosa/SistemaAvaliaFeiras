@@ -5071,7 +5071,7 @@ router.post('/feiras/duplicar', verificarAdminEscola, async (req, res) => {
     );
 
     req.flash('success_msg', 'Nova edição criada com categorias e critérios. Revise o nome e as datas antes de começar.');
-    return res.redirect('/admin/dashboard?tab=feiras');
+    return res.redirect(`/admin/dashboard?tab=feiras&editarFeiraId=${novaFeira._id}`);
   } catch (err) {
     console.error('Erro ao duplicar feira:', err);
 
