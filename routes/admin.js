@@ -2880,7 +2880,6 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
 
     const feiras = await Feira.find({ escolaId }).sort({ inicioFeira: -1 });
     const escolaDoAdmin = await Escola.findById(escolaId);
-    const escolas = await Escola.find({});
 
     const escola = escolaDoAdmin || {
       nome: "Nome da Escola",
@@ -2900,7 +2899,6 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
         usuarioLogado: req.session.adminEscola,
         activeTab: req.query.tab || 'dashboard-geral',
         feiras,
-        escolas,
         feiraAtual: null,
         progressoFeira: null,
         projetos: [],
