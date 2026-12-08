@@ -1782,6 +1782,14 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
         <i class="fas fa-edit mr-1"></i>Editar
       </button>
 
+      <form method="POST" action="/admin/feiras/duplicar" class="inline"
+        onsubmit="return confirm('Criar uma nova edição desta feira, copiando apenas categorias e critérios? Projetos, avaliações e avaliadores não serão copiados.')">
+        <input type="hidden" name="feiraId" value="<%= f._id %>">
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3 rounded-md text-sm mr-2 shadow-sm transition duration-300 ease-in-out">
+          <i class="fas fa-copy mr-1"></i>Duplicar
+        </button>
+      </form>
+
       <form method="POST" action="/admin/feiras/excluir" onsubmit="return confirm('Deseja realmente excluir esta feira?')" class="inline">
         <input type="hidden" name="feiraId" value="<%= f._id %>">
         <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded-md text-sm shadow-sm transition duration-300 ease-in-out">
