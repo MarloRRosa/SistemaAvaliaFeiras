@@ -1,6 +1,7 @@
 <h2>Suporte - Tira-dúvidas</h2>
 
 <form method="POST" action="/suporte">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <textarea name="mensagem" required></textarea>
   <button type="submit">Enviar</button>
 </form>
