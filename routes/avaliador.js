@@ -15,6 +15,7 @@ const Feedback = require('../models/Feedback');
 
 const QRCode = require('qrcode');
 const { hashPin, hashAccessToken } = require('../utils/avaliadorCredentials');
+const { validarTokenCsrf } = require('../utils/csrf');
 
 // Limite compartilhado entre instâncias usando MongoDB.
 const crypto = require('crypto');
@@ -192,7 +193,7 @@ router.get('/login', (req, res) => {
 // VALIDAR PIN
 // ============================================================
 
-router.post('/login', limitarTentativasPin, async (req, res) => {
+router.post('/login', validarTokenCsrf, limitarTentativasPin, async (req, res) => {
     try {
         const pinInformado = typeof req.body.pin === 'string' ? req.body.pin.trim().toUpperCase() : '';
         if (!/^[A-Z0-9]{4,6}$/.test(pinInformado)) {
