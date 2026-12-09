@@ -7,7 +7,7 @@ const expressLayouts = require('express-ejs-layouts');
 const mongoose = require('mongoose');
 const flash = require('connect-flash');
 const path = require('path');
-const MongoStore = require('connect-mongo');
+const { MongoStore } = require('connect-mongo');
 const methodOverride = require('method-override');
 const isProduction = process.env.NODE_ENV === 'production';
 
