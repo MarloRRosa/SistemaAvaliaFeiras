@@ -8034,7 +8034,8 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
             projetos,
             avaliacoes,
             categorias,
-            criteriosOficiais
+            criteriosOficiais,
+            avaliadores
         ] = await Promise.all([
             Projeto.find({
                 feira: feiraAtual._id,
@@ -8062,6 +8063,12 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                     ordemDesempate: 1,
                     nome: 1
                 })
+                .lean(),
+            Avaliador.find({
+                feira: feiraAtual._id,
+                escolaId
+            })
+                .populate('projetosAtribuidos')
                 .lean()
         ]);
         // =====================================================
@@ -8071,7 +8078,8 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
         const resultadosCentralizados = calcularResultadosFeira({
             projetos,
             avaliacoes,
-            criteriosOficiais
+            criteriosOficiais,
+            avaliadores
         });
         const relatorioFinalPorProjeto = resultadosCentralizados.relatorioFinalPorProjeto;
 
