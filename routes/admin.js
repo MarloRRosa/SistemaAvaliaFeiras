@@ -2866,6 +2866,50 @@ function limparNomeArquivo(texto) {
 // ROTAS DO DASHBOARD (PROTEGIDAS)
 // ===========================================
 
+// Retorna uma revisão da feira baseada nas alterações que impactam os resultados.
+async function obterRevisaoDashboard(escolaId, feiraId) {
+  const filtros = { escolaId, feira: feiraId };
+  const [avaliacao, criterio, projeto, avaliador] = await Promise.all([
+    Avaliacao.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt createdAt').lean(),
+    Criterio.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean(),
+    Projeto.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean(),
+    Avaliador.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean()
+  ]);
+
+  const datas = [
+    avaliacao?.updatedAt || avaliacao?.createdAt,
+    criterio?.updatedAt || criterio?.dataCadastro,
+    projeto?.updatedAt || projeto?.dataCadastro,
+    avaliador?.updatedAt || avaliador?.dataCadastro
+  ].filter(Boolean).map(data => new Date(data).getTime()).filter(Number.isFinite);
+
+  return datas.length ? String(Math.max(...datas)) : '0';
+}
+
+// Endpoint leve usado pelo painel para detectar alterações em avaliações,
+// critérios e organização dos projetos sem recarregar a página continuamente.
+router.get('/dashboard/atualizacoes', verificarAdminEscola, async (req, res) => {
+  try {
+    const escolaId = req.session.adminEscola.escolaId;
+    const feiraId = req.query.feiraId;
+
+    if (!feiraId || !mongoose.Types.ObjectId.isValid(feiraId)) {
+      return res.status(400).json({ success: false, message: 'Feira inválida.' });
+    }
+
+    const feira = await Feira.findOne({ _id: feiraId, escolaId }).select('_id').lean();
+    if (!feira) {
+      return res.status(404).json({ success: false, message: 'Feira não encontrada.' });
+    }
+
+    const revision = await obterRevisaoDashboard(escolaId, feira._id);
+    return res.json({ success: true, revision });
+  } catch (err) {
+    console.error('Erro ao consultar atualizações do dashboard:', err);
+    return res.status(500).json({ success: false, message: 'Não foi possível consultar as atualizações.' });
+  }
+});
+
 // Rota principal do Dashboard Admin
 router.get('/dashboard', verificarAdminEscola, async (req, res) => {
   if (res.headersSent) {
@@ -2930,6 +2974,9 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
         mensagens: []
       });
     }
+
+        // Captura a revisão antes de carregar os dados para detectar qualquer alteração ocorrida durante a renderização.
+        const dashboardRevision = await obterRevisaoDashboard(escolaId, feiraAtual._id);
 
         // --- INÍCIO: PREPARAÇÃO DE DADOS PARA O DASHBOARD GERAL (TODAS AS ABAS) ---
         // Todas as buscas agora incluem o filtro 'escolaId: escolaId'
@@ -3481,6 +3528,7 @@ const mensagens = await Mensagem.find({ autorId: req.session.adminEscola.id })
   feiras,
 
   feiraAtual: feiraAtual ? feiraAtual.toObject() : null,
+  dashboardRevision,
   progressoFeira,
   projetos: projetosFetched,
   categorias: categoriasFetched,
