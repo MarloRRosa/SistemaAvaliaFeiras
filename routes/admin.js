@@ -6183,7 +6183,23 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
                 }
 
 
-                return 0;
+                // Persistindo o empate nos critérios, usa o estande
+                // como último desempate; sem estande, usa o título.
+                const estandeA = a.numeroEstande !== undefined && a.numeroEstande !== null && a.numeroEstande !== ''
+                    ? Number(a.numeroEstande) : null;
+                const estandeB = b.numeroEstande !== undefined && b.numeroEstande !== null && b.numeroEstande !== ''
+                    ? Number(b.numeroEstande) : null;
+
+                if (estandeA !== null && estandeB !== null && estandeA !== estandeB) {
+                    return estandeA - estandeB;
+                }
+                if (estandeA !== null && estandeB === null) return -1;
+                if (estandeA === null && estandeB !== null) return 1;
+
+                return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'pt-BR', {
+                    numeric: true,
+                    sensitivity: 'base'
+                });
             });
 
 
@@ -7324,8 +7340,23 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                         }
 
 
-                        // Persistindo o empate
-                        return 0;
+                        // Persistindo o empate nos critérios, usa o estande
+                        // como último desempate; sem estande, usa o título.
+                        const estandeA = a.numeroEstande !== undefined && a.numeroEstande !== null && a.numeroEstande !== ''
+                            ? Number(a.numeroEstande) : null;
+                        const estandeB = b.numeroEstande !== undefined && b.numeroEstande !== null && b.numeroEstande !== ''
+                            ? Number(b.numeroEstande) : null;
+
+                        if (estandeA !== null && estandeB !== null && estandeA !== estandeB) {
+                            return estandeA - estandeB;
+                        }
+                        if (estandeA !== null && estandeB === null) return -1;
+                        if (estandeA === null && estandeB !== null) return 1;
+
+                        return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'pt-BR', {
+                            numeric: true,
+                            sensitivity: 'base'
+                        });
                     });
         });
 
