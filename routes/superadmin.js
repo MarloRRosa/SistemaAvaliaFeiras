@@ -589,13 +589,18 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
 
           let totalPontuacao = 0;
           let totalPesos = 0;
+          const mediasCriteriosProjeto = {};
           for (const criterio of criteriosOficiaisProjeto) {
-            const notas = notasPorCriterio.get(String(criterio._id)) || [];
+            const criterioId = String(criterio._id);
+            const notas = notasPorCriterio.get(criterioId) || [];
             const peso = Number(criterio.peso);
-            if (notas.length > 0 && Number.isFinite(peso) && peso > 0) {
+            if (notas.length > 0) {
               const mediaCriterio = notas.reduce((sum, nota) => sum + nota, 0) / notas.length;
-              totalPontuacao += mediaCriterio * peso;
-              totalPesos += peso;
+              mediasCriteriosProjeto[criterioId] = mediaCriterio;
+              if (Number.isFinite(peso) && peso > 0) {
+                totalPontuacao += mediaCriterio * peso;
+                totalPesos += peso;
+              }
             }
           }
 
@@ -603,10 +608,36 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           projetosComRanking.push({
             titulo: projeto.titulo,
             mediaGeral: parseFloat(mediaGeral),
-            numAvaliacoes: avaliacoesDoProjeto.length
+            numAvaliacoes: avaliacoesDoProjeto.length,
+            criterios: criteriosOficiaisProjeto.map(criterio => ({
+              id: String(criterio._id),
+              ordemDesempate: Number(criterio.ordemDesempate) || 0
+            })),
+            mediasCriterios: mediasCriteriosProjeto
           });
         }
-        projetosComRanking.sort((a, b) => b.mediaGeral - a.mediaGeral);
+        projetosComRanking.sort((a, b) => {
+          if (b.mediaGeral !== a.mediaGeral) return b.mediaGeral - a.mediaGeral;
+
+          const criteriosComunsPrioritarios = (a.criterios || [])
+            .filter(criterio =>
+              Number(criterio.ordemDesempate) > 0 &&
+              (b.criterios || []).some(outro => outro.id === criterio.id)
+            )
+            .sort((x, y) =>
+              Number(x.ordemDesempate) - Number(y.ordemDesempate)
+            );
+
+          for (const criterio of criteriosComunsPrioritarios) {
+            const notaA = Number(a.mediasCriterios?.[criterio.id]);
+            const notaB = Number(b.mediasCriterios?.[criterio.id]);
+            if (Number.isFinite(notaA) && Number.isFinite(notaB) && notaA !== notaB) {
+              return notaB - notaA;
+            }
+          }
+
+          return 0;
+        });
         const chaveCategoria = `${categoria.nome || 'Sem Categoria'} — ${categoria.escolaNome || 'Escola não identificada'} — ${categoria.feiraNome || 'Feira não identificada'}`;
         rankingPorCategoria[chaveCategoria] = projetosComRanking;
       }
