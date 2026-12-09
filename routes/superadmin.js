@@ -23,6 +23,7 @@ const bcrypt = require('bcryptjs');
 const SolicitacaoAcesso = require('../models/SolicitacaoAcesso');
 require('dotenv').config();
 const Feedback = require('../models/Feedback');
+const { calcularResultadosFeira, compararResultados } = require('../services/resultadosFeira');
 const Mensagem = require('../models/mensagensSuporte');
 
 const { Resend } = require('resend');
@@ -479,8 +480,8 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
         }
       }
     } else if (activeTab === 'ranking-projetos') {
-      // Carrega projetos, avaliações e critérios em lote para evitar consultas
-      // repetidas dentro dos loops (N+1 queries).
+      // Carrega os dados em lote e calcula pelo serviço centralizado,
+      // mantendo cada feira separada para não misturar critérios ou notas.
       const categorias = await Criterio.aggregate([
         { $match: { feira: { $ne: null } } },
         { $group: { _id: '$categoriaId', nome: { $first: '$categoria.nome' } } },
@@ -516,7 +517,9 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
             _id: 1,
             nome: '$categoriaInfo.nome',
             escolaNome: '$escolaInfo.nome',
-            feiraNome: '$feiraInfo.nome'
+            feiraNome: '$feiraInfo.nome',
+            feiraId: '$feiraInfo._id',
+            escolaId: '$escolaInfo._id'
           }
         }
       ]);
@@ -527,7 +530,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
         ? await Projeto.find({
             categoria: { $in: categoriaIds },
             escolaId: { $in: escolaIds }
-          }).lean()
+          }).populate('categoria').lean()
         : [];
       const projetoIds = projetos.map(p => p._id);
       const feiraIds = [...new Set(projetos.map(p => p.feira ? String(p.feira) : null).filter(Boolean))];
@@ -547,99 +550,67 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           ])
         : [[], []];
 
-      const avaliacoesPorProjeto = new Map();
-      for (const avaliacao of avaliacoes) {
-        const key = String(avaliacao.projeto);
-        if (!avaliacoesPorProjeto.has(key)) avaliacoesPorProjeto.set(key, []);
-        avaliacoesPorProjeto.get(key).push(avaliacao);
-      }
-      const criteriosPorId = new Map(criterios.map(c => [String(c._id), c]));
-      const projetosPorCategoria = new Map();
+      const criteriosPorId = new Map(criterios.map(criterio => [String(criterio._id), criterio]));
+      const projetosPorFeira = new Map();
       for (const projeto of projetos) {
-        const key = String(projeto.categoria);
-        if (!projetosPorCategoria.has(key)) projetosPorCategoria.set(key, []);
-        projetosPorCategoria.get(key).push(projeto);
+        const feiraId = String(projeto.feira || '');
+        if (!projetosPorFeira.has(feiraId)) projetosPorFeira.set(feiraId, []);
+        projetosPorFeira.get(feiraId).push({
+          ...projeto,
+          criterios: (projeto.criterios || [])
+            .map(id => criteriosPorId.get(String(id)))
+            .filter(Boolean)
+        });
+      }
+
+      const resultadosPorProjeto = new Map();
+      const criteriosDesempatePorFeira = new Map();
+      for (const [feiraId, projetosDaFeira] of projetosPorFeira) {
+        const idsDaFeira = new Set(projetosDaFeira.map(projeto => String(projeto._id)));
+        const avaliacoesDaFeira = avaliacoes.filter(av => idsDaFeira.has(String(av.projeto)));
+        const criteriosDaFeira = criterios.filter(criterio =>
+          String(criterio.feira) === feiraId
+        );
+        const resultadoCentral = calcularResultadosFeira({
+          projetos: projetosDaFeira,
+          avaliacoes: avaliacoesDaFeira,
+          criteriosOficiais: criteriosDaFeira
+        });
+        for (const resultado of resultadoCentral.resultados) {
+          resultadosPorProjeto.set(String(resultado._id), resultado);
+        }
+        criteriosDesempatePorFeira.set(
+          feiraId,
+          criteriosDaFeira
+            .filter(criterio => Number(criterio.ordemDesempate) > 0)
+            .sort((a, b) => Number(a.ordemDesempate) - Number(b.ordemDesempate))
+        );
       }
 
       const rankingPorCategoria = {};
       for (const categoria of categorias) {
-        const projetosDaCategoria = projetosPorCategoria.get(String(categoria._id)) || [];
-        const projetosComRanking = [];
+        const projetosDaCategoria = projetos
+          .filter(projeto => String(projeto.categoria?._id || projeto.categoria) === String(categoria._id))
+          .map(projeto => resultadosPorProjeto.get(String(projeto._id)))
+          .filter(projeto => projeto && projeto.numAvaliacoes > 0);
 
-        for (const projeto of projetosDaCategoria) {
-          const avaliacoesDoProjeto = avaliacoesPorProjeto.get(String(projeto._id)) || [];
-          if (avaliacoesDoProjeto.length === 0) continue;
+        const criteriosDesempate = criteriosDesempatePorFeira.get(String(categoria.feiraId)) || [];
+        projetosDaCategoria.sort((a, b) => compararResultados(a, b, criteriosDesempate));
 
-          const criteriosOficiaisProjeto = (projeto.criterios || [])
-            .map(id => criteriosPorId.get(String(id)))
-            .filter(Boolean);
-          const notasPorCriterio = new Map();
-          criteriosOficiaisProjeto.forEach(crit => notasPorCriterio.set(String(crit._id), []));
-
-          for (const avaliacao of avaliacoesDoProjeto) {
-            for (const item of (avaliacao.itens || [])) {
-              const notas = notasPorCriterio.get(String(item.criterio));
-              const nota = Number(item.nota);
-              if (notas && item.nota !== undefined && item.nota !== null &&
-                  item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
-                notas.push(nota);
-              }
-            }
-          }
-
-          let totalPontuacao = 0;
-          let totalPesos = 0;
-          const mediasCriteriosProjeto = {};
-          for (const criterio of criteriosOficiaisProjeto) {
-            const criterioId = String(criterio._id);
-            const notas = notasPorCriterio.get(criterioId) || [];
-            const peso = Number(criterio.peso);
-            if (notas.length > 0) {
-              const mediaCriterio = notas.reduce((sum, nota) => sum + nota, 0) / notas.length;
-              mediasCriteriosProjeto[criterioId] = mediaCriterio;
-              if (Number.isFinite(peso) && peso > 0) {
-                totalPontuacao += mediaCriterio * peso;
-                totalPesos += peso;
-              }
-            }
-          }
-
-          const mediaGeral = totalPesos > 0 ? (totalPontuacao / totalPesos).toFixed(2) : '0.00';
-          projetosComRanking.push({
-            titulo: projeto.titulo,
-            mediaGeral: parseFloat(mediaGeral),
-            numAvaliacoes: avaliacoesDoProjeto.length,
-            criterios: criteriosOficiaisProjeto.map(criterio => ({
-              id: String(criterio._id),
-              ordemDesempate: Number(criterio.ordemDesempate) || 0
-            })),
-            mediasCriterios: mediasCriteriosProjeto
-          });
-        }
-        projetosComRanking.sort((a, b) => {
-          if (b.mediaGeral !== a.mediaGeral) return b.mediaGeral - a.mediaGeral;
-
-          const criteriosComunsPrioritarios = (a.criterios || [])
-            .filter(criterio =>
-              Number(criterio.ordemDesempate) > 0 &&
-              (b.criterios || []).some(outro => outro.id === criterio.id)
-            )
-            .sort((x, y) =>
-              Number(x.ordemDesempate) - Number(y.ordemDesempate)
-            );
-
-          for (const criterio of criteriosComunsPrioritarios) {
-            const notaA = Number(a.mediasCriterios?.[criterio.id]);
-            const notaB = Number(b.mediasCriterios?.[criterio.id]);
-            if (Number.isFinite(notaA) && Number.isFinite(notaB) && notaA !== notaB) {
-              return notaB - notaA;
-            }
-          }
-
-          return 0;
-        });
         const chaveCategoria = `${categoria.nome || 'Sem Categoria'} — ${categoria.escolaNome || 'Escola não identificada'} — ${categoria.feiraNome || 'Feira não identificada'}`;
-        rankingPorCategoria[chaveCategoria] = projetosComRanking;
+        rankingPorCategoria[chaveCategoria] = projetosDaCategoria.map(projeto => ({
+          titulo: projeto.titulo,
+          mediaGeral: projeto.mediaGeralNumerica === null ? 0 : Number(projeto.mediaGeralNumerica.toFixed(2)),
+          numAvaliacoes: projeto.numAvaliacoes,
+          criterios: projeto.criterios.map(criterio => ({
+            id: String(criterio._id),
+            ordemDesempate: Number(criterio.ordemDesempate) || 0
+          })),
+          mediasCriterios: Object.fromEntries(
+            Object.entries(projeto.mediasCriteriosNumericas)
+              .filter(([, media]) => Number.isFinite(media))
+          )
+        }));
       }
       dataForTab.rankingProjetosPorCategoria = rankingPorCategoria;
     } else if (activeTab === 'resumo-avaliadores') {
@@ -762,7 +733,8 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
       const feedbacks = await Feedback.find(filtro).sort({ criadoEm: -1 }).lean();
       dataForTab.feedbacks = feedbacks;
     } else if (activeTab === 'relatorio-projetos') {
-      // Carrega projetos, avaliações e critérios em lote para todas as escolas.
+      // Agrupa por feira para aplicar o mesmo cálculo central sem misturar
+      // critérios de feiras ou escolas diferentes.
       const escolaIds = escolasCadastradas.map(escola => escola._id);
       const projetos = escolaIds.length
         ? await Projeto.find({ escolaId: { $in: escolaIds } }).populate('categoria').lean()
@@ -786,69 +758,69 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           ])
         : [[], []];
 
-      const avaliacoesPorProjeto = new Map();
-      for (const avaliacao of avaliacoes) {
-        const key = String(avaliacao.projeto);
-        if (!avaliacoesPorProjeto.has(key)) avaliacoesPorProjeto.set(key, []);
-        avaliacoesPorProjeto.get(key).push(avaliacao);
-      }
       const criteriosPorId = new Map(criterios.map(criterio => [String(criterio._id), criterio]));
+      const projetosPorFeira = new Map();
+      for (const projeto of projetos) {
+        const feiraId = String(projeto.feira || '');
+        if (!projetosPorFeira.has(feiraId)) projetosPorFeira.set(feiraId, []);
+        projetosPorFeira.get(feiraId).push({
+          ...projeto,
+          criterios: (projeto.criterios || [])
+            .map(id => criteriosPorId.get(String(id)))
+            .filter(Boolean)
+        });
+      }
+
+      const resultadoPorProjeto = new Map();
+      for (const [feiraId, projetosDaFeira] of projetosPorFeira) {
+        const idsDaFeira = new Set(projetosDaFeira.map(projeto => String(projeto._id)));
+        const avaliacoesDaFeira = avaliacoes.filter(av => idsDaFeira.has(String(av.projeto)));
+        const criteriosDaFeira = criterios.filter(criterio => String(criterio.feira) === feiraId);
+        const resultadoCentral = calcularResultadosFeira({
+          projetos: projetosDaFeira,
+          avaliacoes: avaliacoesDaFeira,
+          criteriosOficiais: criteriosDaFeira
+        });
+        for (const resultado of resultadoCentral.resultados) {
+          resultadoPorProjeto.set(String(resultado._id), resultado);
+        }
+      }
+
       const projetosPorEscolaMap = new Map();
       for (const projeto of projetos) {
-        const key = String(projeto.escolaId);
-        if (!projetosPorEscolaMap.has(key)) projetosPorEscolaMap.set(key, []);
-        projetosPorEscolaMap.get(key).push(projeto);
+        const escolaId = String(projeto.escolaId);
+        if (!projetosPorEscolaMap.has(escolaId)) projetosPorEscolaMap.set(escolaId, []);
+        projetosPorEscolaMap.get(escolaId).push(projeto);
       }
 
       const projetosPorEscola = escolasCadastradas.map(escola => {
         const projetosDaEscola = projetosPorEscolaMap.get(String(escola._id)) || [];
         const categoriasMap = {};
 
-        for (const proj of projetosDaEscola) {
-          const categoriaNome = proj.categoria?.nome || 'Sem Categoria';
+        for (const projeto of projetosDaEscola) {
+          const categoriaNome = projeto.categoria?.nome || 'Sem Categoria';
           if (!categoriasMap[categoriaNome]) categoriasMap[categoriaNome] = [];
 
-          const avaliacoesDoProjeto = avaliacoesPorProjeto.get(String(proj._id)) || [];
-          const criteriosOficiaisProjeto = (proj.criterios || [])
-            .map(id => criteriosPorId.get(String(id)))
-            .filter(Boolean);
+          const resultado = resultadoPorProjeto.get(String(projeto._id));
+          if (!resultado) continue;
+
           const mediasCriterios = {};
           const nomesCriterios = {};
-          let totalPontuacao = 0;
-          let totalPesos = 0;
-
-          for (const criterio of criteriosOficiaisProjeto) {
+          for (const criterio of resultado.criterios || []) {
             const criterioId = String(criterio._id);
-            mediasCriterios[criterioId] = 'N/A';
+            const media = resultado.mediasCriterios[criterioId];
+            mediasCriterios[criterioId] = media === '-' ? 'N/A' : media;
             nomesCriterios[criterioId] = criterio.nome;
-            const notas = [];
-            for (const avaliacao of avaliacoesDoProjeto) {
-              for (const item of (avaliacao.itens || [])) {
-                const nota = Number(item.nota);
-                if (String(item.criterio) === criterioId && item.nota != null &&
-                    item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
-                  notas.push(nota);
-                }
-              }
-            }
-            const peso = Number(criterio.peso);
-            if (notas.length > 0 && Number.isFinite(peso) && peso > 0) {
-              const mediaCriterio = notas.reduce((a, b) => a + b, 0) / notas.length;
-              mediasCriterios[criterioId] = mediaCriterio.toFixed(2);
-              totalPontuacao += mediaCriterio * peso;
-              totalPesos += peso;
-            }
           }
 
-          const mediaGeral = totalPesos > 0 ? (totalPontuacao / totalPesos).toFixed(2) : 'N/A';
           categoriasMap[categoriaNome].push({
-            titulo: proj.titulo,
-            turma: proj.turma,
-            premiado: proj.premiado ? 'Sim' : 'Não',
-            numAvaliacoes: avaliacoesDoProjeto.length,
+            titulo: projeto.titulo,
+            turma: projeto.turma,
+            premiado: projeto.premiado ? 'Sim' : 'Não',
+            numAvaliacoes: resultado.numAvaliacoes,
             mediasCriterios,
             nomesCriterios,
-            mediaGeral
+            mediaGeral: resultado.mediaGeral === '-' ? 'N/A' : resultado.mediaGeral
           });
         }
         return { escolaNome: escola.nome, categorias: categoriasMap };

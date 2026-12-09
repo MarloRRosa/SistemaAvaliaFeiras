@@ -22,6 +22,7 @@ const ConfiguracaoFormularioPreCadastro = require('../models/ConfiguracaoFormula
 
 const bcrypt = require('bcryptjs');
 const { sendEmail } = require('../utils/emailSender');
+const { calcularResultadosFeira, compararResultados } = require('../services/resultadosFeira');
 const crypto = require('crypto');
 const { validarTokenCsrf } = require('../utils/csrf');
 
@@ -3008,464 +3009,55 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
             });
         }
 
+        const totalProjetos = projetosFetched.length;
+        const totalAvaliadores = avaliadoresFetched.length;
+
         let mediaAvaliacaoPorCriterio = {};
-        if (feiraAtual && avaliacoesFetched.length > 0) {
-            const criteriosMap = {};
-            avaliacoesFetched.forEach(avaliacao => {
-                const notasArray = avaliacao.notas || avaliacao.itens;
-                if (notasArray && Array.isArray(notasArray)) {
-                    notasArray.forEach(item => {
-                        if (item.criterio && item.nota !== undefined && item.nota !== null) {
-                            const criterioId = String(item.criterio);
-                            if (!criteriosMap[criterioId]) {
-                                criteriosMap[criterioId] = { sum: 0, count: 0 };
-                            }
-                            criteriosMap[criterioId].sum += parseFloat(item.nota);
-                            criteriosMap[criterioId].count++;
-                        }
-                    });
-                }
-            });
-
-            for (const id in criteriosMap) {
-                const criterio = criteriosOficiais.find(c => String(c._id) === id);
-                if (criterio) {
-                    mediaAvaliacaoPorCriterio[criterio.nome] = criteriosMap[id].sum / criteriosMap[id].count;
-                }
-            }
-        }
-
         let statusProjetosCount = {
             'Não Avaliado': 0,
             'Em avaliação': 0,
             'Avaliado': 0
         };
-        // Métricas para o Dashboard Geral
-        let totalProjetos = 0;
-        let totalAvaliadores = 0;
         let projetosAvaliadosCompletosCount = 0;
         let projetosPendentesAvaliacaoCount = 0;
         let mediaGeralAvaliacoes = 'N/A';
 
-        if (feiraAtual) {
-            totalProjetos = await Projeto.countDocuments({ feira: feiraAtual._id, escolaId: escolaId }); // USANDO escolaId AQUI
-            totalAvaliadores = await Avaliador.countDocuments({ feira: feiraAtual._id, escolaId: escolaId }); // USANDO escolaId AQUI
+        // A fonte central calcula notas, status e indicadores agregados.
+        const resultadosCentralizados = calcularResultadosFeira({
+            projetos: projetosFetched,
+            avaliacoes: avaliacoesFetched,
+            criteriosOficiais,
+            avaliadores: avaliadoresFetched
+        });
 
-            let totalNotasGerais = 0;
-            let countNotasGerais = 0;
+        mediaAvaliacaoPorCriterio = resultadosCentralizados.mediaPorCriterio;
+        statusProjetosCount = resultadosCentralizados.statusProjetosCount;
+        projetosAvaliadosCompletosCount = resultadosCentralizados.projetosAvaliadosCompletosCount;
+        projetosPendentesAvaliacaoCount = resultadosCentralizados.projetosPendentesAvaliacaoCount;
+        mediaGeralAvaliacoes = resultadosCentralizados.mediaGeralAvaliacoes;
 
-            for (const projeto of projetosFetched) {
-                const avaliacoesDoProjeto = avaliacoesFetched.filter(a => a.projeto && String(a.projeto) === String(projeto._id));
-                const numAvaliadoresAtribuidos = avaliadoresFetched.filter(av => av.projetosAtribuidos && av.projetosAtribuidos.some(pa => String(pa) === String(projeto._id))).length;
-
-                let criteriosAvaliadosSet = new Set();
-                if (avaliacoesDoProjeto && Array.isArray(avaliacoesDoProjeto)) {
-                    avaliacoesDoProjeto.forEach(avaliacao => {
-                        const notasArray = avaliacao.notas || avaliacao.itens;
-                        if (notasArray && Array.isArray(notasArray)) {
-                            notasArray.forEach(item => {
-                                const nota = Number(item.nota);
-                                if (item.criterio && item.nota !== undefined && item.nota !== null &&
-                                    item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
-                                    criteriosAvaliadosSet.add(String(item.criterio));
-                                    totalNotasGerais += nota;
-                                    countNotasGerais++;
-                                }
-                            });
-                        }
-                    });
-                }
-                const criteriosDoProjeto = projeto.criterios ? projeto.criterios.length : 0;
-
-                projeto.avaliacoesFeitas = avaliacoesDoProjeto.length;
-                projeto.totalAvaliadores = numAvaliadoresAtribuidos;
-                projeto.criteriosAvaliadosCount = criteriosAvaliadosSet.size;
-                projeto.totalCriterios = criteriosDoProjeto;
-
-                if (projeto.avaliacoesFeitas === 0) {
-                    projeto.statusAvaliacao = 'Não Avaliado';
-                    statusProjetosCount['Não Avaliado']++;
-                } else if (projeto.avaliacoesFeitas < numAvaliadoresAtribuidos || criteriosAvaliadosSet.size < criteriosDoProjeto) {
-                    projeto.statusAvaliacao = 'Em avaliação';
-                    statusProjetosCount['Em avaliação']++;
-                    projetosPendentesAvaliacaoCount++;
-                } else {
-                    projeto.statusAvaliacao = 'Avaliado';
-                    statusProjetosCount['Avaliado']++;
-                    projetosAvaliadosCompletosCount++;
-                }
-
-                let totalNotaPonderada = 0;
-                let totalPeso = 0;
-
-                if (projeto.criterios && Array.isArray(projeto.criterios)) {
-                    for (const criterioProjeto of projeto.criterios) {
-                        const avaliacoesDoCriterio = avaliacoesDoProjeto.flatMap(avaliacao => {
-                            const notasArray = avaliacao.notas || avaliacao.itens;
-                            return (notasArray && Array.isArray(notasArray)) ? notasArray.filter(item => {
-                                const nota = Number(item.nota);
-                                return String(item.criterio) === String(criterioProjeto._id) &&
-                                    item.nota !== undefined && item.nota !== null && item.nota !== '' &&
-                                    Number.isFinite(nota) && nota >= 5 && nota <= 10;
-                            }) : [];
-                        });
-
-                        if (avaliacoesDoCriterio.length > 0) {
-                            const sumNotasCriterio = avaliacoesDoCriterio.reduce((acc, curr) => acc + Number(curr.nota), 0);
-                            const mediaCriterio = sumNotasCriterio / avaliacoesDoCriterio.length;
-                            const pesoCriterio = Number(criterioProjeto.peso);
-                            if (Number.isFinite(pesoCriterio) && pesoCriterio > 0) {
-                                totalNotaPonderada += mediaCriterio * pesoCriterio;
-                                totalPeso += pesoCriterio;
-                            }
-                        }
-                    }
-                }
-                projeto.notaFinal = totalPeso > 0 ? parseFloat(totalNotaPonderada / totalPeso).toFixed(2) : '0';
-            }
-
-            if (countNotasGerais > 0) {
-                mediaGeralAvaliacoes = parseFloat(totalNotasGerais / countNotasGerais).toFixed(2);
-            }
-        }
-
-       // ============================================================
-// PREPARAR RELATÓRIO FINAL POR PROJETO - DASHBOARD GERAL
-// ============================================================
-//
-// Regra:
-// - usar somente projeto.criterios;
-// - ignorar critérios antigos/indevidos das avaliações;
-// - calcular média de cada critério entre os avaliadores;
-// - manter a nota final já calculada no projeto;
-// - desempatar somente por critérios pertencentes aos projetos.
-// ============================================================
-
-const relatorioFinalPorProjeto = {};
-
-for (const projeto of projetosFetched) {
-
-    const categoriaNome =
-        projeto.categoria
-            ? projeto.categoria.nome
-            : 'Sem Categoria';
-
-    if (!relatorioFinalPorProjeto[categoriaNome]) {
-        relatorioFinalPorProjeto[categoriaNome] = [];
-    }
-
-
-    // --------------------------------------------------------
-    // CRITÉRIOS DO PRÓPRIO PROJETO
-    // --------------------------------------------------------
-
-    const criteriosDoProjeto =
-        Array.isArray(projeto.criterios)
-            ? projeto.criterios
-            : [];
-
-
-    const idsCriteriosProjeto =
-        new Set(
-            criteriosDoProjeto.map(criterio =>
-                String(criterio._id || criterio)
-            )
+        // Preserva os campos enriquecidos usados pelas abas do Dashboard,
+        // mas obtém seus valores exclusivamente do serviço central.
+        const resultadosPorId = new Map(
+            resultadosCentralizados.resultados.map(resultado => [String(resultado._id), resultado])
         );
-
-
-    // --------------------------------------------------------
-    // AVALIAÇÕES DESTE PROJETO
-    // --------------------------------------------------------
-
-    const avaliacoesDoProjeto =
-        avaliacoesFetched.filter(avaliacao =>
-            avaliacao.projeto &&
-            String(avaliacao.projeto) === String(projeto._id)
-        );
-
-
-    // --------------------------------------------------------
-    // MÉDIA DE CADA CRITÉRIO DO PROJETO
-    // --------------------------------------------------------
-
-    const mediasCriteriosProjeto = {};
-
-
-    for (const criterio of criteriosDoProjeto) {
-
-        const criterioId =
-            String(criterio._id || criterio);
-
-
-        const notas = [];
-
-
-        for (const avaliacao of avaliacoesDoProjeto) {
-
-            const itens =
-                Array.isArray(avaliacao.itens)
-                    ? avaliacao.itens
-                    : [];
-
-
-            for (const item of itens) {
-
-                if (
-                    !item.criterio ||
-                    String(item.criterio) !== criterioId
-                ) {
-                    continue;
-                }
-
-
-                const nota = Number(item.nota);
-
-
-                if (
-                    item.nota !== undefined &&
-                    item.nota !== null &&
-                    item.nota !== '' &&
-                    !Number.isNaN(nota) &&
-                    nota >= 5 &&
-                    nota <= 10
-                ) {
-                    notas.push(nota);
-                }
-            }
+        for (const projeto of projetosFetched) {
+            const resultado = resultadosPorId.get(String(projeto._id));
+            if (!resultado) continue;
+            projeto.avaliacoesFeitas = resultado.numAvaliacoes;
+            projeto.totalAvaliadores = resultado.totalAvaliadores;
+            projeto.criteriosAvaliadosCount = resultado.criteriosIds.filter(id =>
+                resultado.mediasCriterios[id] !== '-'
+            ).length;
+            projeto.totalCriterios = resultado.criteriosIds.length;
+            projeto.statusAvaliacao = resultado.statusAvaliacao;
+            projeto.notaFinal = resultado.notaFinal;
+            projeto.mediasCriterios = resultado.mediasCriterios;
         }
 
+        const relatorioFinalPorProjeto = resultadosCentralizados.relatorioFinalPorProjeto;
 
-        if (notas.length > 0) {
-
-            const soma =
-                notas.reduce(
-                    (acc, nota) =>
-                        acc + nota,
-                    0
-                );
-
-
-            const media =
-                soma / notas.length;
-
-
-            mediasCriteriosProjeto[
-                criterioId
-            ] = media.toFixed(2);
-
-        } else {
-
-            mediasCriteriosProjeto[
-                criterioId
-            ] = 'N/A';
-        }
-    }
-
-
-    // --------------------------------------------------------
-    // INSERIR PROJETO NA CATEGORIA
-    // --------------------------------------------------------
-
-    relatorioFinalPorProjeto[
-    categoriaNome
-].push({
-
-    _id:
-        projeto._id,
-
-    titulo:
-        projeto.titulo,
-
-    numeroEstande:
-        projeto.numeroEstande ?? null,
-
-    categoria:
-        projeto.categoria,
-
-    criterios:
-        criteriosDoProjeto,
-
-    criteriosIds:
-        Array.from(
-            idsCriteriosProjeto
-        ),
-
-    numAvaliacoes:
-        projeto.avaliacoesFeitas,
-
-    totalAvaliadores:
-        projeto.totalAvaliadores,
-
-    statusAvaliacao:
-        projeto.statusAvaliacao,
-
-    mediasCriterios:
-        mediasCriteriosProjeto,
-
-    mediaGeral:
-        projeto.notaFinal,
-
-    notaFinal:
-        projeto.notaFinal
-});
-}
-
-
-// ============================================================
-// ORDENAR PROJETOS DENTRO DE CADA CATEGORIA
-// ============================================================
-//
-// 1. Maior nota final.
-// 2. Em empate, critérios definidos por ordemDesempate.
-// 3. Um critério somente desempata se pertencer aos DOIS
-//    projetos comparados.
-// ============================================================
-
-for (const categoria in relatorioFinalPorProjeto) {
-
-    relatorioFinalPorProjeto[
-        categoria
-    ].sort((a, b) => {
-
-        // ----------------------------------------------------
-        // 1. NOTA FINAL
-        // ----------------------------------------------------
-
-        const notaA =
-            parseFloat(a.mediaGeral);
-
-        const notaB =
-            parseFloat(b.mediaGeral);
-
-
-        if (
-            isNaN(notaA) &&
-            isNaN(notaB)
-        ) {
-            return 0;
-        }
-
-
-        if (isNaN(notaA)) {
-            return 1;
-        }
-
-
-        if (isNaN(notaB)) {
-            return -1;
-        }
-
-
-        if (notaB !== notaA) {
-            return notaB - notaA;
-        }
-
-
-        // ----------------------------------------------------
-        // 2. CRITÉRIOS DE DESEMPATE
-        // ----------------------------------------------------
-
-        const idsA =
-            new Set(
-                Array.isArray(a.criterios)
-                    ? a.criterios.map(
-                        criterio =>
-                            String(
-                                criterio._id ||
-                                criterio
-                            )
-                    )
-                    : []
-            );
-
-
-        const idsB =
-            new Set(
-                Array.isArray(b.criterios)
-                    ? b.criterios.map(
-                        criterio =>
-                            String(
-                                criterio._id ||
-                                criterio
-                            )
-                    )
-                    : []
-            );
-
-
-        const criteriosDesempate =
-            criteriosOficiais
-                .filter(
-                    criterio =>
-                        Number(
-                            criterio.ordemDesempate
-                        ) > 0
-                )
-                .sort(
-                    (x, y) =>
-                        Number(
-                            x.ordemDesempate
-                        ) -
-                        Number(
-                            y.ordemDesempate
-                        )
-                );
-
-
-        for (
-            const criterio
-            of criteriosDesempate
-        ) {
-
-            const criterioId =
-                String(criterio._id);
-
-
-            // Só compara se o critério pertence
-            // aos dois projetos.
-            if (
-                !idsA.has(criterioId) ||
-                !idsB.has(criterioId)
-            ) {
-                continue;
-            }
-
-
-            const notaCriterioA =
-                parseFloat(
-                    a.mediasCriterios[
-                        criterioId
-                    ]
-                );
-
-
-            const notaCriterioB =
-                parseFloat(
-                    b.mediasCriterios[
-                        criterioId
-                    ]
-                );
-
-
-            if (
-                !isNaN(notaCriterioA) &&
-                !isNaN(notaCriterioB) &&
-                notaCriterioA !==
-                    notaCriterioB
-            ) {
-
-                return (
-                    notaCriterioB -
-                    notaCriterioA
-                );
-            }
-        }
-
-
-        return 0;
-    });
-}
-        // --- FIM: PREPARAÇÃO DE DADOS PARA O DASHBOARD GERAL ---
+// --- FIM: PREPARAÇÃO DE DADOS PARA O DASHBOARD GERAL ---
 
         const activeTab = req.query.tab || 'dashboard-geral';
         const preCadastros = await PreCadastroAvaliador.find({
@@ -5831,8 +5423,7 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
             }
         }
         // =====================================================
-        // BUSCAR PROJETOS COM CRITÉRIOS
-        // =====================================================
+        // Carrega os dados e calcula tudo pela fonte centralizada.
         const projetos = await Projeto.find({
             feira: feiraAtual._id,
             escolaId
@@ -5840,370 +5431,39 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
             .populate('categoria')
             .populate('criterios')
             .lean();
+
         const avaliacoes = await Avaliacao.find({
             feira: feiraAtual._id,
             escolaId,
             status: { $ne: 'anulada' }
         }).lean();
-        // =====================================================
-        // CALCULAR RESULTADO DE CADA PROJETO
-        // =====================================================
-        for (const projeto of projetos) {
-            const avaliacoesDoProjeto =
-                avaliacoes.filter(avaliacao =>
-                    avaliacao.projeto &&
-                    String(avaliacao.projeto) ===
-                    String(projeto._id)
-                );
 
+        const criteriosOficiais = await Criterio.find({
+            feira: feiraAtual._id,
+            escolaId
+        }).lean();
+
+        const resultadosCentralizados = calcularResultadosFeira({
+            projetos,
+            avaliacoes,
+            criteriosOficiais
+        });
+
+        const criteriosDesempate = criteriosOficiais
+            .filter(criterio => Number(criterio.ordemDesempate) > 0)
+            .sort((a, b) => Number(a.ordemDesempate) - Number(b.ordemDesempate));
+
+        const projetosOrdenados = resultadosCentralizados.resultados
+            .slice()
+            .sort((a, b) => compararResultados(a, b, criteriosDesempate))
+            .map(projeto => ({
+                ...projeto,
+                notaFinal: projeto.mediaGeralNumerica === null
+                    ? 'N/A'
+                    : projeto.mediaGeralNumerica.toFixed(2)
+            }));
 
-            const criteriosDoProjeto =
-                Array.isArray(projeto.criterios)
-                    ? projeto.criterios
-                    : [];
 
-
-            const mediasCriterios = {};
-
-            let totalNotaPonderada = 0;
-            let totalPeso = 0;
-
-            const criteriosAvaliadosCount =
-                new Set();
-
-
-            // -------------------------------------------------
-            // SOMENTE CRITÉRIOS DO PROJETO
-            // -------------------------------------------------
-
-            for (const criterio of criteriosDoProjeto) {
-
-                const criterioId =
-                    String(criterio._id);
-
-
-                const notas = [];
-
-
-                for (const avaliacao of avaliacoesDoProjeto) {
-
-                    const itens =
-                        Array.isArray(avaliacao.itens)
-                            ? avaliacao.itens
-                            : [];
-
-
-                    for (const item of itens) {
-
-                        if (
-                            !item.criterio ||
-                            String(item.criterio) !== criterioId
-                        ) {
-                            continue;
-                        }
-
-
-                        const nota =
-                            Number(item.nota);
-
-
-                        if (
-                            item.nota !== undefined &&
-                            item.nota !== null &&
-                            item.nota !== '' &&
-                            !Number.isNaN(nota) &&
-                            nota >= 5 &&
-                            nota <= 10
-                        ) {
-                            notas.push(nota);
-                        }
-                    }
-                }
-
-
-                if (notas.length > 0) {
-
-                    const soma =
-                        notas.reduce(
-                            (acc, nota) =>
-                                acc + nota,
-                            0
-                        );
-
-
-                    const media =
-                        soma / notas.length;
-
-
-                    mediasCriterios[
-                        criterioId
-                    ] = media;
-
-
-                    const peso = Number(criterio.peso);
-                    if (Number.isFinite(peso) && peso > 0) {
-                        totalNotaPonderada += media * peso;
-                        totalPeso += peso;
-                    }
-
-
-                    criteriosAvaliadosCount.add(
-                        criterioId
-                    );
-
-                } else {
-
-                    mediasCriterios[
-                        criterioId
-                    ] = null;
-                }
-            }
-
-
-            // -------------------------------------------------
-            // NOTA FINAL
-            // -------------------------------------------------
-
-            const notaFinal =
-                totalPeso > 0
-                    ? totalNotaPonderada / totalPeso
-                    : null;
-
-
-            projeto.notaFinal =
-                notaFinal !== null
-                    ? notaFinal.toFixed(2)
-                    : 'N/A';
-
-
-            projeto.mediasCriterios =
-                mediasCriterios;
-
-
-            projeto.criteriosAvaliadosCount =
-                criteriosAvaliadosCount.size;
-
-
-            projeto.totalCriterios =
-                criteriosDoProjeto.length;
-
-
-            projeto.numAvaliacoes =
-                avaliacoesDoProjeto.length;
-        }
-
-
-        // =====================================================
-        // ORDENAR RESULTADOS
-        // =====================================================
-        //
-        // 1. Maior nota final
-        // 2. Critérios de desempate
-        //
-        // Critério de desempate só é usado quando pertence
-        // aos dois projetos comparados.
-        // =====================================================
-
-        const projetosOrdenados =
-            projetos.sort((a, b) => {
-
-                // ---------------------------------------------
-                // 1. NOTA FINAL
-                // ---------------------------------------------
-
-                const notaA =
-                    parseFloat(
-                        a.notaFinal
-                    );
-
-                const notaB =
-                    parseFloat(
-                        b.notaFinal
-                    );
-
-
-                if (
-                    isNaN(notaA) &&
-                    isNaN(notaB)
-                ) {
-                    return 0;
-                }
-
-
-                if (isNaN(notaA)) {
-                    return 1;
-                }
-
-
-                if (isNaN(notaB)) {
-                    return -1;
-                }
-
-
-                if (notaB !== notaA) {
-                    return notaB - notaA;
-                }
-
-
-                // ---------------------------------------------
-                // 2. DESEMPATE
-                // ---------------------------------------------
-
-                const criteriosA =
-                    Array.isArray(a.criterios)
-                        ? a.criterios
-                        : [];
-
-
-                const criteriosB =
-                    Array.isArray(b.criterios)
-                        ? b.criterios
-                        : [];
-
-
-                const idsA =
-                    new Set(
-                        criteriosA.map(
-                            criterio =>
-                                String(
-                                    criterio._id
-                                )
-                        )
-                    );
-
-
-                const idsB =
-                    new Set(
-                        criteriosB.map(
-                            criterio =>
-                                String(
-                                    criterio._id
-                                )
-                        )
-                    );
-
-
-                const criteriosDesempate =
-                    criteriosA
-                        .filter(criterio =>
-                            Number(
-                                criterio.ordemDesempate
-                            ) > 0 &&
-                            idsB.has(
-                                String(
-                                    criterio._id
-                                )
-                            )
-                        )
-                        .sort(
-                            (x, y) =>
-                                Number(
-                                    x.ordemDesempate
-                                ) -
-                                Number(
-                                    y.ordemDesempate
-                                )
-                        );
-
-
-                for (
-                    const criterio
-                    of criteriosDesempate
-                ) {
-
-                    const criterioId =
-                        String(
-                            criterio._id
-                        );
-
-
-                    if (
-                        !idsA.has(criterioId) ||
-                        !idsB.has(criterioId)
-                    ) {
-                        continue;
-                    }
-
-
-                    const mediaA =
-                        Number(
-                            a.mediasCriterios?.[
-                                criterioId
-                            ]
-                        );
-
-
-                    const mediaB =
-                        Number(
-                            b.mediasCriterios?.[
-                                criterioId
-                            ]
-                        );
-
-
-                    const temMediaA =
-                        Number.isFinite(
-                            mediaA
-                        );
-
-
-                    const temMediaB =
-                        Number.isFinite(
-                            mediaB
-                        );
-
-
-                    if (
-                        temMediaA &&
-                        temMediaB &&
-                        mediaA !== mediaB
-                    ) {
-
-                        return (
-                            mediaB -
-                            mediaA
-                        );
-                    }
-
-
-                    if (
-                        temMediaA &&
-                        !temMediaB
-                    ) {
-                        return -1;
-                    }
-
-
-                    if (
-                        !temMediaA &&
-                        temMediaB
-                    ) {
-                        return 1;
-                    }
-                }
-
-
-                // Persistindo o empate nos critérios, usa o estande
-                // como último desempate; sem estande, usa o título.
-                const estandeA = a.numeroEstande !== undefined && a.numeroEstande !== null && a.numeroEstande !== ''
-                    ? Number(a.numeroEstande) : null;
-                const estandeB = b.numeroEstande !== undefined && b.numeroEstande !== null && b.numeroEstande !== ''
-                    ? Number(b.numeroEstande) : null;
-
-                if (estandeA !== null && estandeB !== null && estandeA !== estandeB) {
-                    return estandeA - estandeB;
-                }
-                if (estandeA !== null && estandeB === null) return -1;
-                if (estandeA === null && estandeB !== null) return 1;
-
-                return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'pt-BR', {
-                    numeric: true,
-                    sensitivity: 'base'
-                });
-            });
-
-
-        // =====================================================
         // ESCOLA
         // =====================================================
 
@@ -6975,8 +6235,7 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
             }
         }
         // =====================================================
-        // BUSCAR PROJETOS COM SEUS CRITÉRIOS
-        // =====================================================
+        // Carrega os dados e calcula tudo pela fonte centralizada.
         const projetos = await Projeto.find({
             feira: feiraAtual._id,
             escolaId
@@ -6984,384 +6243,51 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
             .populate('categoria')
             .populate('criterios')
             .lean();
+
         const avaliacoes = await Avaliacao.find({
             feira: feiraAtual._id,
             escolaId,
             status: { $ne: 'anulada' }
         }).lean();
-        // Categorias na ordem definida pelo admin
+
+        const criteriosOficiais = await Criterio.find({
+            feira: feiraAtual._id,
+            escolaId
+        }).lean();
+
+        // Categorias na ordem definida pelo administrador.
         const categorias = await Categoria.find({
             feira: feiraAtual._id,
             escolaId
         })
             .sort({ ordem: 1 })
             .lean();
-        // =====================================================
-        // CALCULAR RESULTADO DE CADA PROJETO
-        // =====================================================
 
-        for (const projeto of projetos) {
+        const resultadosCentralizados = calcularResultadosFeira({
+            projetos,
+            avaliacoes,
+            criteriosOficiais
+        });
 
-            const avaliacoesDoProjeto =
-                avaliacoes.filter(avaliacao =>
-                    avaliacao.projeto &&
-                    String(avaliacao.projeto) ===
-                    String(projeto._id)
-                );
+        const rankingPorCategoria = {};
+        for (const categoria of categorias) {
+            const resultadosCategoria =
+                resultadosCentralizados.relatorioFinalPorProjeto[categoria.nome] || [];
 
-
-            const criteriosDoProjeto =
-                Array.isArray(projeto.criterios)
-                    ? projeto.criterios
-                    : [];
-
-
-            const mediasCriterios = {};
-
-            let totalNotaPonderada = 0;
-            let totalPeso = 0;
-
-
-            // -------------------------------------------------
-            // SOMENTE OS CRITÉRIOS DO PROJETO
-            // -------------------------------------------------
-
-            for (const criterio of criteriosDoProjeto) {
-
-                const criterioId =
-                    String(criterio._id);
-
-
-                const notas = [];
-
-
-                for (const avaliacao of avaliacoesDoProjeto) {
-
-                    const itens =
-                        Array.isArray(avaliacao.itens)
-                            ? avaliacao.itens
-                            : [];
-
-
-                    for (const item of itens) {
-
-                        if (
-                            !item.criterio ||
-                            String(item.criterio) !== criterioId
-                        ) {
-                            continue;
-                        }
-
-
-                        const nota = Number(item.nota);
-
-
-                        if (
-                            item.nota !== undefined &&
-                            item.nota !== null &&
-                            item.nota !== '' &&
-                            !Number.isNaN(nota) &&
-                            nota >= 5 &&
-                            nota <= 10
-                        ) {
-                            notas.push(nota);
-                        }
-                    }
-                }
-
-
-                if (notas.length > 0) {
-
-                    const soma =
-                        notas.reduce(
-                            (acc, nota) =>
-                                acc + nota,
-                            0
-                        );
-
-
-                    const media =
-                        soma / notas.length;
-
-
-                    mediasCriterios[
-                        criterioId
-                    ] = media;
-
-
-                    const peso = Number(criterio.peso);
-                    if (Number.isFinite(peso) && peso > 0) {
-                        totalNotaPonderada += media * peso;
-                        totalPeso += peso;
-                    }
-
-                } else {
-
-                    mediasCriterios[
-                        criterioId
-                    ] = null;
-                }
-            }
-
-
-            // -------------------------------------------------
-            // NOTA FINAL
-            // -------------------------------------------------
-
-            const notaFinal =
-                totalPeso > 0
-                    ? totalNotaPonderada / totalPeso
-                    : null;
-
-
-            projeto.notaFinal =
-                notaFinal !== null
-                    ? notaFinal.toFixed(2)
-                    : 'N/A';
-
-
-            projeto.mediasCriterios =
-                mediasCriterios;
-
-
-            projeto.numAvaliacoes =
-                avaliacoesDoProjeto.length;
+            rankingPorCategoria[categoria.nome] = resultadosCategoria
+                .filter(projeto =>
+                    projeto.categoria &&
+                    String(projeto.categoria._id) === String(categoria._id)
+                )
+                .map(projeto => ({
+                    ...projeto,
+                    notaFinal: projeto.mediaGeralNumerica === null
+                        ? 'N/A'
+                        : projeto.mediaGeralNumerica.toFixed(2)
+                }));
         }
 
 
-        // =====================================================
-        // MONTAR RANKING POR CATEGORIA
-        // =====================================================
-
-        const rankingPorCategoria = {};
-
-
-        categorias.forEach(cat => {
-
-            rankingPorCategoria[cat.nome] =
-                projetos
-                    .filter(projeto =>
-                        projeto.categoria &&
-                        String(
-                            projeto.categoria._id
-                        ) ===
-                        String(cat._id)
-                    )
-                    .sort((a, b) => {
-
-                        // =====================================
-                        // 1. NOTA FINAL
-                        // =====================================
-
-                        const notaA =
-                            parseFloat(
-                                a.notaFinal
-                            );
-
-                        const notaB =
-                            parseFloat(
-                                b.notaFinal
-                            );
-
-
-                        if (
-                            isNaN(notaA) &&
-                            isNaN(notaB)
-                        ) {
-                            return 0;
-                        }
-
-
-                        if (isNaN(notaA)) {
-                            return 1;
-                        }
-
-
-                        if (isNaN(notaB)) {
-                            return -1;
-                        }
-
-
-                        if (notaB !== notaA) {
-                            return notaB - notaA;
-                        }
-
-
-                        // =====================================
-                        // 2. DESEMPATE
-                        // =====================================
-                        //
-                        // Só utilizamos critérios:
-                        //
-                        // - com ordemDesempate > 0;
-                        // - pertencentes aos DOIS projetos.
-                        // =====================================
-
-                        const criteriosA =
-                            Array.isArray(a.criterios)
-                                ? a.criterios
-                                : [];
-
-
-                        const criteriosB =
-                            Array.isArray(b.criterios)
-                                ? b.criterios
-                                : [];
-
-
-                        const idsA =
-                            new Set(
-                                criteriosA.map(
-                                    criterio =>
-                                        String(
-                                            criterio._id
-                                        )
-                                )
-                            );
-
-
-                        const idsB =
-                            new Set(
-                                criteriosB.map(
-                                    criterio =>
-                                        String(
-                                            criterio._id
-                                        )
-                                )
-                            );
-
-
-                        /*
-                         * Pegamos os critérios de desempate
-                         * existentes nos próprios projetos.
-                         */
-                        const criteriosDesempate =
-                            criteriosA
-                                .filter(criterio =>
-                                    Number(
-                                        criterio.ordemDesempate
-                                    ) > 0 &&
-                                    idsB.has(
-                                        String(
-                                            criterio._id
-                                        )
-                                    )
-                                )
-                                .sort(
-                                    (x, y) =>
-                                        Number(
-                                            x.ordemDesempate
-                                        ) -
-                                        Number(
-                                            y.ordemDesempate
-                                        )
-                                );
-
-
-                        for (
-                            const criterio
-                            of criteriosDesempate
-                        ) {
-
-                            const criterioId =
-                                String(
-                                    criterio._id
-                                );
-
-
-                            // Garantia extra
-                            if (
-                                !idsA.has(
-                                    criterioId
-                                ) ||
-                                !idsB.has(
-                                    criterioId
-                                )
-                            ) {
-                                continue;
-                            }
-
-
-                            const mediaA =
-                                Number(
-                                    a.mediasCriterios?.[
-                                        criterioId
-                                    ]
-                                );
-
-
-                            const mediaB =
-                                Number(
-                                    b.mediasCriterios?.[
-                                        criterioId
-                                    ]
-                                );
-
-
-                            const temMediaA =
-                                Number.isFinite(
-                                    mediaA
-                                );
-
-
-                            const temMediaB =
-                                Number.isFinite(
-                                    mediaB
-                                );
-
-
-                            if (
-                                temMediaA &&
-                                temMediaB &&
-                                mediaA !== mediaB
-                            ) {
-
-                                return (
-                                    mediaB -
-                                    mediaA
-                                );
-                            }
-
-
-                            if (
-                                temMediaA &&
-                                !temMediaB
-                            ) {
-                                return -1;
-                            }
-
-
-                            if (
-                                !temMediaA &&
-                                temMediaB
-                            ) {
-                                return 1;
-                            }
-                        }
-
-
-                        // Persistindo o empate nos critérios, usa o estande
-                        // como último desempate; sem estande, usa o título.
-                        const estandeA = a.numeroEstande !== undefined && a.numeroEstande !== null && a.numeroEstande !== ''
-                            ? Number(a.numeroEstande) : null;
-                        const estandeB = b.numeroEstande !== undefined && b.numeroEstande !== null && b.numeroEstande !== ''
-                            ? Number(b.numeroEstande) : null;
-
-                        if (estandeA !== null && estandeB !== null && estandeA !== estandeB) {
-                            return estandeA - estandeB;
-                        }
-                        if (estandeA !== null && estandeB === null) return -1;
-                        if (estandeA === null && estandeB !== null) return 1;
-
-                        return String(a.titulo || '').localeCompare(String(b.titulo || ''), 'pt-BR', {
-                            numeric: true,
-                            sensitivity: 'base'
-                        });
-                    });
-        });
-
-
-        // =====================================================
         // ESCOLA
         // =====================================================
 
@@ -8358,7 +7284,8 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
             projetos,
             avaliacoes,
             categorias,
-            criteriosOficiais
+            criteriosOficiais,
+            avaliadores
         ] = await Promise.all([
             Projeto.find({
                 feira: feiraAtual._id,
@@ -8386,406 +7313,25 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                     ordemDesempate: 1,
                     nome: 1
                 })
+                .lean(),
+            Avaliador.find({
+                feira: feiraAtual._id,
+                escolaId
+            })
+                .populate('projetosAtribuidos')
                 .lean()
         ]);
         // =====================================================
         // MONTAR RESULTADO POR CATEGORIA
         // =====================================================
-        // Indexa avaliações e notas uma única vez.
-        // Evita filtrar todas as avaliações repetidamente para cada projeto
-        // e percorrer os mesmos itens para cada critério.
-        const avaliacoesPorProjeto = new Map();
-        const notasPorProjetoECriterio = new Map();
-
-        for (const avaliacao of avaliacoes) {
-            if (!avaliacao.projeto) continue;
-
-            const projetoId = String(avaliacao.projeto);
-            avaliacoesPorProjeto.set(
-                projetoId,
-                (avaliacoesPorProjeto.get(projetoId) || 0) + 1
-            );
-
-            let notasPorCriterio = notasPorProjetoECriterio.get(projetoId);
-            if (!notasPorCriterio) {
-                notasPorCriterio = new Map();
-                notasPorProjetoECriterio.set(projetoId, notasPorCriterio);
-            }
-
-            const itens = Array.isArray(avaliacao.itens) ? avaliacao.itens : [];
-            for (const item of itens) {
-                if (!item.criterio || item.nota === undefined || item.nota === null || item.nota === '') {
-                    continue;
-                }
-
-                const nota = Number(item.nota);
-                if (!Number.isFinite(nota) || nota < 5 || nota > 10) continue;
-
-                const criterioId = String(item.criterio);
-                const acumulado = notasPorCriterio.get(criterioId) || { soma: 0, quantidade: 0 };
-                acumulado.soma += nota;
-                acumulado.quantidade += 1;
-                notasPorCriterio.set(criterioId, acumulado);
-            }
-        }
-
-        // Monta o resultado por categoria mantendo os mesmos critérios,
-        // pesos, médias e quantidade de avaliações do relatório atual.
-        const relatorioFinalPorProjeto = {};
-        for (const projeto of projetos) {
-            const projetoId = String(projeto._id);
-            const numAvaliacoes = avaliacoesPorProjeto.get(projetoId) || 0;
-            const notasPorCriterio = notasPorProjetoECriterio.get(projetoId) || new Map();
-
-            const criteriosDoProjeto = Array.isArray(projeto.criterios)
-                ? projeto.criterios
-                : [];
-
-            const criteriosDoProjetoIds = new Set(
-                criteriosDoProjeto.map(criterio => String(criterio._id || criterio))
-            );
-
-            const mediasCriterios = {};
-            let totalPeso = 0;
-            let totalNotaPonderada = 0;
-
-            for (const criterio of criteriosDoProjeto) {
-                const criterioId = String(criterio._id);
-                const acumulado = notasPorCriterio.get(criterioId);
-
-                if (acumulado && acumulado.quantidade > 0) {
-                    const media = acumulado.soma / acumulado.quantidade;
-                    mediasCriterios[criterioId] = media.toFixed(2);
-
-                    const peso = Number(criterio.peso);
-                    if (Number.isFinite(peso) && peso > 0) {
-                        totalNotaPonderada += media * peso;
-                        totalPeso += peso;
-                    }
-                } else {
-                    mediasCriterios[criterioId] = '-';
-                }
-            }
-
-            const mediaGeral = totalPeso > 0
-                ? (totalNotaPonderada / totalPeso).toFixed(2)
-                : '-';
-
-            const categoriaNome = projeto.categoria?.nome || 'Sem Categoria';
-            if (!relatorioFinalPorProjeto[categoriaNome]) {
-                relatorioFinalPorProjeto[categoriaNome] = [];
-            }
-
-            relatorioFinalPorProjeto[categoriaNome].push({
-                ...projeto,
-                numAvaliacoes,
-                mediaGeral,
-                mediasCriterios,
-                criterios: criteriosDoProjeto,
-                criteriosIds: Array.from(criteriosDoProjetoIds)
-            });
-        }
-
-        // =====================================================
-// CLASSIFICAÇÃO / ORDENAÇÃO
-// =====================================================
-//
-// REGRA:
-//
-// 1. Se os projetos ainda NÃO possuem nota:
-//    ordenar pelo número do estande.
-//
-// 2. Se possuem nota:
-//    ordenar pela maior média geral.
-//
-// 3. Em empate:
-//    aplicar ordemDesempate.
-//
-// 4. Persistindo o empate:
-//    ordenar pelo número do estande.
-//
-// 5. Sem número de estande:
-//    ordenar alfabeticamente pelo título.
-//
-// Isso permite que o relatório seja útil tanto antes
-// da avaliação quanto depois da avaliação.
-// =====================================================
-
-function compararPorEstandeOuTitulo(a, b) {
-
-    const estandeA =
-        a.numeroEstande !== undefined &&
-        a.numeroEstande !== null &&
-        a.numeroEstande !== ''
-            ? Number(a.numeroEstande)
-            : null;
-
-    const estandeB =
-        b.numeroEstande !== undefined &&
-        b.numeroEstande !== null &&
-        b.numeroEstande !== ''
-            ? Number(b.numeroEstande)
-            : null;
-
-
-    // Ambos possuem estande
-    if (
-        estandeA !== null &&
-        estandeB !== null
-    ) {
-
-        if (estandeA !== estandeB) {
-            return estandeA - estandeB;
-        }
-    }
-
-
-    // Somente A possui estande
-    if (
-        estandeA !== null &&
-        estandeB === null
-    ) {
-        return -1;
-    }
-
-
-    // Somente B possui estande
-    if (
-        estandeA === null &&
-        estandeB !== null
-    ) {
-        return 1;
-    }
-
-
-    // Mesmo estande ou nenhum estande:
-    // desempata alfabeticamente pelo título
-    return String(a.titulo || '')
-        .localeCompare(
-            String(b.titulo || ''),
-            'pt-BR',
-            {
-                numeric: true,
-                sensitivity: 'base'
-            }
-        );
-}
-
-
-Object
-    .keys(relatorioFinalPorProjeto)
-    .forEach(categoria => {
-
-        relatorioFinalPorProjeto[
-            categoria
-        ].sort((a, b) => {
-
-            // =========================================
-            // NOTAS GERAIS
-            // =========================================
-
-            const notaA =
-                parseFloat(
-                    a.mediaGeral
-                );
-
-            const notaB =
-                parseFloat(
-                    b.mediaGeral
-                );
-
-
-            const temNotaA =
-                !isNaN(notaA);
-
-            const temNotaB =
-                !isNaN(notaB);
-
-
-            // =========================================
-            // 1. NENHUM DOS DOIS POSSUI NOTA
-            //
-            // Neste caso não existe classificação ainda.
-            // Usamos a ordem física dos estandes.
-            // =========================================
-
-            if (
-                !temNotaA &&
-                !temNotaB
-            ) {
-
-                return compararPorEstandeOuTitulo(
-                    a,
-                    b
-                );
-            }
-
-
-            // =========================================
-            // 2. SOMENTE UM POSSUI NOTA
-            //
-            // Projeto já avaliado fica antes.
-            // =========================================
-
-            if (
-                temNotaA &&
-                !temNotaB
-            ) {
-                return -1;
-            }
-
-
-            if (
-                !temNotaA &&
-                temNotaB
-            ) {
-                return 1;
-            }
-
-
-            // =========================================
-            // 3. OS DOIS POSSUEM NOTA
-            //
-            // Maior nota primeiro.
-            // =========================================
-
-            if (
-                notaB !== notaA
-            ) {
-
-                return (
-                    notaB -
-                    notaA
-                );
-            }
-
-
-            // =========================================
-            // 4. CRITÉRIOS DE DESEMPATE
-            // =========================================
-
-            const criteriosA =
-                Array.isArray(a.criterios)
-                    ? a.criterios
-                    : [];
-
-
-            const criteriosB =
-                Array.isArray(b.criterios)
-                    ? b.criterios
-                    : [];
-
-
-            const idsA =
-                new Set(
-                    criteriosA.map(
-                        criterio =>
-                            String(
-                                criterio._id ||
-                                criterio
-                            )
-                    )
-                );
-
-
-            const idsB =
-                new Set(
-                    criteriosB.map(
-                        criterio =>
-                            String(
-                                criterio._id ||
-                                criterio
-                            )
-                    )
-                );
-
-
-            const criteriosDesempate =
-                criteriosOficiais
-                    .filter(
-                        criterio =>
-                            Number(
-                                criterio.ordemDesempate
-                            ) > 0
-                    )
-                    .sort(
-                        (x, y) =>
-                            Number(
-                                x.ordemDesempate
-                            ) -
-                            Number(
-                                y.ordemDesempate
-                            )
-                    );
-
-
-            for (
-                const criterio
-                of criteriosDesempate
-            ) {
-
-                const criterioId =
-                    String(
-                        criterio._id
-                    );
-
-
-                // Só usa o critério quando pertence
-                // aos dois projetos comparados.
-                if (
-                    !idsA.has(criterioId) ||
-                    !idsB.has(criterioId)
-                ) {
-
-                    continue;
-                }
-
-
-                const notaCriterioA =
-                    parseFloat(
-                        a.mediasCriterios[
-                            criterioId
-                        ]
-                    );
-
-
-                const notaCriterioB =
-                    parseFloat(
-                        b.mediasCriterios[
-                            criterioId
-                        ]
-                    );
-
-
-                if (
-                    !isNaN(notaCriterioA) &&
-                    !isNaN(notaCriterioB) &&
-                    notaCriterioA !==
-                        notaCriterioB
-                ) {
-
-                    return (
-                        notaCriterioB -
-                        notaCriterioA
-                    );
-                }
-            }
-
-
-            // =========================================
-            // 5. EMPATE TOTAL
-            //
-            // Utiliza o estande como último desempate
-            // de organização.
-            // =========================================
-
-            return compararPorEstandeOuTitulo(
-                a,
-                b
-            );
+        // RESULTADOS CALCULADOS PELA MESMA FONTE USADA NO DASHBOARD
+        const resultadosCentralizados = calcularResultadosFeira({
+            projetos,
+            avaliacoes,
+            criteriosOficiais,
+            avaliadores
         });
-    });
-
+        const relatorioFinalPorProjeto = resultadosCentralizados.relatorioFinalPorProjeto;
 
         // =====================================================
         // ESCOLA
