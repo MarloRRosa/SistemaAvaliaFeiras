@@ -7,7 +7,7 @@ const expressLayouts = require('express-ejs-layouts');
 const mongoose = require('mongoose');
 const flash = require('connect-flash');
 const path = require('path');
-const MongoDBStore = require('connect-mongodb-session')(session);
+const MongoStore = require('connect-mongo');
 const methodOverride = require('method-override');
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -41,10 +41,10 @@ mongoose.connect(mongoUri)
 // =====================
 // Configuração do MongoDB Session Store
 // =====================
-const store = new MongoDBStore({
-    uri: mongoUri,
-    collection: 'sessions',
-    expires: 1000 * 60 * 60 * 24
+const store = MongoStore.create({
+    mongoUrl: mongoUri,
+    collectionName: 'sessions',
+    ttl: 60 * 60 * 24
 });
 
 store.on('error', function(error) {
