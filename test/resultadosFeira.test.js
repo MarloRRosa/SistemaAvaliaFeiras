@@ -129,3 +129,35 @@ test('calcula média global por critério para os indicadores do dashboard', () 
 
   assert.equal(resultado.mediaPorCriterio.Criatividade, 9);
 });
+
+
+test('centraliza contagens de status e média geral das notas válidas para o dashboard', () => {
+  const projetos = [
+    projeto('p1', 'Projeto A', 1, [criterioA]),
+    projeto('p2', 'Projeto B', 2, [criterioA]),
+    projeto('p3', 'Projeto C', 3, [criterioA])
+  ];
+  const avaliadores = [
+    { _id: 'av1', projetosAtribuidos: ['p1', 'p2'] },
+    { _id: 'av2', projetosAtribuidos: ['p1'] }
+  ];
+  const resultado = calcularResultadosFeira({
+    projetos,
+    avaliacoes: [
+      avaliacao('p1', [{ criterio: 'c1', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 10 }]),
+      avaliacao('p2', [{ criterio: 'c1', nota: 7 }])
+    ],
+    criteriosOficiais: [criterioA],
+    avaliadores
+  });
+
+  assert.deepEqual(resultado.statusProjetosCount, {
+    'Não Avaliado': 1,
+    'Em avaliação': 1,
+    'Avaliado': 1
+  });
+  assert.equal(resultado.projetosAvaliadosCompletosCount, 1);
+  assert.equal(resultado.projetosPendentesAvaliacaoCount, 1);
+  assert.equal(resultado.mediaGeralAvaliacoes, '8.33');
+});
