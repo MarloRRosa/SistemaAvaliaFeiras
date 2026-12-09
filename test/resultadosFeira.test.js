@@ -66,21 +66,40 @@ test('usa notas como fallback legado quando itens não existe', () => {
   assert.equal(resultado.mediaGeral, '7.00');
 });
 
-test('desempata pela ordem configurada, só quando o critério é comum; depois por estande', () => {
+test('desempata pela ordem configurada quando a média geral é igual e o critério é comum', () => {
   const projetos = [
-    projeto('p2', 'Projeto B', 2, [criterioA]),
+    projeto('p2', 'Projeto B', 2),
+    projeto('p1', 'Projeto A', 1)
+  ];
+  const resultado = calcularResultadosFeira({
+    projetos,
+    avaliacoes: [
+      avaliacao('p2', [{ criterio: 'c1', nota: 8 }, { criterio: 'c2', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 10 }, { criterio: 'c2', nota: 6 }])
+    ],
+    criteriosOficiais: [criterioA, criterioB]
+  });
+
+  // Ambos têm média ponderada 8; Criatividade é o primeiro critério de desempate.
+  assert.equal(resultado.resultados.find(p => p._id === 'p1').mediaGeral, '8.00');
+  assert.equal(resultado.resultados.find(p => p._id === 'p2').mediaGeral, '8.00');
+  assert.deepEqual(resultado.relatorioFinalPorProjeto.Robótica.map(p => p._id), ['p1', 'p2']);
+});
+
+test('não aplica critério de desempate que não pertence aos dois projetos', () => {
+  const projetos = [
+    projeto('p2', 'Projeto B', 2, [criterioB]),
     projeto('p1', 'Projeto A', 1, [criterioA])
   ];
   const resultado = calcularResultadosFeira({
     projetos,
     avaliacoes: [
-      avaliacao('p2', [{ criterio: 'c1', nota: 8 }]),
-      avaliacao('p1', [{ criterio: 'c1', nota: 9 }])
+      avaliacao('p2', [{ criterio: 'c2', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 8 }])
     ],
     criteriosOficiais: [criterioA]
   });
 
-  // As médias gerais são diferentes; a maior média geral prevalece.
   assert.deepEqual(resultado.relatorioFinalPorProjeto.Robótica.map(p => p._id), ['p1', 'p2']);
 });
 
