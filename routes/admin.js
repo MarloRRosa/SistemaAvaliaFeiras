@@ -5670,7 +5670,8 @@ router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res)
                 },
                 update: {
                     $set: {
-                        ordemDesempate: prioridadePorId.get(String(criterio._id)) || 0
+                        ordemDesempate: prioridadePorId.get(String(criterio._id)) || 0,
+                        updatedAt: new Date()
                     }
                 }
             }
