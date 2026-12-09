@@ -1230,13 +1230,19 @@ function toggleDatasPersonalizadas(valor) {
                                         <th class="px-2 py-1">Turma</th>
                                         <th class="px-2 py-1">Nº Aval.</th>
 
-                                        <% 
-                                        const primeiroProjeto = escola.categorias[categoria][0];
-                                        const criteriosProjeto = primeiroProjeto && primeiroProjeto.mediasCriterios ? Object.keys(primeiroProjeto.mediasCriterios) : [];
+                                        <%
+                                        const projetosCategoria = escola.categorias[categoria];
+                                        const criteriosProjeto = [...new Set(projetosCategoria.flatMap(proj => Object.keys(proj.mediasCriterios || {})))];
+                                        const nomesCriteriosCategoria = {};
+                                        projetosCategoria.forEach(proj => {
+                                            Object.entries(proj.nomesCriterios || {}).forEach(([critId, nome]) => {
+                                                if (!nomesCriteriosCategoria[critId]) nomesCriteriosCategoria[critId] = nome;
+                                            });
+                                        });
                                         %>
 
                                         <% criteriosProjeto.forEach(critId => { %>
-                                            <th class="px-2 py-1"><%= primeiroProjeto.nomesCriterios[critId] || ('Crit. ' + critId) %></th>
+                                            <th class="px-2 py-1"><%= nomesCriteriosCategoria[critId] || ('Crit. ' + critId) %></th>
                                         <% }) %>
 
                                         <th class="px-2 py-1">Média</th>
@@ -1251,7 +1257,7 @@ function toggleDatasPersonalizadas(valor) {
                                             <td class="text-center px-2 py-1"><%= proj.numAvaliacoes %></td>
 
                                             <% criteriosProjeto.forEach(critId => { %>
-                                                <td class="text-center px-2 py-1"><%= proj.mediasCriterios[critId] %></td>
+                                                <td class="text-center px-2 py-1"><%= Object.prototype.hasOwnProperty.call(proj.mediasCriterios || {}, critId) ? proj.mediasCriterios[critId] : '-' %></td>
                                             <% }) %>
 
                                             <td class="text-center font-medium px-2 py-1"><%= proj.mediaGeral %></td>
