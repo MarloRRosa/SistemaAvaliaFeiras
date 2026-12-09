@@ -232,6 +232,20 @@
         /* CRITÉRIOS                                             */
         /* ===================================================== */
 
+        .prioridade-desempate {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 9px;
+            font-weight: 700;
+            line-height: 1.4;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
         .col-criterio {
             min-width:
                 70px;
@@ -618,6 +632,9 @@
                                 <th class="col-criterio">
 
                                     <%= criterio.nome || 'Critério' %>
+                                    <% if (Number(criterio.ordemDesempate) > 0) { %>
+                                        <span class="prioridade-desempate"><%= Number(criterio.ordemDesempate) %>º</span>
+                                    <% } %>
 
                                 </th>
 
