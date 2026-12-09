@@ -47,11 +47,16 @@ function compararResultados(a, b, criteriosDesempate) {
     const criterioId = idOf(criterio);
     if (!idsA.has(criterioId) || !idsB.has(criterioId)) continue;
 
-    const criterioA = Number(a.mediasCriterios[criterioId]);
-    const criterioB = Number(b.mediasCriterios[criterioId]);
-    if (Number.isFinite(criterioA) && Number.isFinite(criterioB) && criterioA !== criterioB) {
+    const criterioA = a.mediasCriteriosNumericas[criterioId];
+    const criterioB = b.mediasCriteriosNumericas[criterioId];
+    const temMediaA = Number.isFinite(criterioA);
+    const temMediaB = Number.isFinite(criterioB);
+
+    if (temMediaA && temMediaB && criterioA !== criterioB) {
       return criterioB - criterioA;
     }
+    if (temMediaA && !temMediaB) return -1;
+    if (!temMediaA && temMediaB) return 1;
   }
 
   return compararEstandeOuTitulo(a, b);
@@ -113,6 +118,7 @@ function calcularResultadosFeira({
     const projetoId = idOf(projeto);
     const criterios = Array.isArray(projeto.criterios) ? projeto.criterios : [];
     const mediasCriterios = {};
+    const mediasCriteriosNumericas = {};
     let somaPonderada = 0;
     let somaPesos = 0;
 
@@ -123,6 +129,7 @@ function calcularResultadosFeira({
       if (acumulado && acumulado.quantidade > 0) {
         const media = acumulado.soma / acumulado.quantidade;
         mediasCriterios[criterioId] = media.toFixed(2);
+        mediasCriteriosNumericas[criterioId] = media;
 
         const peso = Number(criterio.peso);
         if (Number.isFinite(peso) && peso > 0) {
@@ -131,6 +138,7 @@ function calcularResultadosFeira({
         }
       } else {
         mediasCriterios[criterioId] = '-';
+        mediasCriteriosNumericas[criterioId] = null;
       }
     }
 
@@ -161,6 +169,7 @@ function calcularResultadosFeira({
       totalAvaliadores,
       statusAvaliacao,
       mediasCriterios,
+      mediasCriteriosNumericas,
       mediaGeralNumerica,
       mediaGeral: mediaGeralNumerica === null ? '-' : mediaGeralNumerica.toFixed(2),
       notaFinal: mediaGeralNumerica === null ? '-' : mediaGeralNumerica.toFixed(2),
