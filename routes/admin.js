@@ -5563,9 +5563,79 @@ router.delete('/categorias/:id/excluir', verificarAdminEscola, async (req, res) 
 // ROTAS CRUD - CRITÉRIOS
 // ===========================================
 
+// Salvar a sequência visual de prioridades de desempate.
+router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res) => {
+    const escolaId = req.session.adminEscola.escolaId;
+    const feiraId = req.query.feiraId || req.body.feiraId;
+
+    try {
+        const feira = feiraId && mongoose.Types.ObjectId.isValid(feiraId)
+            ? await Feira.findOne({ _id: feiraId, escolaId }).select('_id').lean()
+            : await Feira.findOne({ status: 'ativa', escolaId }).select('_id').lean();
+
+        if (!feira) {
+            req.flash('error_msg', 'Feira não encontrada para configurar o desempate.');
+            return res.redirect('/admin/dashboard?tab=criterios');
+        }
+
+        const criteriosDaFeira = await Criterio.find({
+            escolaId,
+            feira: feira._id
+        }).select('_id').lean();
+
+        const idsPrioritarios = req.body.criteriosPrioridade === undefined
+            ? []
+            : (Array.isArray(req.body.criteriosPrioridade)
+                ? req.body.criteriosPrioridade
+                : [req.body.criteriosPrioridade]);
+
+        const idsPermitidos = new Set(criteriosDaFeira.map(criterio => String(criterio._id)));
+        const idsUnicos = new Set(idsPrioritarios.map(String));
+
+        if (
+            idsPrioritarios.some(id => !mongoose.Types.ObjectId.isValid(id)) ||
+            idsUnicos.size !== idsPrioritarios.length ||
+            idsPrioritarios.some(id => !idsPermitidos.has(String(id)))
+        ) {
+            req.flash('error_msg', 'A sequência de desempate contém critérios inválidos ou repetidos. Nenhuma alteração foi aplicada.');
+            return res.redirect(`/admin/dashboard?feiraId=${feira._id}&tab=criterios`);
+        }
+
+        const prioridadePorId = new Map(
+            idsPrioritarios.map((id, index) => [String(id), index + 1])
+        );
+
+        const operacoes = criteriosDaFeira.map(criterio => ({
+            updateOne: {
+                filter: {
+                    _id: criterio._id,
+                    escolaId,
+                    feira: feira._id
+                },
+                update: {
+                    $set: {
+                        ordemDesempate: prioridadePorId.get(String(criterio._id)) || 0
+                    }
+                }
+            }
+        }));
+
+        if (operacoes.length) {
+            await Criterio.bulkWrite(operacoes, { ordered: true });
+        }
+
+        req.flash('success_msg', 'Ordem de desempate atualizada. Os rankings e relatórios utilizarão esta sequência.');
+        return res.redirect(`/admin/dashboard?feiraId=${feira._id}&tab=criterios`);
+    } catch (err) {
+        console.error('Erro ao salvar ordem de desempate:', err);
+        req.flash('error_msg', 'Não foi possível salvar a ordem de desempate. ' + err.message);
+        return res.redirect('/admin/dashboard?tab=criterios');
+    }
+});
+
 // Adicionar Critério (POST)
 router.post('/criterios', verificarAdminEscola, async (req, res) => {
-    const { nome, peso, observacao, ordemDesempate } = req.body;
+    const { nome, peso, observacao } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
 
     try {
@@ -5580,7 +5650,7 @@ router.post('/criterios', verificarAdminEscola, async (req, res) => {
             nome,
             peso,
             observacao,
-            ordemDesempate: parseInt(ordemDesempate || 0, 10),
+            ordemDesempate: 0,
             escolaId: adminEscolaId,
             feira: feira._id
         });
@@ -5598,7 +5668,7 @@ router.post('/criterios', verificarAdminEscola, async (req, res) => {
 
 // Editar Critério (PUT)
 router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
-    const { nome, peso, observacao, ordemDesempate } = req.body;
+    const { nome, peso, observacao } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
 
     if (!req.params.id || !mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -5618,10 +5688,7 @@ router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
         }
         const updatedCriterio = await Criterio.findOneAndUpdate(
             { _id: req.params.id, escolaId: adminEscolaId, feira: criterioAtual.feira },
-            {
-                nome, peso, observacao,
-                ordemDesempate: parseInt(ordemDesempate || 0, 10)
-            }
+            { nome, peso, observacao }
         );
 
         if (!updatedCriterio) {
