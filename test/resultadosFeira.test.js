@@ -1,0 +1,112 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { calcularResultadosFeira, notaValida } = require('../services/resultadosFeira');
+
+const categoria = { _id: 'cat1', nome: 'Robótica' };
+const criterioA = { _id: 'c1', nome: 'Criatividade', peso: 2, ordemDesempate: 1 };
+const criterioB = { _id: 'c2', nome: 'Execução', peso: 1, ordemDesempate: 0 };
+
+function projeto(_id, titulo, numeroEstande, criterios = [criterioA, criterioB]) {
+  return { _id, titulo, numeroEstande, categoria, criterios };
+}
+
+function avaliacao(projetoId, itens, status = 'valida') {
+  return { projeto: projetoId, itens, status };
+}
+
+test('aceita somente notas numéricas entre 5 e 10', () => {
+  assert.equal(notaValida(5), 5);
+  assert.equal(notaValida('10'), 10);
+  assert.equal(notaValida(4.99), null);
+  assert.equal(notaValida(10.01), null);
+  assert.equal(notaValida(''), null);
+  assert.equal(notaValida('abc'), null);
+});
+
+test('calcula médias por critério e média geral ponderada', () => {
+  const resultado = calcularResultadosFeira({
+    projetos: [projeto('p1', 'Projeto A', 1)],
+    avaliacoes: [
+      avaliacao('p1', [{ criterio: 'c1', nota: 8 }, { criterio: 'c2', nota: 10 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 10 }, { criterio: 'c2', nota: 8 }])
+    ],
+    criteriosOficiais: [criterioA, criterioB]
+  }).resultados[0];
+
+  assert.equal(resultado.mediasCriterios.c1, '9.00');
+  assert.equal(resultado.mediasCriterios.c2, '9.00');
+  assert.equal(resultado.mediaGeral, '9.00');
+  assert.equal(resultado.numAvaliacoes, 2);
+});
+
+test('ignora avaliações anuladas, notas inválidas e critérios que não pertencem ao projeto', () => {
+  const resultado = calcularResultadosFeira({
+    projetos: [projeto('p1', 'Projeto A', 1, [criterioA])],
+    avaliacoes: [
+      avaliacao('p1', [{ criterio: 'c1', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 10 }], 'anulada'),
+      avaliacao('p1', [{ criterio: 'c1', nota: 4 }]),
+      avaliacao('p1', [{ criterio: 'c2', nota: 10 }])
+    ],
+    criteriosOficiais: [criterioA, criterioB]
+  }).resultados[0];
+
+  assert.equal(resultado.mediasCriterios.c1, '8.00');
+  assert.equal(resultado.numAvaliacoes, 3);
+  assert.equal(resultado.mediaGeral, '8.00');
+});
+
+test('usa notas como fallback legado quando itens não existe', () => {
+  const resultado = calcularResultadosFeira({
+    projetos: [projeto('p1', 'Projeto A', 1, [criterioA])],
+    avaliacoes: [{ projeto: 'p1', notas: [{ criterio: 'c1', nota: 7 }] }],
+    criteriosOficiais: [criterioA]
+  }).resultados[0];
+
+  assert.equal(resultado.mediaGeral, '7.00');
+});
+
+test('desempata pela ordem configurada, só quando o critério é comum; depois por estande', () => {
+  const projetos = [
+    projeto('p2', 'Projeto B', 2, [criterioA]),
+    projeto('p1', 'Projeto A', 1, [criterioA])
+  ];
+  const resultado = calcularResultadosFeira({
+    projetos,
+    avaliacoes: [
+      avaliacao('p2', [{ criterio: 'c1', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 9 }])
+    ],
+    criteriosOficiais: [criterioA]
+  });
+
+  // As médias gerais são diferentes; a maior média geral prevalece.
+  assert.deepEqual(resultado.relatorioFinalPorProjeto.Robótica.map(p => p._id), ['p1', 'p2']);
+});
+
+test('projetos sem nota ficam depois dos avaliados e são ordenados por estande', () => {
+  const resultado = calcularResultadosFeira({
+    projetos: [
+      projeto('p3', 'Projeto C', 3),
+      projeto('p2', 'Projeto B', 2),
+      projeto('p1', 'Projeto A', 1)
+    ],
+    avaliacoes: [avaliacao('p3', [{ criterio: 'c1', nota: 7 }])],
+    criteriosOficiais: [criterioA, criterioB]
+  });
+
+  assert.deepEqual(resultado.relatorioFinalPorProjeto.Robótica.map(p => p._id), ['p3', 'p1', 'p2']);
+});
+
+test('calcula média global por critério para os indicadores do dashboard', () => {
+  const resultado = calcularResultadosFeira({
+    projetos: [projeto('p1', 'Projeto A', 1)],
+    avaliacoes: [
+      avaliacao('p1', [{ criterio: 'c1', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 10 }])
+    ],
+    criteriosOficiais: [criterioA]
+  });
+
+  assert.equal(resultado.mediaPorCriterio.Criatividade, 9);
+});
