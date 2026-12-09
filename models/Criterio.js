@@ -36,7 +36,7 @@ const CriterioSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     }
-});
+}, { timestamps: true });
 
 const Criterio = mongoose.model('Criterio', CriterioSchema);
 
