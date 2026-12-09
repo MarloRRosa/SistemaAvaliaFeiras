@@ -5806,15 +5806,11 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
                     ] = media;
 
 
-                    const peso =
-                        Number(criterio.peso) || 1;
-
-
-                    totalNotaPonderada +=
-                        media * peso;
-
-
-                    totalPeso += peso;
+                    const peso = Number(criterio.peso);
+                    if (Number.isFinite(peso) && peso > 0) {
+                        totalNotaPonderada += media * peso;
+                        totalPeso += peso;
+                    }
 
 
                     criteriosAvaliadosCount.add(
@@ -6943,15 +6939,11 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                     ] = media;
 
 
-                    const peso =
-                        Number(criterio.peso) || 1;
-
-
-                    totalNotaPonderada +=
-                        media * peso;
-
-
-                    totalPeso += peso;
+                    const peso = Number(criterio.peso);
+                    if (Number.isFinite(peso) && peso > 0) {
+                        totalNotaPonderada += media * peso;
+                        totalPeso += peso;
+                    }
 
                 } else {
 
@@ -8385,15 +8377,11 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                         media.toFixed(2);
 
 
-                    const peso =
-                        Number(criterio.peso) || 1;
-
-
-                    totalNotaPonderada +=
-                        media * peso;
-
-
-                    totalPeso += peso;
+                    const peso = Number(criterio.peso);
+                    if (Number.isFinite(peso) && peso > 0) {
+                        totalNotaPonderada += media * peso;
+                        totalPeso += peso;
+                    }
 
                 } else {
 
