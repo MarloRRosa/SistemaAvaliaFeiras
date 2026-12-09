@@ -34,7 +34,9 @@ const app = express();
 // =====================
 // Conexão com MongoDB
 // =====================
-mongoose.connect(mongoUri)
+mongoose.connect(mongoUri, {
+    dbName: 'avaliafeiras_homolog'
+})
     .then(() => console.log('🟢 MongoDB conectado com sucesso!'))
     .catch(err => console.error('🔴 Erro ao conectar ao MongoDB:', err));
 
