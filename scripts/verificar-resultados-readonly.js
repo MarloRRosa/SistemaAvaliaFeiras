@@ -9,6 +9,8 @@
 require('dotenv').config();
 
 const mongoose = require('mongoose');
+// Registra o modelo referenciado por Projeto.categoria antes do populate.
+require('../models/Categoria');
 const Feira = require('../models/Feira');
 const Projeto = require('../models/Projeto');
 const Avaliacao = require('../models/Avaliacao');
