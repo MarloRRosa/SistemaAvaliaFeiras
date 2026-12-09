@@ -3643,5 +3643,45 @@ function copiarLinkPreCadastro() {
 })();
 </script>
 
+<script>
+(function () {
+    const painelResultados = document.getElementById('dashboard-geral');
+    const feiraId = <%- JSON.stringify(feiraAtual?._id ? String(feiraAtual._id) : '') %>;
+    let revisaoConhecida = <%- JSON.stringify(typeof dashboardRevision !== 'undefined' ? dashboardRevision : '0') %>;
+    let consultaEmAndamento = false;
+
+    if (!painelResultados || !feiraId) return;
+
+    async function verificarAtualizacoes() {
+        if (consultaEmAndamento || document.hidden || painelResultados.classList.contains('hidden')) return;
+        consultaEmAndamento = true;
+
+        try {
+            const resposta = await fetch('/admin/dashboard/atualizacoes?feiraId=' + encodeURIComponent(feiraId), {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' },
+                cache: 'no-store'
+            });
+            if (!resposta.ok) return;
+            const dados = await resposta.json();
+            if (!dados.success) return;
+
+            if (revisaoConhecida !== '0' && String(dados.revision) !== String(revisaoConhecida)) {
+                window.location.reload();
+                return;
+            }
+            revisaoConhecida = String(dados.revision);
+        } catch (erro) {
+            console.warn('Não foi possível verificar atualizações dos resultados:', erro);
+        } finally {
+            consultaEmAndamento = false;
+        }
+    }
+
+    window.setInterval(verificarAtualizacoes, 10000);
+    document.addEventListener('visibilitychange', verificarAtualizacoes);
+})();
+</script>
+
 </body>
 </html>
