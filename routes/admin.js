@@ -2869,9 +2869,10 @@ function limparNomeArquivo(texto) {
 // Retorna uma revisão da feira baseada nas alterações que impactam os resultados.
 async function obterRevisaoDashboard(escolaId, feiraId) {
   const filtros = { escolaId, feira: feiraId };
-  const [avaliacao, criterio, projeto, avaliador] = await Promise.all([
+  const [avaliacao, criterio, categoria, projeto, avaliador] = await Promise.all([
     Avaliacao.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt createdAt').lean(),
     Criterio.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean(),
+    Categoria.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean(),
     Projeto.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean(),
     Avaliador.findOne(filtros).sort({ updatedAt: -1, _id: -1 }).select('updatedAt dataCadastro').lean()
   ]);
@@ -2879,6 +2880,7 @@ async function obterRevisaoDashboard(escolaId, feiraId) {
   const datas = [
     avaliacao?.updatedAt || avaliacao?.createdAt,
     criterio?.updatedAt || criterio?.dataCadastro,
+    categoria?.updatedAt || categoria?.dataCadastro,
     projeto?.updatedAt || projeto?.dataCadastro,
     avaliador?.updatedAt || avaliador?.dataCadastro
   ].filter(Boolean).map(data => new Date(data).getTime()).filter(Number.isFinite);
