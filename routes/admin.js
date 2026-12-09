@@ -5574,7 +5574,11 @@ router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res)
             : await Feira.findOne({ status: 'ativa', escolaId }).select('_id').lean();
 
         if (!feira) {
-            req.flash('error_msg', 'Feira não encontrada para configurar o desempate.');
+            const mensagem = 'Feira não encontrada para configurar o desempate.';
+            if (req.xhr || req.accepts('json') === 'json') {
+                return res.status(404).json({ success: false, message: mensagem });
+            }
+            req.flash('error_msg', mensagem);
             return res.redirect('/admin/dashboard?tab=criterios');
         }
 
@@ -5597,7 +5601,11 @@ router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res)
             idsUnicos.size !== idsPrioritarios.length ||
             idsPrioritarios.some(id => !idsPermitidos.has(String(id)))
         ) {
-            req.flash('error_msg', 'A sequência de desempate contém critérios inválidos ou repetidos. Nenhuma alteração foi aplicada.');
+            const mensagem = 'A sequência de desempate contém critérios inválidos ou repetidos. Nenhuma alteração foi aplicada.';
+            if (req.xhr || req.accepts('json') === 'json') {
+                return res.status(400).json({ success: false, message: mensagem });
+            }
+            req.flash('error_msg', mensagem);
             return res.redirect(`/admin/dashboard?feiraId=${feira._id}&tab=criterios`);
         }
 
@@ -5624,11 +5632,19 @@ router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res)
             await Criterio.bulkWrite(operacoes, { ordered: true });
         }
 
-        req.flash('success_msg', 'Ordem de desempate atualizada. Os rankings e relatórios utilizarão esta sequência.');
+        const mensagem = 'Ordem de desempate salva. Os rankings e relatórios utilizarão esta sequência.';
+        if (req.xhr || req.accepts('json') === 'json') {
+            return res.json({ success: true, message: mensagem });
+        }
+        req.flash('success_msg', mensagem);
         return res.redirect(`/admin/dashboard?feiraId=${feira._id}&tab=criterios`);
     } catch (err) {
         console.error('Erro ao salvar ordem de desempate:', err);
-        req.flash('error_msg', 'Não foi possível salvar a ordem de desempate. ' + err.message);
+        const mensagem = 'Não foi possível salvar a ordem de desempate.';
+        if (req.xhr || req.accepts('json') === 'json') {
+            return res.status(500).json({ success: false, message: mensagem });
+        }
+        req.flash('error_msg', mensagem + ' ' + err.message);
         return res.redirect('/admin/dashboard?tab=criterios');
     }
 });
