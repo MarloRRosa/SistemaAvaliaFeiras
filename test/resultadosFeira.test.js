@@ -161,3 +161,22 @@ test('centraliza contagens de status e média geral das notas válidas para o da
   assert.equal(resultado.projetosPendentesAvaliacaoCount, 1);
   assert.equal(resultado.mediaGeralAvaliacoes, '8.33');
 });
+
+test('prioriza projeto com nota no critério de desempate quando o outro não tem nota', () => {
+  const projetos = [
+    projeto('p2', 'Projeto B', 2),
+    projeto('p1', 'Projeto A', 1)
+  ];
+  const resultado = calcularResultadosFeira({
+    projetos,
+    avaliacoes: [
+      avaliacao('p2', [{ criterio: 'c2', nota: 8 }]),
+      avaliacao('p1', [{ criterio: 'c1', nota: 8 }, { criterio: 'c2', nota: 8 }])
+    ],
+    criteriosOficiais: [criterioA, criterioB]
+  });
+
+  assert.equal(resultado.resultados.find(p => p._id === 'p1').mediaGeral, '8.00');
+  assert.equal(resultado.resultados.find(p => p._id === 'p2').mediaGeral, '8.00');
+  assert.deepEqual(resultado.relatorioFinalPorProjeto.Robótica.map(p => p._id), ['p1', 'p2']);
+});
