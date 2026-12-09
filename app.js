@@ -43,6 +43,7 @@ mongoose.connect(mongoUri)
 // =====================
 const store = MongoStore.create({
     mongoUrl: mongoUri,
+    dbName: 'avaliafeiras_homolog',
     collectionName: 'sessions',
     ttl: 60 * 60 * 24
 });
