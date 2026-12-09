@@ -75,7 +75,7 @@ test('desempata pela ordem configurada quando a média geral é igual e o crité
     projetos,
     avaliacoes: [
       avaliacao('p2', [{ criterio: 'c1', nota: 8 }, { criterio: 'c2', nota: 8 }]),
-      avaliacao('p1', [{ criterio: 'c1', nota: 10 }, { criterio: 'c2', nota: 6 }])
+      avaliacao('p1', [{ criterio: 'c1', nota: 9 }, { criterio: 'c2', nota: 6 }])
     ],
     criteriosOficiais: [criterioA, criterioB]
   });
