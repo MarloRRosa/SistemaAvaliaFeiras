@@ -1194,65 +1194,23 @@
                 </button>
 
                 <%
-                    const criteriosPrioritariosUI = criterios
-                        .filter(criterio => Number(criterio.ordemDesempate) > 0)
-                        .sort((a, b) => Number(a.ordemDesempate) - Number(b.ordemDesempate));
-                    const criteriosIgnoradosUI = criterios
-                        .filter(criterio => !(Number(criterio.ordemDesempate) > 0))
-                        .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+                    const criteriosOrdenadosUI = [
+                        ...criterios.filter(criterio => Number(criterio.ordemDesempate) > 0)
+                            .sort((a, b) => Number(a.ordemDesempate) - Number(b.ordemDesempate)),
+                        ...criterios.filter(criterio => !(Number(criterio.ordemDesempate) > 0))
+                            .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'))
+                    ];
                 %>
-                <section class="mb-6 rounded-xl border border-blue-100 bg-blue-50 p-5" aria-labelledby="tituloOrdemDesempate">
-                    <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
-                        <div>
-                            <h3 id="tituloOrdemDesempate" class="text-lg font-bold text-gray-800">
-                                <i class="fas fa-list-ol text-blue-600 mr-2"></i>Ordem de desempate
-                            </h3>
-                            <p class="text-sm text-gray-600 mt-1">Organize os critérios na sequência em que devem ser usados quando dois projetos tiverem a mesma média geral.</p>
-                        </div>
-                        <span class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-blue-700 border border-blue-200">Prioridade automática</span>
-                    </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div class="rounded-lg border border-blue-200 bg-white p-4">
-                            <h4 class="font-semibold text-gray-800 mb-1">Participam do desempate</h4>
-                            <p class="text-xs text-gray-500 mb-3">O primeiro da lista tem a maior prioridade. Use as setas para reorganizar.</p>
-                            <ol id="criteriosPrioritarios" class="space-y-2">
-                                <% criteriosPrioritariosUI.forEach(criterio => { %>
-                                    <li data-priority-item data-id="<%= criterio._id %>" class="flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
-                                        <span data-order-number class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white"></span>
-                                        <span class="min-w-0 flex-1 text-sm font-semibold text-gray-800"><%= criterio.nome %></span>
-                                        <button type="button" data-action="up" class="rounded-md px-2 py-1 text-gray-600 hover:bg-blue-100 disabled:opacity-30" aria-label="Aumentar prioridade de <%= criterio.nome %>" title="Subir"><i class="fas fa-arrow-up"></i></button>
-                                        <button type="button" data-action="down" class="rounded-md px-2 py-1 text-gray-600 hover:bg-blue-100 disabled:opacity-30" aria-label="Diminuir prioridade de <%= criterio.nome %>" title="Descer"><i class="fas fa-arrow-down"></i></button>
-                                        <button type="button" data-action="disable" class="rounded-md px-2 py-1 text-red-600 hover:bg-red-50" aria-label="Retirar <%= criterio.nome %> do desempate" title="Não usar"><i class="fas fa-times"></i></button>
-                                    </li>
-                                <% }) %>
-                            </ol>
-                            <p id="semCriteriosPrioritarios" class="text-sm italic text-gray-400 <%= criteriosPrioritariosUI.length ? 'hidden' : '' %>">Nenhum critério configurado. Todos os empates serão mantidos pela ordem geral do ranking.</p>
-                        </div>
-                        <div class="rounded-lg border border-gray-200 bg-white p-4">
-                            <h4 class="font-semibold text-gray-800 mb-1">Não participam</h4>
-                            <p class="text-xs text-gray-500 mb-3">Inclua aqui os critérios que não devem ser usados para desempatar.</p>
-                            <ul id="criteriosIgnorados" class="space-y-2">
-                                <% criteriosIgnoradosUI.forEach(criterio => { %>
-                                    <li data-ignored-item data-id="<%= criterio._id %>" class="flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2">
-                                        <span class="min-w-0 flex-1 text-sm text-gray-700"><%= criterio.nome %></span>
-                                        <button type="button" data-action="enable" class="rounded-md px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50" aria-label="Incluir <%= criterio.nome %> no desempate"><i class="fas fa-plus mr-1"></i>Incluir</button>
-                                    </li>
-                                <% }) %>
-                            </ul>
-                            <p id="semCriteriosIgnorados" class="text-sm italic text-gray-400 <%= criteriosIgnoradosUI.length ? 'hidden' : '' %>">Todos os critérios estão configurados para desempate.</p>
-                        </div>
-                    </div>
-                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        <p class="text-xs text-gray-500"><i class="fas fa-info-circle mr-1"></i>Em cada comparação, só será considerado um critério que pertença aos dois projetos empatados.</p>
-                        <form id="formOrdemDesempate" method="POST" action="/admin/criterios/ordem-desempate" class="m-0">
-                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                            <input type="hidden" name="feiraId" value="<%= feiraAtual?._id || '' %>">
-                            <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 font-bold text-white shadow hover:bg-blue-700">
-                                <i class="fas fa-save mr-2"></i>Salvar ordem de desempate
-                            </button>
-                        </form>
-                    </div>
-                </section>
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-gray-500"><i class="fas fa-info-circle mr-1"></i>Use as setas na coluna Prioridade para reorganizar os critérios. A primeira posição tem maior prioridade.</p>
+                    <form id="formOrdemDesempate" method="POST" action="/admin/criterios/ordem-desempate" class="m-0">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="feiraId" value="<%= feiraAtual?._id || '' %>">
+                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow hover:bg-blue-700">
+                            <i class="fas fa-save mr-1"></i>Salvar ordem
+                        </button>
+                    </form>
+                </div>
 
                 <div class="overflow-x-auto bg-white rounded-lg shadow-md border border-gray-200">
                     <table class="min-w-full divide-y divide-gray-200">
@@ -1261,23 +1219,27 @@
                                 <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Nome do Critério</th>
                                 <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Peso</th>
                                 <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Observações</th>
-                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Prioridade</th>
+                                <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Ordem de desempate</th>
                                 <th class="py-3 px-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Ações</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
-                            <% criterios.forEach(criterio => { %>
-                                <tr class="hover:bg-gray-100 transition duration-150 ease-in-out">
+                            <% criteriosOrdenadosUI.forEach(criterio => { %>
+                                <tr data-criterion-row data-id="<%= criterio._id %>" data-priority="<%= Number(criterio.ordemDesempate) > 0 ? 'active' : 'ignored' %>" class="hover:bg-gray-100 transition duration-150 ease-in-out">
                                     <td class="py-3 px-4 text-gray-800"><%= criterio.nome %></td>
                                     <td class="py-3 px-4 text-gray-800"><%= criterio.peso %></td>
                                     <td class="py-3 px-4 text-gray-800"><%= criterio.observacao || 'Nenhuma' %></td>
-                                    <td class="py-3 px-4 text-gray-800">
-    <% if (criterio.ordemDesempate && criterio.ordemDesempate > 0) { %>
-        <%= criterio.ordemDesempate %><sup>º</sup>
-    <% } else { %>
-        <span class="text-gray-400 italic">Ignorado</span>
-    <% } %>
-</td>
+                                    <td class="py-2 px-3 text-gray-800 whitespace-nowrap">
+                                        <div class="flex items-center gap-1.5">
+                                            <span data-priority-number class="inline-flex min-w-7 h-7 items-center justify-center rounded-full bg-blue-600 px-2 text-xs font-bold text-white <%= Number(criterio.ordemDesempate) > 0 ? '' : 'hidden' %>"><%= Number(criterio.ordemDesempate) > 0 ? criterio.ordemDesempate : '' %></span>
+                                            <span data-ignored-label class="text-xs italic text-gray-400 <%= Number(criterio.ordemDesempate) > 0 ? 'hidden' : '' %>">Ignorado</span>
+                                            <button type="button" data-row-action="up" class="rounded p-1.5 text-gray-600 hover:bg-blue-100 disabled:opacity-25" title="Aumentar prioridade" aria-label="Subir critério <%= criterio.nome %>"><i class="fas fa-arrow-up"></i></button>
+                                            <button type="button" data-row-action="down" class="rounded p-1.5 text-gray-600 hover:bg-blue-100 disabled:opacity-25" title="Diminuir prioridade" aria-label="Descer critério <%= criterio.nome %>"><i class="fas fa-arrow-down"></i></button>
+                                            <button type="button" data-row-action="<%= Number(criterio.ordemDesempate) > 0 ? 'disable' : 'enable' %>" class="rounded p-1.5 text-xs <%= Number(criterio.ordemDesempate) > 0 ? 'text-red-600 hover:bg-red-50' : 'text-blue-700 hover:bg-blue-50' %>" title="<%= Number(criterio.ordemDesempate) > 0 ? 'Retirar do desempate' : 'Incluir no desempate' %>" aria-label="<%= Number(criterio.ordemDesempate) > 0 ? 'Retirar' : 'Incluir' %> <%= criterio.nome %>">
+                                                <i class="fas <%= Number(criterio.ordemDesempate) > 0 ? 'fa-times' : 'fa-plus' %>"></i>
+                                            </button>
+                                        </div>
+                                    </td>
 
                                     <td class="py-3 px-4 whitespace-nowrap">
                                         <button class="btn-editar-criterio bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-1.5 px-3 rounded-md text-sm mr-2 shadow-sm transition duration-300 ease-in-out"
@@ -3535,72 +3497,94 @@ function copiarLinkPreCadastro() {
 <script>
 (function () {
     const form = document.getElementById('formOrdemDesempate');
-    const prioritarios = document.getElementById('criteriosPrioritarios');
-    const ignorados = document.getElementById('criteriosIgnorados');
-    if (!form || !prioritarios || !ignorados) return;
+    const tbody = document.querySelector('#criterios tbody');
+    if (!form || !tbody) return;
 
-    const vazioPrioritarios = document.getElementById('semCriteriosPrioritarios');
-    const vazioIgnorados = document.getElementById('semCriteriosIgnorados');
-
-    function atualizarLista() {
-        const itens = [...prioritarios.querySelectorAll('[data-priority-item]')];
-        itens.forEach((item, index) => {
-            item.querySelector('[data-order-number]').textContent = index + 1;
-            const subir = item.querySelector('[data-action="up"]');
-            const descer = item.querySelector('[data-action="down"]');
-            subir.disabled = index === 0;
-            descer.disabled = index === itens.length - 1;
-        });
-        vazioPrioritarios.classList.toggle('hidden', itens.length > 0);
-        vazioIgnorados.classList.toggle('hidden', ignorados.children.length > 0);
+    function linhasAtivas() {
+        return [...tbody.querySelectorAll('tr[data-criterion-row][data-priority="active"]')];
     }
 
-    document.addEventListener('click', event => {
-        const button = event.target.closest('[data-action]');
-        if (!button || (!prioritarios.contains(button) && !ignorados.contains(button))) return;
+    function atualizarTabela() {
+        const ativas = linhasAtivas();
+        ativas.forEach((row, index) => {
+            const numero = row.querySelector('[data-priority-number]');
+            numero.textContent = index + 1;
+            numero.classList.remove('hidden');
+            row.querySelector('[data-ignored-label]').classList.add('hidden');
+            row.querySelector('[data-row-action="up"]').disabled = index === 0;
+            row.querySelector('[data-row-action="down"]').disabled = index === ativas.length - 1;
+            const alternar = row.querySelector('[data-row-action="disable"]');
+            if (alternar) {
+                alternar.dataset.rowAction = 'disable';
+                alternar.innerHTML = '<i class="fas fa-times"></i>';
+                alternar.title = 'Retirar do desempate';
+            }
+        });
 
-        const item = button.closest('li');
-        const action = button.dataset.action;
+        tbody.querySelectorAll('tr[data-criterion-row][data-priority="ignored"]').forEach(row => {
+            row.querySelector('[data-priority-number]').classList.add('hidden');
+            row.querySelector('[data-ignored-label]').classList.remove('hidden');
+            row.querySelector('[data-row-action="up"]').disabled = true;
+            row.querySelector('[data-row-action="down"]').disabled = true;
+            const alternar = row.querySelector('[data-row-action="enable"]');
+            if (alternar) {
+                alternar.dataset.rowAction = 'enable';
+                alternar.innerHTML = '<i class="fas fa-plus"></i>';
+                alternar.title = 'Incluir no desempate';
+            }
+        });
+    }
 
-        if (action === 'up' && item.previousElementSibling) {
-            prioritarios.insertBefore(item, item.previousElementSibling);
-        } else if (action === 'down' && item.nextElementSibling) {
-            prioritarios.insertBefore(item.nextElementSibling, item);
+    tbody.addEventListener('click', event => {
+        const button = event.target.closest('[data-row-action]');
+        if (!button) return;
+        const row = button.closest('tr[data-criterion-row]');
+        if (!row) return;
+        const action = button.dataset.rowAction;
+        const ativas = linhasAtivas();
+        const index = ativas.indexOf(row);
+
+        if (action === 'up' && index > 0) {
+            tbody.insertBefore(row, ativas[index - 1]);
+        } else if (action === 'down' && index >= 0 && index < ativas.length - 1) {
+            tbody.insertBefore(ativas[index + 1], row);
         } else if (action === 'disable') {
-            const nome = item.querySelector('span.flex-1').textContent.trim();
-            item.removeAttribute('data-priority-item');
-            item.setAttribute('data-ignored-item', '');
-            item.className = 'flex items-center gap-2 rounded-lg border border-gray-100 bg-gray-50 px-3 py-2';
-            item.innerHTML = '<span class="min-w-0 flex-1 text-sm text-gray-700"></span><button type="button" data-action="enable" class="rounded-md px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50"><i class="fas fa-plus mr-1"></i>Incluir</button>';
-            item.querySelector('span').textContent = nome;
-            ignorados.appendChild(item);
+            row.dataset.priority = 'ignored';
+            const toggle = row.querySelector('[data-row-action="disable"]');
+            toggle.dataset.rowAction = 'enable';
+            toggle.className = 'rounded p-1.5 text-xs text-blue-700 hover:bg-blue-50';
+            toggle.innerHTML = '<i class="fas fa-plus"></i>';
+            toggle.title = 'Incluir no desempate';
+            const ignoredStart = tbody.querySelector('tr[data-criterion-row][data-priority="ignored"]');
+            if (ignoredStart && ignoredStart !== row) tbody.insertBefore(row, ignoredStart);
         } else if (action === 'enable') {
-            const nome = item.querySelector('span.flex-1').textContent.trim();
-            item.removeAttribute('data-ignored-item');
-            item.setAttribute('data-priority-item', '');
-            item.className = 'flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2';
-            item.innerHTML = '<span data-order-number class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white"></span><span class="min-w-0 flex-1 text-sm font-semibold text-gray-800"></span><button type="button" data-action="up" class="rounded-md px-2 py-1 text-gray-600 hover:bg-blue-100 disabled:opacity-30" title="Subir"><i class="fas fa-arrow-up"></i></button><button type="button" data-action="down" class="rounded-md px-2 py-1 text-gray-600 hover:bg-blue-100 disabled:opacity-30" title="Descer"><i class="fas fa-arrow-down"></i></button><button type="button" data-action="disable" class="rounded-md px-2 py-1 text-red-600 hover:bg-red-50" title="Não usar"><i class="fas fa-times"></i></button>';
-            item.querySelector('span.flex-1').textContent = nome;
-            prioritarios.appendChild(item);
+            row.dataset.priority = 'active';
+            const toggle = row.querySelector('[data-row-action="enable"]');
+            toggle.dataset.rowAction = 'disable';
+            toggle.className = 'rounded p-1.5 text-xs text-red-600 hover:bg-red-50';
+            toggle.innerHTML = '<i class="fas fa-times"></i>';
+            toggle.title = 'Retirar do desempate';
+            const firstIgnored = tbody.querySelector('tr[data-criterion-row][data-priority="ignored"]');
+            if (firstIgnored && firstIgnored !== row) tbody.insertBefore(row, firstIgnored);
         }
-        atualizarLista();
+        atualizarTabela();
     });
 
     form.addEventListener('submit', () => {
         form.querySelectorAll('input[name="criteriosPrioridade"]').forEach(input => input.remove());
-        prioritarios.querySelectorAll('[data-priority-item]').forEach(item => {
+        linhasAtivas().forEach(row => {
             const input = document.createElement('input');
             input.type = 'hidden';
             input.name = 'criteriosPrioridade';
-            input.value = item.dataset.id;
+            input.value = row.dataset.id;
             form.appendChild(input);
         });
         const submit = form.querySelector('button[type="submit"]');
         submit.disabled = true;
-        submit.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Salvando...';
+        submit.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Salvando...';
     });
 
-    atualizarLista();
+    atualizarTabela();
 })();
 </script>
 
