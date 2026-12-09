@@ -3009,137 +3009,53 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
             });
         }
 
+        const totalProjetos = projetosFetched.length;
+        const totalAvaliadores = avaliadoresFetched.length;
+
         let mediaAvaliacaoPorCriterio = {};
-        if (feiraAtual && avaliacoesFetched.length > 0) {
-            const criteriosMap = {};
-            avaliacoesFetched.forEach(avaliacao => {
-                const notasArray = avaliacao.notas || avaliacao.itens;
-                if (notasArray && Array.isArray(notasArray)) {
-                    notasArray.forEach(item => {
-                        if (item.criterio && item.nota !== undefined && item.nota !== null) {
-                            const criterioId = String(item.criterio);
-                            if (!criteriosMap[criterioId]) {
-                                criteriosMap[criterioId] = { sum: 0, count: 0 };
-                            }
-                            criteriosMap[criterioId].sum += parseFloat(item.nota);
-                            criteriosMap[criterioId].count++;
-                        }
-                    });
-                }
-            });
-
-            for (const id in criteriosMap) {
-                const criterio = criteriosOficiais.find(c => String(c._id) === id);
-                if (criterio) {
-                    mediaAvaliacaoPorCriterio[criterio.nome] = criteriosMap[id].sum / criteriosMap[id].count;
-                }
-            }
-        }
-
         let statusProjetosCount = {
             'Não Avaliado': 0,
             'Em avaliação': 0,
             'Avaliado': 0
         };
-        // Métricas para o Dashboard Geral
-        let totalProjetos = 0;
-        let totalAvaliadores = 0;
         let projetosAvaliadosCompletosCount = 0;
         let projetosPendentesAvaliacaoCount = 0;
         let mediaGeralAvaliacoes = 'N/A';
 
-        if (feiraAtual) {
-            totalProjetos = await Projeto.countDocuments({ feira: feiraAtual._id, escolaId: escolaId }); // USANDO escolaId AQUI
-            totalAvaliadores = await Avaliador.countDocuments({ feira: feiraAtual._id, escolaId: escolaId }); // USANDO escolaId AQUI
+        // A fonte central calcula notas, status e indicadores agregados.
+        const resultadosCentralizados = calcularResultadosFeira({
+            projetos: projetosFetched,
+            avaliacoes: avaliacoesFetched,
+            criteriosOficiais,
+            avaliadores: avaliadoresFetched
+        });
 
-            let totalNotasGerais = 0;
-            let countNotasGerais = 0;
+        mediaAvaliacaoPorCriterio = resultadosCentralizados.mediaPorCriterio;
+        statusProjetosCount = resultadosCentralizados.statusProjetosCount;
+        projetosAvaliadosCompletosCount = resultadosCentralizados.projetosAvaliadosCompletosCount;
+        projetosPendentesAvaliacaoCount = resultadosCentralizados.projetosPendentesAvaliacaoCount;
+        mediaGeralAvaliacoes = resultadosCentralizados.mediaGeralAvaliacoes;
 
-            for (const projeto of projetosFetched) {
-                const avaliacoesDoProjeto = avaliacoesFetched.filter(a => a.projeto && String(a.projeto) === String(projeto._id));
-                const numAvaliadoresAtribuidos = avaliadoresFetched.filter(av => av.projetosAtribuidos && av.projetosAtribuidos.some(pa => String(pa) === String(projeto._id))).length;
-
-                let criteriosAvaliadosSet = new Set();
-                if (avaliacoesDoProjeto && Array.isArray(avaliacoesDoProjeto)) {
-                    avaliacoesDoProjeto.forEach(avaliacao => {
-                        const notasArray = avaliacao.notas || avaliacao.itens;
-                        if (notasArray && Array.isArray(notasArray)) {
-                            notasArray.forEach(item => {
-                                const nota = Number(item.nota);
-                                if (item.criterio && item.nota !== undefined && item.nota !== null &&
-                                    item.nota !== '' && Number.isFinite(nota) && nota >= 5 && nota <= 10) {
-                                    criteriosAvaliadosSet.add(String(item.criterio));
-                                    totalNotasGerais += nota;
-                                    countNotasGerais++;
-                                }
-                            });
-                        }
-                    });
-                }
-                const criteriosDoProjeto = projeto.criterios ? projeto.criterios.length : 0;
-
-                projeto.avaliacoesFeitas = avaliacoesDoProjeto.length;
-                projeto.totalAvaliadores = numAvaliadoresAtribuidos;
-                projeto.criteriosAvaliadosCount = criteriosAvaliadosSet.size;
-                projeto.totalCriterios = criteriosDoProjeto;
-
-                if (projeto.avaliacoesFeitas === 0) {
-                    projeto.statusAvaliacao = 'Não Avaliado';
-                    statusProjetosCount['Não Avaliado']++;
-                } else if (projeto.avaliacoesFeitas < numAvaliadoresAtribuidos || criteriosAvaliadosSet.size < criteriosDoProjeto) {
-                    projeto.statusAvaliacao = 'Em avaliação';
-                    statusProjetosCount['Em avaliação']++;
-                    projetosPendentesAvaliacaoCount++;
-                } else {
-                    projeto.statusAvaliacao = 'Avaliado';
-                    statusProjetosCount['Avaliado']++;
-                    projetosAvaliadosCompletosCount++;
-                }
-
-                let totalNotaPonderada = 0;
-                let totalPeso = 0;
-
-                if (projeto.criterios && Array.isArray(projeto.criterios)) {
-                    for (const criterioProjeto of projeto.criterios) {
-                        const avaliacoesDoCriterio = avaliacoesDoProjeto.flatMap(avaliacao => {
-                            const notasArray = avaliacao.notas || avaliacao.itens;
-                            return (notasArray && Array.isArray(notasArray)) ? notasArray.filter(item => {
-                                const nota = Number(item.nota);
-                                return String(item.criterio) === String(criterioProjeto._id) &&
-                                    item.nota !== undefined && item.nota !== null && item.nota !== '' &&
-                                    Number.isFinite(nota) && nota >= 5 && nota <= 10;
-                            }) : [];
-                        });
-
-                        if (avaliacoesDoCriterio.length > 0) {
-                            const sumNotasCriterio = avaliacoesDoCriterio.reduce((acc, curr) => acc + Number(curr.nota), 0);
-                            const mediaCriterio = sumNotasCriterio / avaliacoesDoCriterio.length;
-                            const pesoCriterio = Number(criterioProjeto.peso);
-                            if (Number.isFinite(pesoCriterio) && pesoCriterio > 0) {
-                                totalNotaPonderada += mediaCriterio * pesoCriterio;
-                                totalPeso += pesoCriterio;
-                            }
-                        }
-                    }
-                }
-                projeto.notaFinal = totalPeso > 0 ? parseFloat(totalNotaPonderada / totalPeso).toFixed(2) : '0';
-            }
-
-            if (countNotasGerais > 0) {
-                mediaGeralAvaliacoes = parseFloat(totalNotasGerais / countNotasGerais).toFixed(2);
-            }
+        // Preserva os campos enriquecidos usados pelas abas do Dashboard,
+        // mas obtém seus valores exclusivamente do serviço central.
+        const resultadosPorId = new Map(
+            resultadosCentralizados.resultados.map(resultado => [String(resultado._id), resultado])
+        );
+        for (const projeto of projetosFetched) {
+            const resultado = resultadosPorId.get(String(projeto._id));
+            if (!resultado) continue;
+            projeto.avaliacoesFeitas = resultado.numAvaliacoes;
+            projeto.totalAvaliadores = resultado.totalAvaliadores;
+            projeto.criteriosAvaliadosCount = resultado.criteriosIds.filter(id =>
+                resultado.mediasCriterios[id] !== '-'
+            ).length;
+            projeto.totalCriterios = resultado.criteriosIds.length;
+            projeto.statusAvaliacao = resultado.statusAvaliacao;
+            projeto.notaFinal = resultado.notaFinal;
+            projeto.mediasCriterios = resultado.mediasCriterios;
         }
 
-       // ============================================================
-// RESULTADOS CALCULADOS PELA FONTE ÚNICA
-const resultadosCentralizados = calcularResultadosFeira({
-    projetos: projetosFetched,
-    avaliacoes: avaliacoesFetched,
-    criteriosOficiais,
-    avaliadores: avaliadoresFetched
-});
-const relatorioFinalPorProjeto = resultadosCentralizados.relatorioFinalPorProjeto;
-mediaAvaliacaoPorCriterio = resultadosCentralizados.mediaPorCriterio;
+        const relatorioFinalPorProjeto = resultadosCentralizados.relatorioFinalPorProjeto;
 
 // --- FIM: PREPARAÇÃO DE DADOS PARA O DASHBOARD GERAL ---
 
