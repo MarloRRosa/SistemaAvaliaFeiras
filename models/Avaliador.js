@@ -19,7 +19,7 @@ const AvaliadorSchema = new mongoose.Schema({
   qrcode: { type: String },
   criadoVia: { type: String, enum: ['manual', 'pre-cadastro'], default: 'manual' },
   extras: { type: mongoose.Schema.Types.Mixed }
-});
+}, { timestamps: true });
 
 AvaliadorSchema.index(
   { email: 1, escolaId: 1, feira: 1 },
