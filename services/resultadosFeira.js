@@ -187,10 +187,32 @@ function calcularResultadosFeira({
     }
   }
 
+  const statusProjetosCount = {
+    'Não Avaliado': 0,
+    'Em avaliação': 0,
+    'Avaliado': 0
+  };
+  for (const resultado of resultados) {
+    statusProjetosCount[resultado.statusAvaliacao] += 1;
+  }
+
+  let somaNotasValidas = 0;
+  let quantidadeNotasValidas = 0;
+  for (const acumulado of notasPorCriterioGlobal.values()) {
+    somaNotasValidas += acumulado.soma;
+    quantidadeNotasValidas += acumulado.quantidade;
+  }
+
   return {
     resultados,
     relatorioFinalPorProjeto,
-    mediaPorCriterio
+    mediaPorCriterio,
+    statusProjetosCount,
+    projetosAvaliadosCompletosCount: statusProjetosCount['Avaliado'],
+    projetosPendentesAvaliacaoCount: statusProjetosCount['Em avaliação'],
+    mediaGeralAvaliacoes: quantidadeNotasValidas > 0
+      ? (somaNotasValidas / quantidadeNotasValidas).toFixed(2)
+      : 'N/A'
   };
 }
 
