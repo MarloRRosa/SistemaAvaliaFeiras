@@ -68,7 +68,7 @@ relatorioPdfResourceType: {
     enum: ['raw', 'image'],
     default: 'raw'
 }
-});
+}, { timestamps: true });
 
 const Projeto = mongoose.model('Projeto', ProjetoSchema);
 
