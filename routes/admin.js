@@ -8391,236 +8391,100 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
         // =====================================================
         // MONTAR RESULTADO POR CATEGORIA
         // =====================================================
+        // Indexa avaliações e notas uma única vez.
+        // Evita filtrar todas as avaliações repetidamente para cada projeto
+        // e percorrer os mesmos itens para cada critério.
+        const avaliacoesPorProjeto = new Map();
+        const notasPorProjetoECriterio = new Map();
+
+        for (const avaliacao of avaliacoes) {
+            if (!avaliacao.projeto) continue;
+
+            const projetoId = String(avaliacao.projeto);
+            avaliacoesPorProjeto.set(
+                projetoId,
+                (avaliacoesPorProjeto.get(projetoId) || 0) + 1
+            );
+
+            let notasPorCriterio = notasPorProjetoECriterio.get(projetoId);
+            if (!notasPorCriterio) {
+                notasPorCriterio = new Map();
+                notasPorProjetoECriterio.set(projetoId, notasPorCriterio);
+            }
+
+            const itens = Array.isArray(avaliacao.itens) ? avaliacao.itens : [];
+            for (const item of itens) {
+                if (!item.criterio || item.nota === undefined || item.nota === null || item.nota === '') {
+                    continue;
+                }
+
+                const nota = Number(item.nota);
+                if (!Number.isFinite(nota) || nota < 5 || nota > 10) continue;
+
+                const criterioId = String(item.criterio);
+                const acumulado = notasPorCriterio.get(criterioId) || { soma: 0, quantidade: 0 };
+                acumulado.soma += nota;
+                acumulado.quantidade += 1;
+                notasPorCriterio.set(criterioId, acumulado);
+            }
+        }
+
+        // Monta o resultado por categoria mantendo os mesmos critérios,
+        // pesos, médias e quantidade de avaliações do relatório atual.
         const relatorioFinalPorProjeto = {};
         for (const projeto of projetos) {
-            // -------------------------------------------------
-            // Avaliações exclusivamente deste projeto
-            // -------------------------------------------------
+            const projetoId = String(projeto._id);
+            const numAvaliacoes = avaliacoesPorProjeto.get(projetoId) || 0;
+            const notasPorCriterio = notasPorProjetoECriterio.get(projetoId) || new Map();
 
-            const avaliacoesDoProjeto =
-                avaliacoes.filter(
-                    avaliacao =>
-                        avaliacao.projeto &&
-                        String(avaliacao.projeto) ===
-                        String(projeto._id)
-                );
+            const criteriosDoProjeto = Array.isArray(projeto.criterios)
+                ? projeto.criterios
+                : [];
 
-
-            const numAvaliacoes =
-                avaliacoesDoProjeto.length;
-
-
-            // =================================================
-            // CRITÉRIOS DO PRÓPRIO PROJETO
-            // =================================================
-
-            const criteriosDoProjeto =
-                Array.isArray(projeto.criterios)
-                    ? projeto.criterios
-                    : [];
-
-
-            const criteriosDoProjetoIds =
-                new Set(
-                    criteriosDoProjeto.map(
-                        criterio =>
-                            String(
-                                criterio._id ||
-                                criterio
-                            )
-                    )
-                );
-
-
-            // =================================================
-            // MÉDIAS DOS CRITÉRIOS
-            // =================================================
+            const criteriosDoProjetoIds = new Set(
+                criteriosDoProjeto.map(criterio => String(criterio._id || criterio))
+            );
 
             const mediasCriterios = {};
-
             let totalPeso = 0;
             let totalNotaPonderada = 0;
 
+            for (const criterio of criteriosDoProjeto) {
+                const criterioId = String(criterio._id);
+                const acumulado = notasPorCriterio.get(criterioId);
 
-            // -------------------------------------------------
-            // IMPORTANTE:
-            //
-            // Antes:
-            //
-            // for (const criterio of criteriosOficiais)
-            //
-            // Agora:
-            //
-            // for (const criterio of criteriosDoProjeto)
-            //
-            // -------------------------------------------------
-
-            for (
-                const criterio
-                of criteriosDoProjeto
-            ) {
-
-                const criterioId =
-                    String(criterio._id);
-
-
-                // ---------------------------------------------
-                // Obter notas válidas deste critério
-                // somente neste projeto
-                // ---------------------------------------------
-
-                const notasCriterio = [];
-
-
-                for (
-                    const avaliacao
-                    of avaliacoesDoProjeto
-                ) {
-
-                    const itens =
-                        Array.isArray(avaliacao.itens)
-                            ? avaliacao.itens
-                            : [];
-
-
-                    for (const item of itens) {
-
-                        if (
-                            !item.criterio ||
-                            String(item.criterio) !==
-                                criterioId
-                        ) {
-                            continue;
-                        }
-
-
-                        const nota =
-                            Number(item.nota);
-
-
-                        if (
-                            item.nota !== undefined &&
-                            item.nota !== null &&
-                            item.nota !== '' &&
-                            !Number.isNaN(nota) &&
-                            nota >= 5 &&
-                            nota <= 10
-                        ) {
-
-                            notasCriterio.push(
-                                nota
-                            );
-                        }
-                    }
-                }
-
-
-                // ---------------------------------------------
-                // Calcular média do critério
-                // ---------------------------------------------
-
-                if (
-                    notasCriterio.length > 0
-                ) {
-
-                    const soma =
-                        notasCriterio.reduce(
-                            (acc, nota) =>
-                                acc + nota,
-                            0
-                        );
-
-
-                    const media =
-                        soma /
-                        notasCriterio.length;
-
-
-                    mediasCriterios[
-                        criterioId
-                    ] =
-                        media.toFixed(2);
-
+                if (acumulado && acumulado.quantidade > 0) {
+                    const media = acumulado.soma / acumulado.quantidade;
+                    mediasCriterios[criterioId] = media.toFixed(2);
 
                     const peso = Number(criterio.peso);
                     if (Number.isFinite(peso) && peso > 0) {
                         totalNotaPonderada += media * peso;
                         totalPeso += peso;
                     }
-
                 } else {
-
-                    mediasCriterios[
-                        criterioId
-                    ] = '-';
+                    mediasCriterios[criterioId] = '-';
                 }
             }
 
+            const mediaGeral = totalPeso > 0
+                ? (totalNotaPonderada / totalPeso).toFixed(2)
+                : '-';
 
-            // =================================================
-            // NOTA FINAL PONDERADA
-            // =================================================
-
-            const mediaGeral =
-                totalPeso > 0
-
-                    ? (
-                        totalNotaPonderada /
-                        totalPeso
-                    ).toFixed(2)
-
-                    : '-';
-
-
-            // =================================================
-            // CATEGORIA
-            // =================================================
-
-            const categoriaNome =
-                projeto.categoria?.nome ||
-                'Sem Categoria';
-
-
-            if (
-                !relatorioFinalPorProjeto[
-                    categoriaNome
-                ]
-            ) {
-
-                relatorioFinalPorProjeto[
-                    categoriaNome
-                ] = [];
+            const categoriaNome = projeto.categoria?.nome || 'Sem Categoria';
+            if (!relatorioFinalPorProjeto[categoriaNome]) {
+                relatorioFinalPorProjeto[categoriaNome] = [];
             }
 
-
-            // =================================================
-            // ADICIONAR PROJETO
-            // =================================================
-
-            relatorioFinalPorProjeto[
-                categoriaNome
-            ].push({
-
+            relatorioFinalPorProjeto[categoriaNome].push({
                 ...projeto,
-
                 numAvaliacoes,
-
                 mediaGeral,
-
                 mediasCriterios,
-
-                // Mantemos explicitamente os critérios
-                // deste projeto para o desempate e para a view.
-                criterios:
-                    criteriosDoProjeto,
-
-                criteriosIds:
-                    Array.from(
-                        criteriosDoProjetoIds
-                    )
+                criterios: criteriosDoProjeto,
+                criteriosIds: Array.from(criteriosDoProjetoIds)
             });
         }
-
 
         // =====================================================
 // CLASSIFICAÇÃO / ORDENAÇÃO
