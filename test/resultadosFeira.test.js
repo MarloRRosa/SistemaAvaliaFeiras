@@ -139,7 +139,7 @@ test('centraliza contagens de status e média geral das notas válidas para o da
   ];
   const avaliadores = [
     { _id: 'av1', projetosAtribuidos: ['p1', 'p2'] },
-    { _id: 'av2', projetosAtribuidos: ['p1'] }
+    { _id: 'av2', projetosAtribuidos: ['p1', 'p2'] }
   ];
   const resultado = calcularResultadosFeira({
     projetos,
