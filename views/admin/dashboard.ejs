@@ -1203,12 +1203,10 @@
                 %>
                 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <p class="text-xs text-gray-500"><i class="fas fa-info-circle mr-1"></i>Use as setas na coluna Prioridade para reorganizar os critérios. A primeira posição tem maior prioridade.</p>
-                    <form id="formOrdemDesempate" method="POST" action="/admin/criterios/ordem-desempate" class="m-0">
+                    <form id="formOrdemDesempate" action="/admin/criterios/ordem-desempate" class="m-0">
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                         <input type="hidden" name="feiraId" value="<%= feiraAtual?._id || '' %>">
-                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow hover:bg-blue-700">
-                            <i class="fas fa-save mr-1"></i>Salvar ordem
-                        </button>
+                        <span id="statusOrdemDesempate" role="status" aria-live="polite" class="text-xs font-semibold text-gray-500"><i class="fas fa-check-circle mr-1"></i>Salvo automaticamente</span>
                     </form>
                 </div>
 
@@ -3498,7 +3496,10 @@ function copiarLinkPreCadastro() {
 (function () {
     const form = document.getElementById('formOrdemDesempate');
     const tbody = document.querySelector('[data-criteria-sort-list]');
-    if (!form || !tbody) return;
+    const status = document.getElementById('statusOrdemDesempate');
+    if (!form || !tbody || !status) return;
+
+    let saving = false;
 
     function linhasAtivas() {
         return [...tbody.querySelectorAll('tr[data-criterion-row][data-priority="active"]')];
@@ -3507,18 +3508,13 @@ function copiarLinkPreCadastro() {
     function atualizarTabela() {
         const ativas = linhasAtivas();
         ativas.forEach((row, index) => {
-            const numero = row.querySelector('[data-priority-number]');
-            numero.textContent = index + 1;
-            numero.classList.remove('hidden');
+            row.querySelector('[data-priority-number]').textContent = index + 1;
+            row.querySelector('[data-priority-number]').classList.remove('hidden');
             row.querySelector('[data-ignored-label]').classList.add('hidden');
-            row.querySelector('[data-row-action="up"]').disabled = index === 0;
-            row.querySelector('[data-row-action="down"]').disabled = index === ativas.length - 1;
-            const alternar = row.querySelector('[data-row-action="disable"]');
-            if (alternar) {
-                alternar.dataset.rowAction = 'disable';
-                alternar.innerHTML = '<i class="fas fa-times"></i>';
-                alternar.title = 'Retirar do desempate';
-            }
+            row.querySelector('[data-row-action="up"]').disabled = saving || index === 0;
+            row.querySelector('[data-row-action="down"]').disabled = saving || index === ativas.length - 1;
+            const toggle = row.querySelector('[data-row-action="disable"]');
+            if (toggle) toggle.disabled = saving;
         });
 
         tbody.querySelectorAll('tr[data-criterion-row][data-priority="ignored"]').forEach(row => {
@@ -3526,20 +3522,89 @@ function copiarLinkPreCadastro() {
             row.querySelector('[data-ignored-label]').classList.remove('hidden');
             row.querySelector('[data-row-action="up"]').disabled = true;
             row.querySelector('[data-row-action="down"]').disabled = true;
-            const alternar = row.querySelector('[data-row-action="enable"]');
-            if (alternar) {
-                alternar.dataset.rowAction = 'enable';
-                alternar.innerHTML = '<i class="fas fa-plus"></i>';
-                alternar.title = 'Incluir no desempate';
-            }
+            const toggle = row.querySelector('[data-row-action="enable"]');
+            if (toggle) toggle.disabled = saving;
         });
     }
 
-    tbody.addEventListener('click', event => {
+    function mostrarStatus(tipo, mensagem) {
+        const classes = { salvando: 'text-blue-600', salvo: 'text-green-600', erro: 'text-red-600' };
+        const icones = { salvando: 'fa-spinner fa-spin', salvo: 'fa-check-circle', erro: 'fa-exclamation-circle' };
+        status.className = 'text-xs font-semibold ' + classes[tipo];
+        status.replaceChildren();
+        const icon = document.createElement('i');
+        icon.className = 'fas ' + icones[tipo] + ' mr-1';
+        status.append(icon, document.createTextNode(mensagem));
+    }
+
+    function capturarEstado() {
+        return [...tbody.querySelectorAll('tr[data-criterion-row]')].map(row => ({
+            id: row.dataset.id,
+            priority: row.dataset.priority
+        }));
+    }
+
+    function restaurarEstado(estado) {
+        estado.forEach(item => {
+            const row = [...tbody.querySelectorAll('tr[data-criterion-row]')].find(candidate => candidate.dataset.id === item.id);
+            if (!row) return;
+            row.dataset.priority = item.priority;
+            tbody.appendChild(row);
+            const toggle = row.querySelector('[data-row-action]');
+            if (item.priority === 'active') {
+                toggle.dataset.rowAction = 'disable';
+                toggle.className = 'rounded p-1.5 text-xs text-red-600 hover:bg-red-50';
+                toggle.innerHTML = '<i class="fas fa-times"></i>';
+                toggle.title = 'Retirar do desempate';
+            } else {
+                toggle.dataset.rowAction = 'enable';
+                toggle.className = 'rounded p-1.5 text-xs text-blue-700 hover:bg-blue-50';
+                toggle.innerHTML = '<i class="fas fa-plus"></i>';
+                toggle.title = 'Incluir no desempate';
+            }
+        });
+        atualizarTabela();
+    }
+
+    async function salvarOrdem(estadoAnterior) {
+        saving = true;
+        atualizarTabela();
+        mostrarStatus('salvando', 'Salvando...');
+        const body = new URLSearchParams();
+        body.set('_csrf', form.querySelector('[name="_csrf"]').value);
+        body.set('feiraId', form.querySelector('[name="feiraId"]').value);
+        linhasAtivas().forEach(row => body.append('criteriosPrioridade', row.dataset.id));
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'Falha ao salvar');
+            mostrarStatus('salvo', 'Salvo automaticamente');
+        } catch (error) {
+            console.error('Erro ao salvar ordem de desempate:', error);
+            restaurarEstado(estadoAnterior);
+            mostrarStatus('erro', 'Não foi salvo. Tente novamente.');
+        } finally {
+            saving = false;
+            atualizarTabela();
+        }
+    }
+
+    tbody.addEventListener('click', async event => {
         const button = event.target.closest('[data-row-action]');
-        if (!button) return;
+        if (!button || saving || button.disabled) return;
         const row = button.closest('tr[data-criterion-row]');
         if (!row) return;
+        const estadoAnterior = capturarEstado();
         const action = button.dataset.rowAction;
         const ativas = linhasAtivas();
         const index = ativas.indexOf(row);
@@ -3563,25 +3628,15 @@ function copiarLinkPreCadastro() {
             toggle.className = 'rounded p-1.5 text-xs text-red-600 hover:bg-red-50';
             toggle.innerHTML = '<i class="fas fa-times"></i>';
             toggle.title = 'Retirar do desempate';
-            const firstOtherIgnored = [...tbody.querySelectorAll('tr[data-criterion-row][data-priority="ignored"]')].find(other => other !== row);
-            if (firstOtherIgnored) tbody.insertBefore(row, firstOtherIgnored);
+            const firstIgnored = [...tbody.querySelectorAll('tr[data-criterion-row][data-priority="ignored"]')].find(other => other !== row);
+            if (firstIgnored) tbody.insertBefore(row, firstIgnored);
             else tbody.appendChild(row);
+        } else {
+            return;
         }
-        atualizarTabela();
-    });
 
-    form.addEventListener('submit', () => {
-        form.querySelectorAll('input[name="criteriosPrioridade"]').forEach(input => input.remove());
-        linhasAtivas().forEach(row => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'criteriosPrioridade';
-            input.value = row.dataset.id;
-            form.appendChild(input);
-        });
-        const submit = form.querySelector('button[type="submit"]');
-        submit.disabled = true;
-        submit.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Salvando...';
+        atualizarTabela();
+        await salvarOrdem(estadoAnterior);
     });
 
     atualizarTabela();
