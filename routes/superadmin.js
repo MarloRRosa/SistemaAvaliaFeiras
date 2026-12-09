@@ -502,7 +502,23 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           }
         },
         { $unwind: { path: '$escolaInfo', preserveNullAndEmptyArrays: true } },
-        { $project: { _id: 1, nome: '$categoriaInfo.nome', escolaNome: '$escolaInfo.nome' } }
+        {
+          $lookup: {
+            from: 'feiras',
+            localField: 'categoriaInfo.feira',
+            foreignField: '_id',
+            as: 'feiraInfo'
+          }
+        },
+        { $unwind: { path: '$feiraInfo', preserveNullAndEmptyArrays: true } },
+        {
+          $project: {
+            _id: 1,
+            nome: '$categoriaInfo.nome',
+            escolaNome: '$escolaInfo.nome',
+            feiraNome: '$feiraInfo.nome'
+          }
+        }
       ]);
 
       const categoriaIds = categorias.map(c => c._id).filter(Boolean);
@@ -591,7 +607,7 @@ router.get('/dashboard', verificarSuperAdmin, async (req, res) => {
           });
         }
         projetosComRanking.sort((a, b) => b.mediaGeral - a.mediaGeral);
-        const chaveCategoria = `${categoria.nome || 'Sem Categoria'} — ${categoria.escolaNome || 'Escola não identificada'}`;
+        const chaveCategoria = `${categoria.nome || 'Sem Categoria'} — ${categoria.escolaNome || 'Escola não identificada'} — ${categoria.feiraNome || 'Feira não identificada'}`;
         rankingPorCategoria[chaveCategoria] = projetosComRanking;
       }
       dataForTab.rankingProjetosPorCategoria = rankingPorCategoria;
