@@ -866,7 +866,8 @@
                         <summary><i class="fas fa-exchange-alt mr-2"></i>Trocar feira</summary>
                         <form method="GET" action="/admin/dashboard" class="admin-switch-fair__form">
                             <label for="feiraSelecionada">Selecionar outra feira</label>
-                            <select name="feiraId" id="feiraSelecionada">
+                            <select name="feiraId" id="feiraSelecionada" required>
+                                <option value="" disabled <%= !feiraAtual || !feiraAtual._id ? 'selected' : '' %>>Selecione uma feira</option>
                                 <% feiras.forEach(f => { %>
                                     <option value="<%= f._id %>" <%= feiraAtual._id && feiraAtual._id.toString() === f._id.toString() ? 'selected' : '' %>>
                                         <%= f.nome %> — <%= f.status === 'arquivada' ? 'Arquivada' : 'Ativa' %>
