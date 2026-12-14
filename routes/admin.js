@@ -5556,6 +5556,7 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
                     '/admin/dashboard?tab=relatorios'
                 );
             }
+                    return;
         }
         // =====================================================
         // Carrega os dados e calcula tudo pela fonte centralizada.
@@ -5686,6 +5687,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
                     '/admin/dashboard?tab=relatorios'
                 );
             }
+                    return;
         }
 
         const avaliacoes = await Avaliacao.find({
@@ -6047,6 +6049,7 @@ router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res)
                     '/admin/dashboard?tab=relatorios'
                 );
             }
+                    return;
         }
         // =====================================================
         // BUSCAR PROJETOS COM SEUS CRITÉRIOS
@@ -6370,6 +6373,7 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                     '/admin/dashboard?tab=relatorios'
                 );
             }
+                    return;
         }
         // =====================================================
         // Carrega os dados e calcula tudo pela fonte centralizada.
@@ -6502,6 +6506,7 @@ router.get('/resumo-avaliadores/pdf', verificarAdminEscola, async (req, res) => 
                     '/admin/dashboard?tab=relatorios'
                 );
             }
+                    return;
         }
         // =====================================================
         // BUSCAR AVALIADORES COM PROJETOS ATRIBUÍDOS
