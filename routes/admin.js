@@ -2727,8 +2727,8 @@ function bloquearRelatorioSemDados(req, res, nomeRelatorio, motivo) {
 function validarDadosMinimosRelatorio(req, res, templateName, data) {
     const validacoes = {
         'pdf-resultados': {
-            valido: Array.isArray(data.projetos) && data.projetos.length > 0,
-            mensagem: 'Não há projetos cadastrados nesta feira para gerar o relatório de resultados finais.'
+            valido: Array.isArray(data.projetos) && data.projetos.length > 0 && Number(data.totalAvaliacoes) > 0,
+            mensagem: 'Este relatório precisa de projetos e pelo menos uma avaliação registrada. Confira se a feira já possui esses dados.'
         },
         'pdf-avaliacoes': {
             valido: Array.isArray(data.avaliacoes) && data.avaliacoes.length > 0,
@@ -2739,8 +2739,8 @@ function validarDadosMinimosRelatorio(req, res, templateName, data) {
             mensagem: 'Não há projetos cadastrados nesta feira para verificar avaliações pendentes.'
         },
         'pdf-ranking-categorias': {
-            valido: Number(data.totalProjetos) > 0,
-            mensagem: 'Não há projetos cadastrados nesta feira para montar o ranking por categoria.'
+            valido: Number(data.totalProjetos) > 0 && Number(data.totalAvaliacoes) > 0,
+            mensagem: 'O ranking precisa de projetos e pelo menos uma avaliação registrada nesta feira.'
         },
         'pdf-resumo-avaliadores': {
             valido: Array.isArray(data.avaliadores) && data.avaliadores.length > 0,
@@ -5634,6 +5634,8 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
                 projetos:
                     projetosOrdenados,
 
+                totalAvaliacoes: avaliacoes.length,
+
                 escola
             },
             `resultados-finais_${feiraAtual.nome}`
@@ -6460,6 +6462,7 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                 rankingPorCategoria,
 
                 totalProjetos: projetos.length,
+                totalAvaliacoes: avaliacoes.length,
 
                 escola
             },
@@ -7465,12 +7468,12 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                 .populate('projetosAtribuidos')
                 .lean()
         ]);
-        if (!Array.isArray(projetos) || projetos.length === 0) {
+        if (!Array.isArray(projetos) || projetos.length === 0 || !Array.isArray(avaliacoes) || avaliacoes.length === 0) {
             return bloquearRelatorioSemDados(
                 req,
                 res,
                 'relatorio-consolidado',
-                'Não há projetos cadastrados nesta feira para gerar o relatório consolidado.'
+                'O relatório consolidado precisa de projetos e pelo menos uma avaliação registrada nesta feira.'
             );
         }
 
