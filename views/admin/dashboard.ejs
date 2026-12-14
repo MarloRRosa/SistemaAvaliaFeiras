@@ -1962,6 +1962,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
       id="formRelatorioOffline"
       action="/admin/relatorio/avaliacao-offline/lote"
       method="POST"
+      target="_blank"
     >
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
@@ -3425,7 +3426,7 @@ if (
             //
             // POST /admin/relatorio/avaliacao-offline/lote
             //
-            // O navegador receberá o ZIP como download.
+            // O navegador abrirá um documento para impressão em uma nova aba.
 
 
             setTimeout(() => {
