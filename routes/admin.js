@@ -8272,6 +8272,72 @@ if (req.file && req.file.path) {
   }
 });
 
+// Alteração de senha do administrador autenticado.
+router.post('/minha-conta/alterar-senha', verificarAdminEscola, async (req, res) => {
+  const sessaoAdmin = req.session.adminEscola;
+  const { senhaAtual, novaSenha, confirmarNovaSenha } = req.body;
+
+  const voltarParaConta = () => res.redirect('/admin/dashboard?tab=tab-minha-conta');
+
+  try {
+    if (!sessaoAdmin || !sessaoAdmin.id || !sessaoAdmin.escolaId) {
+      req.flash('error_msg', 'Não foi possível identificar sua conta. Faça login novamente.');
+      return res.redirect('/admin/login');
+    }
+
+    if (!senhaAtual || !novaSenha || !confirmarNovaSenha) {
+      req.flash('error_msg', 'Preencha os três campos de senha.');
+      return voltarParaConta();
+    }
+
+    if (novaSenha.length < 8) {
+      req.flash('error_msg', 'A nova senha deve ter pelo menos 8 caracteres.');
+      return voltarParaConta();
+    }
+
+    if (novaSenha.length > 128) {
+      req.flash('error_msg', 'A nova senha deve ter no máximo 128 caracteres.');
+      return voltarParaConta();
+    }
+
+    if (novaSenha !== confirmarNovaSenha) {
+      req.flash('error_msg', 'A confirmação não corresponde à nova senha.');
+      return voltarParaConta();
+    }
+
+    const admin = await Admin.findOne({
+      _id: sessaoAdmin.id,
+      escolaId: sessaoAdmin.escolaId
+    });
+
+    if (!admin) {
+      req.flash('error_msg', 'Conta administrativa não encontrada.');
+      return voltarParaConta();
+    }
+
+    const senhaAtualValida = await bcrypt.compare(senhaAtual, admin.senha);
+    if (!senhaAtualValida) {
+      req.flash('error_msg', 'A senha atual informada está incorreta.');
+      return voltarParaConta();
+    }
+
+    if (await bcrypt.compare(novaSenha, admin.senha)) {
+      req.flash('error_msg', 'A nova senha precisa ser diferente da senha atual.');
+      return voltarParaConta();
+    }
+
+    admin.senha = await bcrypt.hash(novaSenha, 10);
+    await admin.save();
+
+    req.flash('success_msg', 'Senha alterada com sucesso.');
+    return voltarParaConta();
+  } catch (err) {
+    console.error('Erro ao alterar senha do administrador:', err);
+    req.flash('error_msg', 'Não foi possível alterar sua senha. Tente novamente.');
+    return voltarParaConta();
+  }
+});
+
 router.post('/suporte', async (req, res) => {
   const { mensagem } = req.body;
 
