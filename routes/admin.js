@@ -8187,15 +8187,17 @@ router.get('/pdf-avaliadores/:feiraId', verificarAdminEscola, async (req, res) =
       return res.redirect('/admin/dashboard?tab=relatorios');
     }
 
-    const escolaRelatorio = await Escola.findById(adminEscolaId).select('logo').lean();
-
-    res.render('admin/pdf-avaliadores', {
-      layout: false,
-      titulo: `Relatório de Avaliadores - ${feira.nome}`,
-      feira,
-      logoFeira: feira.logo || (escolaRelatorio && escolaRelatorio.logo) || '',
-      avaliadores
-    });
+    return generatePdfReport(
+      req,
+      res,
+      'pdf-avaliadores',
+      {
+        titulo: `Relatório de Avaliadores - ${feira.nome}`,
+        feira,
+        avaliadores
+      },
+      `relatorio_avaliadores_${feira.nome.replace(/\\s/g, '_')}`
+    );
 
   } catch (err) {
     console.error('Erro ao gerar visualização do relatório de avaliadores:', err);
