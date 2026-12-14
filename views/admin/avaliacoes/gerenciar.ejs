@@ -49,12 +49,13 @@
 </head>
 
 
-<body class="min-h-screen text-gray-800">
+<body class="min-h-screen text-gray-800 <%= embed ? 'bg-gray-50' : '' %>">
 
     <!-- ===================================================== -->
     <!-- CABEÇALHO                                             -->
     <!-- ===================================================== -->
 
+    <% if (!embed) { %>
     <div class="bg-white border-b border-gray-200 shadow-sm">
 
         <div
@@ -108,10 +109,11 @@
         </div>
 
     </div>
+    <% } %>
 
 
     <main
-        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"
+        class="<%= embed ? 'w-full px-3 py-3' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8' %>"
     >
 
 
@@ -346,7 +348,7 @@
 
             <form
                 method="GET"
-                action="/admin/avaliacoes/gerenciar"
+                action="/admin/avaliacoes/gerenciar<%= embed ? '?embed=1' : '' %>"
                 class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"
             >
 
@@ -884,7 +886,7 @@
 
                                                     <form
                                                         method="POST"
-                                                        action="/admin/avaliacoes/<%= avaliacao._id %>/anular"
+                                                        action="/admin/avaliacoes/<%= avaliacao._id %>/anular<%= embed ? '?embed=1' : '' %>"
                                                     >
                                                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
@@ -1002,7 +1004,7 @@
 
                                                 <form
                                                     method="POST"
-                                                    action="/admin/avaliacoes/<%= avaliacao._id %>/restaurar"
+                                                    action="/admin/avaliacoes/<%= avaliacao._id %>/restaurar<%= embed ? '?embed=1' : '' %>"
                                                     onsubmit="return confirm('Deseja restaurar esta avaliação? Ela voltará a participar dos resultados.');"
                                                 >
                                                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
