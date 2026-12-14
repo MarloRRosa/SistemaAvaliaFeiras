@@ -4411,7 +4411,8 @@ router.get('/formulario-pre-cadastro/configurar', verificarAdminEscola, async (r
   res.render('admin/partials/configurar-formulario-pre-cadastro', {
     layout: false,
     camposExtras: camposExtrasFiltrados,
-    success_msg: req.flash('success_msg')
+    success_msg: req.flash('success_msg'),
+    embed: req.query.embed === '1'
   });
 });
 
@@ -4442,7 +4443,9 @@ router.post('/formulario-pre-cadastro/configurar', verificarAdminEscola, async (
   );
 
   req.flash('success_msg', 'Configuração salva com sucesso!');
-  res.redirect('/admin/dashboard?tab=avaliadores');
+  res.redirect(req.query.embed === '1'
+    ? '/admin/formulario-pre-cadastro/configurar?embed=1'
+    : '/admin/dashboard?tab=avaliadores');
 });
 
 router.get('/pre-cadastros', verificarAdminEscola, async (req, res) => {
