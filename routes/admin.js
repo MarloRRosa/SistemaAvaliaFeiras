@@ -4816,7 +4816,11 @@ router.post('/feiras/duplicar', verificarAdminEscola, async (req, res) => {
       escolaId,
       status: 'arquivada',
       inicioFeira: null,
-      fimFeira: null
+      fimFeira: null,
+      // A nova edição herda a identidade visual, mas pode substituí-la
+      // sem modificar a feira original.
+      logo: feiraOriginal.logo || '',
+      logoPublicId: feiraOriginal.logoPublicId || ''
     });
     await novaFeira.save();
 
@@ -4886,26 +4890,39 @@ router.post('/feiras/duplicar', verificarAdminEscola, async (req, res) => {
 });
 
 // Editar Feira (PUT)
-router.post('/feiras/editar', verificarAdminEscola, async (req, res) => {
+router.post('/feiras/editar', verificarAdminEscola, uploadLogo.single('logo'), validarTokenCsrf, async (req, res) => {
   const { feiraId, nome, inicioFeira, fimFeira, status } = req.body;
   const escolaId = req.session.adminEscola.escolaId;
 
   try {
-    await Feira.updateOne(
-      { _id: feiraId, escolaId },
-      {
-        nome,
-        inicioFeira: new Date(inicioFeira),
-        fimFeira: new Date(fimFeira),
-        status
-      }
-    );
+    if (!feiraId || !mongoose.Types.ObjectId.isValid(feiraId)) {
+      req.flash('error_msg', 'Identificador da feira inválido.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+
+    const feira = await Feira.findOne({ _id: feiraId, escolaId });
+    if (!feira) {
+      req.flash('error_msg', 'Feira não encontrada ou não pertence à sua escola.');
+      return res.redirect('/admin/dashboard?tab=feiras');
+    }
+
+    feira.nome = String(nome || '').trim();
+    feira.inicioFeira = inicioFeira ? new Date(inicioFeira) : null;
+    feira.fimFeira = fimFeira ? new Date(fimFeira) : null;
+    feira.status = status === 'ativa' ? 'ativa' : 'arquivada';
+
+    if (req.file && req.file.path) {
+      feira.logo = req.file.path;
+      feira.logoPublicId = req.file.public_id || req.file.filename || '';
+    }
+
+    await feira.save();
     req.flash('success_msg', 'Feira atualizada com sucesso!');
-    res.redirect('/admin/dashboard?tab=feiras');
+    return res.redirect('/admin/dashboard?tab=feiras');
   } catch (err) {
     console.error('Erro ao editar feira:', err);
     req.flash('error_msg', 'Erro ao editar feira. Tente novamente.');
-    res.redirect('/admin/dashboard?tab=feiras');
+    return res.redirect('/admin/dashboard?tab=feiras');
   }
 });
 
