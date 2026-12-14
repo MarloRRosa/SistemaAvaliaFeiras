@@ -14,7 +14,7 @@
     * { box-sizing:border-box; }
     html { min-height:100%; background:var(--bg); }
     body {
-      margin:0; min-height:100vh; padding:28px 16px;
+      margin:0; min-height:100vh; padding:<%= embed ? '0' : '28px 16px' %>;
       color:var(--text); background:radial-gradient(ellipse at 12% 4%,rgba(96,165,250,.16),transparent 34%),radial-gradient(ellipse at 92% 18%,rgba(129,140,248,.13),transparent 32%),linear-gradient(145deg,#eef4ff 0%,#f5f7fc 48%,#edf2fb 100%);
       font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
       -webkit-font-smoothing:antialiased;
@@ -41,8 +41,12 @@
     .toolbar-title span { display:block; margin-top:3px; color:#718096; font-size:11px; }
     .toolbar-actions { display:flex; align-items:center; gap:9px; flex:0 0 auto; }
     .toolbar-actions .btn { min-height:40px; }
-    .page { width:min(100%,960px); margin:28px auto 40px; }
-    .page { width:min(100%,960px); margin:0 auto; }
+    .page { width:<%= embed ? '100%' : 'min(100%,960px)' %>; margin:<%= embed ? '0 auto' : '0 auto' %>; }
+    <% if (embed) { %>
+      .panel { border-radius:12px; box-shadow:none; }
+      .page-header { padding:22px 24px 18px; }
+      .form-body { padding:22px 24px 26px; }
+    <% } %>
     .panel { overflow:hidden; background:rgba(255,255,255,.96); border:1px solid rgba(203,213,225,.9); border-radius:20px; box-shadow:0 18px 48px rgba(30,58,95,.10),0 3px 10px rgba(30,58,95,.04); }
     .page-header { padding:28px 32px 24px; background:linear-gradient(112deg,#f8fbff 0%,#eef4ff 58%,#f4f1ff 100%); border-bottom:1px solid #dbe5f2; }
     .eyebrow { margin:0 0 7px; color:var(--blue); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
@@ -134,7 +138,7 @@
         </div>
       </div>
       <div class="toolbar-actions">
-        <a href="/admin/dashboard" class="btn btn-secondary">Voltar ao painel</a>
+        <% if (!embed) { %><a href="/admin/dashboard?tab=avaliadores" class="btn btn-secondary">Voltar ao painel</a><% } %>
         <button type="submit" form="formCamposExtras" class="btn btn-primary" id="btnSalvar">Salvar formulário</button>
       </div>
     </div>
