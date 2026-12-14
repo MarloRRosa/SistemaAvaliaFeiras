@@ -92,7 +92,7 @@
 
 
                 <a
-                    href="/admin/dashboard?tab=relatorios"
+                    href="/admin/dashboard?tab=relatorios&amp;feiraId=<%= feiraAtual._id %>" target="_top"
                     class="inline-flex items-center justify-center px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg shadow-sm transition"
                 >
 
@@ -348,7 +348,7 @@
 
             <form
                 method="GET"
-                action="/admin/avaliacoes/gerenciar<%= embed ? '?embed=1' : '' %>"
+                action="/admin/avaliacoes/gerenciar<%= embed ? '?embed=1&amp;feiraId=' : '?feiraId=' %><%= feiraAtual._id %>"
                 class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end"
             >
 
@@ -517,7 +517,7 @@
 
 
                     <a
-                        href="/admin/avaliacoes/gerenciar<%= embed ? '?embed=1' : '' %>"
+                        href="/admin/avaliacoes/gerenciar<%= embed ? '?embed=1&amp;feiraId=' : '?feiraId=' %><%= feiraAtual._id %>"
                         class="inline-flex items-center justify-center bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-semibold border border-gray-300"
                         title="Limpar filtros"
                     >
@@ -886,7 +886,7 @@
 
                                                     <form
                                                         method="POST"
-                                                        action="/admin/avaliacoes/<%= avaliacao._id %>/anular<%= embed ? '?embed=1' : '' %>"
+                                                        action="/admin/avaliacoes/<%= avaliacao._id %>/anular<%= embed ? '?embed=1&amp;feiraId=' : '?feiraId=' %><%= feiraAtual._id %>"
                                                     >
                                                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
@@ -1004,7 +1004,7 @@
 
                                                 <form
                                                     method="POST"
-                                                    action="/admin/avaliacoes/<%= avaliacao._id %>/restaurar<%= embed ? '?embed=1' : '' %>"
+                                                    action="/admin/avaliacoes/<%= avaliacao._id %>/restaurar<%= embed ? '?embed=1&amp;feiraId=' : '?feiraId=' %><%= feiraAtual._id %>"
                                                     onsubmit="return confirm('Deseja restaurar esta avaliação? Ela voltará a participar dos resultados.');"
                                                 >
                                                         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
