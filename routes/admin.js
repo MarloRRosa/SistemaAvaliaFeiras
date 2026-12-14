@@ -2713,7 +2713,12 @@ function adicionarMarcaDaguaRelatorio(html, logoUrl) {
 }
 
 function obterFeiraIdDaRequisicao(req) {
-    const candidatos = [req.query?.feiraId, req.params?.feiraId, req.body?.feiraId];
+    const candidatos = [
+        req.query?.feiraId,
+        req.params?.feiraId,
+        req.body?.feiraId,
+        req.session?.adminEscola?.feiraSelecionadaId
+    ];
     const valor = candidatos.find(item => typeof item === 'string' && item.trim());
     return valor ? valor.trim() : '';
 }
@@ -2741,13 +2746,19 @@ async function obterFeiraDoRelatorio(req, escolaId) {
             return null;
         }
         const feira = await Feira.findOne({ _id: feiraId, escolaId }).lean();
-        if (!feira) req.feiraRelatorioErro = 'A feira selecionada não foi encontrada nesta escola.';
+        if (!feira) {
+            req.feiraRelatorioErro = 'A feira selecionada não foi encontrada nesta escola.';
+            return null;
+        }
+        req.session.adminEscola.feiraSelecionadaId = String(feira._id);
         return feira;
     }
 
     const ativas = await Feira.find({ status: 'ativa', escolaId }).select('_id nome').lean();
     if (ativas.length === 1) {
-        return Feira.findOne({ _id: ativas[0]._id, escolaId }).lean();
+        const feira = await Feira.findOne({ _id: ativas[0]._id, escolaId }).lean();
+        if (feira) req.session.adminEscola.feiraSelecionadaId = String(feira._id);
+        return feira;
     }
 
     req.feiraRelatorioErro = ativas.length > 1
@@ -3114,10 +3125,14 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
 
   try {
     const escolaId = req.session.adminEscola.escolaId;
-    const feiraIdSelecionada = typeof req.query.feiraId === 'string'
+    const feiraIdDaUrl = typeof req.query.feiraId === 'string'
       ? req.query.feiraId.trim()
       : '';
-    let feiraAtual;
+    const feiraIdDaSessao = typeof req.session.adminEscola.feiraSelecionadaId === 'string'
+      ? req.session.adminEscola.feiraSelecionadaId.trim()
+      : '';
+    const feiraIdSelecionada = feiraIdDaUrl || feiraIdDaSessao;
+    let feiraAtual = null;
 
     if (feiraIdSelecionada) {
       if (mongoose.Types.ObjectId.isValid(feiraIdSelecionada)) {
@@ -3125,13 +3140,30 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
       }
 
       if (!feiraAtual) {
+        req.session.adminEscola.feiraSelecionadaId = '';
         req.flash(
           'error_msg',
-          'A feira solicitada não foi encontrada nesta escola. Selecione uma edição válida para continuar.'
+          'A feira selecionada não foi encontrada nesta escola. Escolha novamente uma edição válida.'
         );
       }
     } else {
-      feiraAtual = await Feira.findOne({ status: 'ativa', escolaId });
+      // Nunca escolher arbitrariamente uma feira quando há várias ativas.
+      const feirasAtivas = await Feira.find({ status: 'ativa', escolaId })
+        .select('_id nome')
+        .lean();
+
+      if (feirasAtivas.length === 1) {
+        feiraAtual = await Feira.findOne({ _id: feirasAtivas[0]._id, escolaId });
+      } else if (feirasAtivas.length > 1) {
+        req.flash(
+          'error_msg',
+          'Há mais de uma feira ativa. Selecione a edição desejada em “Trocar feira” para continuar.'
+        );
+      }
+    }
+
+    if (feiraAtual?._id) {
+      req.session.adminEscola.feiraSelecionadaId = String(feiraAtual._id);
     }
 
     const feiras = await Feira.find({ escolaId }).sort({ inicioFeira: -1 });
@@ -7447,9 +7479,7 @@ router.get(
 router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraId = typeof req.query.feiraId === 'string'
-            ? req.query.feiraId.trim()
-            : '';
+        const feiraId = obterFeiraIdDaRequisicao(req);
 
         let feiraAtual = null;
 
@@ -7494,10 +7524,14 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                 'error_msg',
                 feiraId
                     ? 'A feira selecionada não foi encontrada ou não pertence à sua escola.'
-                    : 'Nenhuma feira ativa encontrada.'
+                    : 'Nenhuma feira selecionada. Escolha uma edição no painel antes de gerar o relatório.'
             );
             return res.redirect(urlDashboardRelatorios(req));
         }
+
+        // Mantém o contexto escolhido pelo administrador para as próximas telas.
+        req.session.adminEscola.feiraSelecionadaId = String(feiraAtual._id);
+
         // =====================================================
         // BUSCAR DADOS
         // =====================================================
