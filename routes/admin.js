@@ -3106,11 +3106,22 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
 
   try {
     const escolaId = req.session.adminEscola.escolaId;
-    const feiraIdSelecionada = req.query.feiraId;
+    const feiraIdSelecionada = typeof req.query.feiraId === 'string'
+      ? req.query.feiraId.trim()
+      : '';
     let feiraAtual;
 
-    if (feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)) {
-      feiraAtual = await Feira.findOne({ _id: feiraIdSelecionada, escolaId });
+    if (feiraIdSelecionada) {
+      if (mongoose.Types.ObjectId.isValid(feiraIdSelecionada)) {
+        feiraAtual = await Feira.findOne({ _id: feiraIdSelecionada, escolaId });
+      }
+
+      if (!feiraAtual) {
+        req.flash(
+          'error_msg',
+          'A feira solicitada não foi encontrada nesta escola. Selecione uma edição válida para continuar.'
+        );
+      }
     } else {
       feiraAtual = await Feira.findOne({ status: 'ativa', escolaId });
     }
@@ -7427,7 +7438,7 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
         if (feiraId) {
             if (!mongoose.Types.ObjectId.isValid(feiraId)) {
                 req.flash('error_msg', 'Identificador da feira inválido.');
-                return res.redirect('/admin/dashboard?tab=relatorios');
+                return res.redirect(urlDashboardRelatorios(req));
             }
 
             feiraAtual = await Feira.findOne({
@@ -7447,7 +7458,7 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                     'error_msg',
                     'Há mais de uma feira ativa. Selecione a feira desejada no painel antes de gerar o relatório.'
                 );
-                return res.redirect('/admin/dashboard?tab=relatorios');
+                return res.redirect(urlDashboardRelatorios(req));
             }
 
             if (feirasAtivas.length === 1) {
@@ -7465,7 +7476,7 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                     ? 'A feira selecionada não foi encontrada ou não pertence à sua escola.'
                     : 'Nenhuma feira ativa encontrada.'
             );
-            return res.redirect('/admin/dashboard?tab=relatorios');
+            return res.redirect(urlDashboardRelatorios(req));
         }
         // =====================================================
         // BUSCAR DADOS
@@ -7608,9 +7619,7 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
             );
 
 
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
@@ -7625,17 +7634,17 @@ router.get('/relatorio/avaliacao-offline/:feiraId/:avaliadorId', verificarAdminE
     try {
         if (!feiraId || !mongoose.Types.ObjectId.isValid(feiraId)) {
             req.flash('error_msg', 'ID da feira inválido para o relatório.');
-            return res.redirect('/admin/dashboard?tab=relatorios');
+            return res.redirect(urlDashboardRelatorios(req));
         }
         if (!avaliadorId || !mongoose.Types.ObjectId.isValid(avaliadorId)) {
             req.flash('error_msg', 'ID do avaliador inválido para o relatório.');
-            return res.redirect('/admin/dashboard?tab=relatorios');
+            return res.redirect(urlDashboardRelatorios(req));
         }
 
         const feira = await Feira.findOne({ _id: feiraId, escolaId: adminEscolaId }).lean();
         if (!feira) {
             req.flash('error_msg', 'Feira não encontrada ou você não tem permissão para acessá-la.');
-            return res.redirect('/admin/dashboard?tab=relatorios');
+            return res.redirect(urlDashboardRelatorios(req));
         }
         
 
@@ -7646,7 +7655,7 @@ router.get('/relatorio/avaliacao-offline/:feiraId/:avaliadorId', verificarAdminE
         }).lean();
         if (!avaliador) {
             req.flash('error_msg', 'Avaliador não encontrado ou não pertence a esta escola.');
-            return res.redirect('/admin/dashboard?tab=relatorios');
+            return res.redirect(urlDashboardRelatorios(req));
             
         }
 
@@ -7733,7 +7742,7 @@ router.get('/relatorio/avaliacao-offline/:feiraId/:avaliadorId', verificarAdminE
         console.error('Erro ao gerar relatório de avaliação (avaliador específico):', err);
         if (!res.headersSent) {
             req.flash('error_msg', 'Erro ao gerar o relatório. Detalhes: ' + err.message);
-            res.redirect('/admin/dashboard?tab=relatorios');
+            res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
@@ -8384,19 +8393,19 @@ router.get('/relatorio/avaliadores/pdf/:feiraId', verificarAdminEscola, async (r
   try {
     if (!feiraId || !mongoose.Types.ObjectId.isValid(feiraId)) {
       req.flash('error_msg', 'ID da feira inválido para o relatório.');
-      return res.redirect('/admin/dashboard?tab=relatorios');
+      return res.redirect(urlDashboardRelatorios(req));
     }
 
     const feira = await Feira.findOne({ _id: feiraId, escolaId: adminEscolaId }).lean();
     if (!feira) {
       req.flash('error_msg', 'Feira não encontrada.');
-      return res.redirect('/admin/dashboard?tab=relatorios');
+      return res.redirect(urlDashboardRelatorios(req));
     }
 
     const avaliadores = await Avaliador.find({ escolaId: adminEscolaId, feira: feira._id }).lean();
     if (!avaliadores || avaliadores.length === 0) {
       req.flash('error_msg', 'Nenhum avaliador encontrado.');
-      return res.redirect('/admin/dashboard?tab=relatorios');
+      return res.redirect(urlDashboardRelatorios(req));
     }
 
     const formatarData = (dateString) => {
@@ -8423,7 +8432,7 @@ router.get('/relatorio/avaliadores/pdf/:feiraId', verificarAdminEscola, async (r
     console.error('Erro ao gerar relatório de avaliadores:', err);
     if (!res.headersSent) {
       req.flash('error_msg', 'Erro ao gerar relatório: ' + err.message);
-      res.redirect('/admin/dashboard?tab=relatorios');
+      res.redirect(urlDashboardRelatorios(req));
     }
   }
 });
