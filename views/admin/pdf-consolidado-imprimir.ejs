@@ -448,10 +448,6 @@
 
         }
 
-        .print-toolbar { display:flex; justify-content:flex-end; gap:10px; margin:0 0 16px; }
-    .print-toolbar button { border:0; border-radius:6px; padding:10px 16px; background:#0056b3; color:#fff; font-weight:700; cursor:pointer; }
-    .print-toolbar button:last-child { background:#64748b; }
-    @media print { .print-toolbar { display:none !important; } }
         body { position: relative; isolation: isolate; }
         body > :not(.report-watermark) { position: relative; z-index: 1; }
         .report-watermark {
@@ -483,11 +479,6 @@
         <img src="<%= logoFeira %>" alt="">
       </div>
     <% } %>
-
-    <div class="print-toolbar">
-        <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
-        <button type="button" onclick="window.close()">Fechar</button>
-    </div>
 
     <h1>
         Relatório Consolidado - <%= nomeFeira %>
