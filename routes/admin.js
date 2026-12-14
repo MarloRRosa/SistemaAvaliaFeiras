@@ -2892,7 +2892,7 @@ async function generatePdfReport(req, res, templateName, data, filename) {
         console.error(`Erro ao preparar relatório ${filename}:`, err);
         if (!res.headersSent) {
             req.flash('error_msg', `Erro ao preparar relatório ${filename}. Detalhes: ` + err.message);
-            res.redirect('/admin/dashboard?tab=relatorios');
+            res.redirect(urlDashboardRelatorios(req, data.feira?._id || data.feiraAtual?._id || obterFeiraIdDaRequisicao(req)));
         }
     }
 }
