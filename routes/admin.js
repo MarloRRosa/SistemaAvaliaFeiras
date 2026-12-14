@@ -7258,18 +7258,57 @@ router.get(
 router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraId = typeof req.query.feiraId === 'string'
+            ? req.query.feiraId.trim()
+            : '';
+
+        let feiraAtual = null;
+
+        // A feira selecionada no painel sempre tem prioridade.
+        // Nunca escolher outra feira ativa quando o usuário já está
+        // trabalhando em uma edição específica.
+        if (feiraId) {
+            if (!mongoose.Types.ObjectId.isValid(feiraId)) {
+                req.flash('error_msg', 'Identificador da feira inválido.');
+                return res.redirect('/admin/dashboard?tab=relatorios');
+            }
+
+            feiraAtual = await Feira.findOne({
+                _id: feiraId,
+                escolaId
+            }).lean();
+        } else {
+            // Compatibilidade com acessos antigos sem feiraId:
+            // só é seguro usar a feira ativa quando existe exatamente uma.
+            const feirasAtivas = await Feira.find({
+                status: 'ativa',
+                escolaId
+            }).select('_id nome').lean();
+
+            if (feirasAtivas.length > 1) {
+                req.flash(
+                    'error_msg',
+                    'Há mais de uma feira ativa. Selecione a feira desejada no painel antes de gerar o relatório.'
+                );
+                return res.redirect('/admin/dashboard?tab=relatorios');
+            }
+
+            if (feirasAtivas.length === 1) {
+                feiraAtual = await Feira.findOne({
+                    _id: feirasAtivas[0]._id,
+                    escolaId
+                }).lean();
+            }
+        }
+
         if (!feiraAtual) {
             req.flash(
                 'error_msg',
-                'Nenhuma feira ativa encontrada.'
+                feiraId
+                    ? 'A feira selecionada não foi encontrada ou não pertence à sua escola.'
+                    : 'Nenhuma feira ativa encontrada.'
             );
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect('/admin/dashboard?tab=relatorios');
         }
         // =====================================================
         // BUSCAR DADOS
@@ -7321,6 +7360,22 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                 .populate('projetosAtribuidos')
                 .lean()
         ]);
+        // Impede a emissão de um relatório sem projetos.
+        // A verificação acontece antes do cálculo e da renderização do PDF.
+        if (!Array.isArray(projetos) || projetos.length === 0) {
+            console.warn(
+                '[RELATORIO_CONSOLIDADO] Geração bloqueada: feira sem projetos.',
+                { feiraId: String(feiraAtual._id), escolaId: String(escolaId) }
+            );
+            req.flash(
+                'error_msg',
+                `O relatório não foi gerado porque a feira "${feiraAtual.nome}" ainda não possui projetos cadastrados.`
+            );
+            return res.redirect(
+                `/admin/dashboard?tab=relatorios&feiraId=${feiraAtual._id}`
+            );
+        }
+
         // =====================================================
         // MONTAR RESULTADO POR CATEGORIA
         // =====================================================
