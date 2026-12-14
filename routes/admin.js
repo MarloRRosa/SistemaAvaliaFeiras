@@ -8039,13 +8039,13 @@ router.post(
             const primeiro = partes[0];
             const cabecalho = primeiro.split(/<body[^>]*>/i)[0];
             const extrairCorpo = (html) => {
-                const match = html.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i);
+                const match = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
                 if (!match) throw new Error('Corpo do relatório offline não encontrado.');
                 return match[1];
             };
             const conteudo = partes.map((html, index) =>
                 `<section class="avaliador-documento${index ? ' novo-avaliador' : ''}">${extrairCorpo(html)}</section>`
-            ).join('\\n');
+            ).join('\n');
 
             const estilos = `
                 <style>
@@ -8069,7 +8069,7 @@ router.post(
                 <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
                 <button type="button" onclick="window.close()">Fechar</button>
             </div>`;
-            const documento = cabecalho.replace(/<\\/head>/i, `${estilos}</head>`) +
+            const documento = cabecalho.replace(/<\/head>/i, `${estilos}</head>`) +
                 `<body>${barra}${conteudo}</body></html>`;
 
             return res.status(200).type('html').send(documento);
