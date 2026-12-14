@@ -2654,6 +2654,63 @@ router.post(
 // ===========================================
 // ROTAS DE RELATÓRIOS - IMPRESSÃO NO NAVEGADOR
 // ==========================================
+function adicionarMarcaDaguaRelatorio(html, logoUrl) {
+    if (!logoUrl || typeof html !== 'string') return html;
+
+    const logoSeguro = String(logoUrl)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+    const estilos = `
+        <style id="identidade-visual-relatorio">
+            body { position: relative; isolation: isolate; }
+            body > :not(.report-watermark) { position: relative; z-index: 1; }
+            .report-watermark {
+                position: fixed;
+                inset: 0;
+                z-index: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                pointer-events: none;
+            }
+            .report-watermark img {
+                display: block;
+                width: min(58vw, 460px);
+                max-height: 58vh;
+                object-fit: contain;
+                opacity: .055;
+                filter: grayscale(1);
+            }
+            @media print {
+                .report-watermark { position: fixed; }
+                .report-watermark img { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            }
+        </style>
+    `;
+
+    const marca = `
+        <div class="report-watermark" aria-hidden="true">
+            <img src="${logoSeguro}" alt="">
+        </div>
+    `;
+
+    if (/<\\/head>/i.test(html)) {
+        html = html.replace(/<\\/head>/i, `${estilos}</head>`);
+    } else {
+        html = `${estilos}${html}`;
+    }
+
+    if (/<body[^>]*>/i.test(html)) {
+        html = html.replace(/<body([^>]*)>/i, `<body$1>${marca}`);
+    }
+
+    return html;
+}
+
 async function generatePdfReport(req, res, templateName, data, filename) {
     try {
         const escolaId = req.session.adminEscola.escolaId;
@@ -2674,6 +2731,10 @@ async function generatePdfReport(req, res, templateName, data, filename) {
                 return `${day}/${month}/${year}`;
             }
         });
+
+        const feiraDoRelatorio = data.feira || data.feiraAtual || feiraAtual;
+        const logoDoRelatorio = feiraDoRelatorio?.logo || data.logoFeira || escola?.logo || '';
+        html = adicionarMarcaDaguaRelatorio(html, logoDoRelatorio);
 
         // Os relatórios são entregues como HTML; a impressão/PDF fica a cargo do navegador.
         const printStyles = `
@@ -2750,7 +2811,7 @@ async function generatePdfBuffer(
         // RENDERIZAR EJS
         // =====================================================
 
-        const html = await ejs.renderFile(
+        let html = await ejs.renderFile(
             path.join(
                 __dirname,
                 `../views/admin/${templateName}.ejs`
@@ -2760,6 +2821,10 @@ async function generatePdfBuffer(
                 ...data
             }
         );
+
+        const feiraDoRelatorio = data.feira || data.feiraAtual || null;
+        const logoDoRelatorio = feiraDoRelatorio?.logo || data.logoFeira || data.escola?.logo || '';
+        html = adicionarMarcaDaguaRelatorio(html, logoDoRelatorio);
 
 
         // =====================================================
