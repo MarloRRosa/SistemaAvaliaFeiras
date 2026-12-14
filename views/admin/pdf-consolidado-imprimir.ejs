@@ -440,11 +440,33 @@
     .print-toolbar button { border:0; border-radius:6px; padding:10px 16px; background:#0056b3; color:#fff; font-weight:700; cursor:pointer; }
     .print-toolbar button:last-child { background:#64748b; }
     @media print { .print-toolbar { display:none !important; } }
+        body { position: relative; isolation: isolate; }
+        body > :not(.report-watermark) { position: relative; z-index: 1; }
+        .report-watermark {
+            position: fixed; inset: 0; z-index: 0;
+            display: flex; align-items: center; justify-content: center;
+            pointer-events: none; overflow: hidden;
+        }
+        .report-watermark img {
+            width: min(58vw, 460px); max-height: 58vh;
+            object-fit: contain; opacity: .055; filter: grayscale(1);
+        }
+        @media print {
+            .report-watermark { position: fixed; }
+            .report-watermark img { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+        }
+
     </style>
 </head>
 
 
 <body>
+
+    <% if (logoFeira) { %>
+      <div class="report-watermark" aria-hidden="true">
+        <img src="<%= logoFeira %>" alt="">
+      </div>
+    <% } %>
 
     <div class="print-toolbar">
         <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
