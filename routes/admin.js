@@ -2698,8 +2698,9 @@ function adicionarMarcaDaguaRelatorio(html, logoUrl) {
         </div>
     `;
 
-    if (/<\\/head>/i.test(html)) {
-        html = html.replace(/<\\/head>/i, `${estilos}</head>`);
+    const indiceHead = html.toLowerCase().lastIndexOf('</head>');
+    if (indiceHead >= 0) {
+        html = html.slice(0, indiceHead) + estilos + html.slice(indiceHead);
     } else {
         html = `${estilos}${html}`;
     }
