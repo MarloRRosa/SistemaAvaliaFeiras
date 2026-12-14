@@ -3914,9 +3914,7 @@ router.post(
           'Avaliação não encontrada ou não pertence à sua escola.'
         );
 
-        return res.redirect(
-          '/admin/avaliacoes/gerenciar'
-        );
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
@@ -4043,9 +4041,7 @@ router.post(
           'Avaliação não encontrada ou não pertence à sua escola.'
         );
 
-        return res.redirect(
-          '/admin/avaliacoes/gerenciar'
-        );
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
@@ -4059,9 +4055,7 @@ router.post(
           'Esta avaliação não está anulada.'
         );
 
-        return res.redirect(
-          '/admin/avaliacoes/gerenciar'
-        );
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
@@ -4184,9 +4178,7 @@ router.get(
           'Nenhuma feira ativa encontrada para gerenciar avaliações.'
         );
 
-        return res.redirect(
-          '/admin/avaliacoes/gerenciar'
-        );
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
