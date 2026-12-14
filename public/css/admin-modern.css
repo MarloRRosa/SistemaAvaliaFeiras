@@ -859,3 +859,153 @@ body {
   #avaliadores .avaliador-nome { font-size: 13px !important; }
   #avaliadores .acoes-avaliador { gap: 7px; }
 }
+
+/* ==========================================================
+   VISÃO GERAL — RESULTADOS EM CARTÕES NO CELULAR
+   Exibe todos os critérios sem depender da rolagem horizontal.
+   ========================================================== */
+#dashboard-geral .admin-results-mobile-list { display:none; }
+
+@media (max-width: 767px) {
+  #dashboard-geral .admin-results-panel {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    margin-top:16px !important;
+    padding:12px !important;
+    box-sizing:border-box !important;
+  }
+
+  #dashboard-geral .admin-results-table-wrap {
+    display:none !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-list {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:11px !important;
+    width:100% !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card {
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    overflow:hidden !important;
+    border:1px solid #dbe3ee !important;
+    border-radius:11px !important;
+    background:#fff !important;
+    box-shadow:0 2px 7px rgba(15,23,42,.04) !important;
+    box-sizing:border-box !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__head {
+    display:flex !important;
+    align-items:flex-start !important;
+    justify-content:space-between !important;
+    gap:9px !important;
+    padding:11px !important;
+    background:#f5f7fb !important;
+    border-bottom:1px solid #e2e8f0 !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__name {
+    flex:1 1 auto !important;
+    min-width:0 !important;
+    color:#24364b !important;
+    font-size:12px !important;
+    line-height:1.4 !important;
+    font-weight:750 !important;
+    overflow-wrap:anywhere !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__average {
+    flex:0 0 auto !important;
+    min-width:62px !important;
+    padding:6px 8px !important;
+    border:1px solid #f0e2b5 !important;
+    border-radius:8px !important;
+    color:#805b12 !important;
+    background:#fff3c8 !important;
+    text-align:center !important;
+    font-size:14px !important;
+    font-weight:800 !important;
+    font-variant-numeric:tabular-nums !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__average small {
+    display:block !important;
+    margin-bottom:2px !important;
+    color:#987b3c !important;
+    font-size:8px !important;
+    font-weight:700 !important;
+    letter-spacing:.04em !important;
+    text-transform:uppercase !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__meta {
+    display:block !important;
+    padding:7px 11px !important;
+    color:#64748b !important;
+    font-size:10px !important;
+    border-bottom:1px solid #edf1f6 !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criteria {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto !important;
+    width:100% !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion {
+    display:contents !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion-name,
+  #dashboard-geral .admin-results-mobile-card__criterion-value {
+    display:block !important;
+    min-width:0 !important;
+    padding:9px 11px !important;
+    border-bottom:1px solid #f0f3f7 !important;
+    font-size:11px !important;
+    line-height:1.35 !important;
+    box-sizing:border-box !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion-name {
+    color:#475569 !important;
+    overflow-wrap:anywhere !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion-value {
+    min-width:56px !important;
+    color:#315fba !important;
+    text-align:right !important;
+    font-weight:750 !important;
+    font-variant-numeric:tabular-nums !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion-value.is-unused {
+    color:#a0aaba !important;
+    background:#f8fafc !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion-value.is-pending {
+    color:#a66b18 !important;
+    background:#fffaf0 !important;
+    font-style:italic !important;
+    font-weight:600 !important;
+  }
+
+  #dashboard-geral .admin-results-mobile-card__criterion:last-child .admin-results-mobile-card__criterion-name,
+  #dashboard-geral .admin-results-mobile-card__criterion:last-child .admin-results-mobile-card__criterion-value {
+    border-bottom:0 !important;
+  }
+
+  #dashboard-geral .legenda-resultados {
+    display:flex !important;
+    flex-wrap:wrap !important;
+    gap:6px 12px !important;
+    font-size:10px !important;
+  }
+}
