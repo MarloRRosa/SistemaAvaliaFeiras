@@ -7405,18 +7405,56 @@ router.get(
 router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraId = typeof req.query.feiraId === 'string'
+            ? req.query.feiraId.trim()
+            : '';
+
+        let feiraAtual = null;
+
+        // Usa exatamente a feira selecionada no painel.
+        // Não substitui uma edição por outra feira ativa da mesma escola.
+        if (feiraId) {
+            if (!mongoose.Types.ObjectId.isValid(feiraId)) {
+                req.flash('error_msg', 'Identificador da feira inválido.');
+                return res.redirect('/admin/dashboard?tab=relatorios');
+            }
+
+            feiraAtual = await Feira.findOne({
+                _id: feiraId,
+                escolaId
+            }).lean();
+        } else {
+            // Acesso legado sem feiraId: só é seguro quando há uma única
+            // feira ativa. Com mais de uma, exige seleção explícita.
+            const feirasAtivas = await Feira.find({
+                status: 'ativa',
+                escolaId
+            }).select('_id nome').lean();
+
+            if (feirasAtivas.length > 1) {
+                req.flash(
+                    'error_msg',
+                    'Há mais de uma feira ativa. Selecione a feira desejada no painel antes de gerar o relatório.'
+                );
+                return res.redirect('/admin/dashboard?tab=relatorios');
+            }
+
+            if (feirasAtivas.length === 1) {
+                feiraAtual = await Feira.findOne({
+                    _id: feirasAtivas[0]._id,
+                    escolaId
+                }).lean();
+            }
+        }
+
         if (!feiraAtual) {
             req.flash(
                 'error_msg',
-                'Nenhuma feira ativa encontrada.'
+                feiraId
+                    ? 'A feira selecionada não foi encontrada ou não pertence à sua escola.'
+                    : 'Nenhuma feira ativa encontrada.'
             );
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect('/admin/dashboard?tab=relatorios');
         }
         // =====================================================
         // BUSCAR DADOS
@@ -7468,12 +7506,38 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                 .populate('projetosAtribuidos')
                 .lean()
         ]);
-        if (!Array.isArray(projetos) || projetos.length === 0 || !Array.isArray(avaliacoes) || avaliacoes.length === 0) {
+        if (!Array.isArray(projetos) || projetos.length === 0) {
+            console.warn(
+                '[RELATORIO_CONSOLIDADO] Geração bloqueada: feira sem projetos.',
+                {
+                    feiraId: String(feiraAtual._id),
+                    feiraNome: feiraAtual.nome,
+                    escolaId: String(escolaId)
+                }
+            );
             return bloquearRelatorioSemDados(
                 req,
                 res,
                 'relatorio-consolidado',
-                'O relatório consolidado precisa de projetos e pelo menos uma avaliação registrada nesta feira.'
+                `A feira "${feiraAtual.nome}" ainda não possui projetos cadastrados. O relatório não foi gerado.`
+            );
+        }
+
+        if (!Array.isArray(avaliacoes) || avaliacoes.length === 0) {
+            console.warn(
+                '[RELATORIO_CONSOLIDADO] Geração bloqueada: feira sem avaliações.',
+                {
+                    feiraId: String(feiraAtual._id),
+                    feiraNome: feiraAtual.nome,
+                    escolaId: String(escolaId),
+                    totalProjetos: projetos.length
+                }
+            );
+            return bloquearRelatorioSemDados(
+                req,
+                res,
+                'relatorio-consolidado',
+                `A feira "${feiraAtual.nome}" possui projetos, mas ainda não tem avaliações registradas. O relatório não foi gerado.`
             );
         }
 
