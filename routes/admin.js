@@ -2724,6 +2724,14 @@ function urlDashboardRelatorios(req, feiraId = obterFeiraIdDaRequisicao(req)) {
         : '/admin/dashboard?tab=relatorios';
 }
 
+function urlGerenciarAvaliacoes(req) {
+    const parametros = [];
+    if (req.query?.embed === '1') parametros.push('embed=1');
+    const feiraId = obterFeiraIdDaRequisicao(req);
+    if (feiraId) parametros.push(`feiraId=${encodeURIComponent(feiraId)}`);
+    return `/admin/avaliacoes/gerenciar${parametros.length ? '?' + parametros.join('&') : ''}`;
+}
+
 async function obterFeiraDoRelatorio(req, escolaId) {
     const feiraId = obterFeiraIdDaRequisicao(req);
 
@@ -4057,7 +4065,7 @@ router.post(
         'error_msg',
         'ID da avaliação inválido.'
       );
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
     }
     // --------------------------------------------------------
     // MOTIVO É OBRIGATÓRIO
@@ -4071,7 +4079,7 @@ router.post(
         'Informe o motivo da anulação da avaliação.'
       );
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
     }
 
     try {
@@ -4095,7 +4103,7 @@ router.post(
           'Avaliação não encontrada ou não pertence à sua escola.'
         );
 
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
 
@@ -4108,7 +4116,7 @@ router.post(
 
       if (!feiraValida || !projetoValido || !avaliadorValido) {
         req.flash('error_msg', 'A avaliação possui vínculos inconsistentes. Nenhuma alteração foi realizada.');
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
       // Atualização condicional: duas requisições simultâneas não anulam
@@ -4135,7 +4143,7 @@ router.post(
 
       if (!avaliacaoAtualizada) {
         req.flash('error_msg', 'A avaliação já foi alterada por outra operação. Atualize a página e tente novamente.');
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
 
@@ -4149,7 +4157,7 @@ router.post(
         'Avaliação anulada com sucesso. O registro foi mantido no histórico.'
       );
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
 
 
     } catch (err) {
@@ -4165,7 +4173,7 @@ router.post(
         err.message
       );
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
     }
   }
 );
@@ -4199,7 +4207,7 @@ router.post(
         'ID da avaliação inválido.'
       );
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
     }
 
 
@@ -4222,7 +4230,7 @@ router.post(
           'Avaliação não encontrada ou não pertence à sua escola.'
         );
 
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
 
@@ -4236,7 +4244,7 @@ router.post(
           'Esta avaliação não está anulada.'
         );
 
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
 
@@ -4250,7 +4258,7 @@ router.post(
 
       if (!feiraValida || !projetoValido || !avaliadorValido) {
         req.flash('error_msg', 'A avaliação possui vínculos inconsistentes. Não é possível restaurá-la.');
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
       // A restauração também é condicional para evitar concorrência.
@@ -4272,7 +4280,7 @@ router.post(
 
       if (!avaliacaoRestaurada) {
         req.flash('error_msg', 'A avaliação já foi alterada por outra operação. Atualize a página e tente novamente.');
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+        return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
 
@@ -4286,7 +4294,7 @@ router.post(
         'Avaliação restaurada com sucesso e voltou a ser considerada válida.'
       );
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
 
 
     } catch (err) {
@@ -4302,7 +4310,7 @@ router.post(
         err.message
       );
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
     }
   }
 );
@@ -4345,21 +4353,20 @@ router.get(
       // BUSCAR FEIRA ATIVA DA ESCOLA
       // --------------------------------------------------------
 
-      const feiraAtual =
-        await Feira.findOne({
-          status: 'ativa',
-          escolaId
-        }).lean();
-
+      const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
 
       if (!feiraAtual) {
+        const mensagem = req.feiraRelatorioErro ||
+          'Não foi possível identificar a feira para gerenciar avaliações.';
+        console.warn('[GERENCIAR_AVALIACOES] Acesso bloqueado:', {
+          escolaId: String(escolaId),
+          feiraId: obterFeiraIdDaRequisicao(req) || null,
+          motivo: mensagem
+        });
 
-        req.flash(
-          'error_msg',
-          'Nenhuma feira ativa encontrada para gerenciar avaliações.'
+        return res.status(400).send(
+          `<main style="font-family:Arial,sans-serif;max-width:680px;margin:40px auto;padding:24px;border:1px solid #fecaca;border-radius:12px;color:#991b1b;background:#fef2f2"><h2 style="margin:0 0 8px">Não foi possível carregar as avaliações</h2><p>${mensagem}</p><a href="${urlDashboardRelatorios(req)}">Voltar ao painel</a></main>`
         );
-
-        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
@@ -4573,7 +4580,7 @@ router.get(
       );
 
 
-      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
+      return res.redirect(urlGerenciarAvaliacoes(req));
     }
   }
 );
