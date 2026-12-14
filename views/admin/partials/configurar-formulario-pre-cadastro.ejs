@@ -119,11 +119,17 @@
       .action-group .btn { width:100%; }
       .save-status { width:100%; text-align:center; }
     }
+    .embedded { padding:0; background:#fff; }
+    .embedded .editor-toolbar { display:none; }
+    .embedded .page { width:100%; margin:0; }
+    .embedded .panel { border-radius:12px; box-shadow:none; }
+    .embedded .page-header { padding:22px 26px 18px; }
+    .embedded .form-body { padding:22px 26px 26px; }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; animation:none !important; } }
   </style>
 </head>
-<body>
-  <div class="editor-toolbar">
+<body class="<%= embed ? 'embedded' : '' %>">
+  <div class="editor-toolbar <%= embed ? 'embedded-toolbar' : '' %>">
     <div class="editor-toolbar-inner">
       <div class="toolbar-brand">
         <span class="toolbar-mark" aria-hidden="true">A</span>
@@ -133,7 +139,7 @@
         </div>
       </div>
       <div class="toolbar-actions">
-        <a href="/admin/dashboard?tab=avaliadores" class="btn btn-secondary">Voltar ao painel</a>
+        <% if (!embed) { %><a href="/admin/dashboard?tab=avaliadores" class="btn btn-secondary">Voltar ao painel</a><% } %>
         <button type="submit" form="formCamposExtras" class="btn btn-primary" id="btnSalvar">Salvar formulário</button>
       </div>
     </div>
