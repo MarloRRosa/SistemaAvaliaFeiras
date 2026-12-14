@@ -7347,36 +7347,15 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
         // GERAR PDF
         // =====================================================
 
-        await generatePdfReport(
-            req,
-            res,
-            'pdf-consolidado',
-            {
-
-                titulo:
-                    'Relatório Consolidado de Avaliações',
-
-                nomeFeira:
-                    feiraAtual.nome,
-
-                /*
-                 * Mantido para compatibilidade com o EJS.
-                 *
-                 * NÃO significa que todos esses critérios
-                 * entram no cálculo.
-                 */
-                criteriosOficiais,
-
-                relatorioFinalPorProjeto,
-
-                escola:
-                    escola || {
-                        nome:
-                            'Nome da Escola'
-                    }
-            },
-            `relatorio_consolidado_${feiraAtual.nome}`
-        );
+        // Renderiza no navegador e usa a impressão nativa, sem iniciar Chromium no servidor.
+        return res.render('admin/pdf-consolidado-imprimir', {
+            layout: false,
+            titulo: 'Relatório Consolidado de Avaliações',
+            nomeFeira: feiraAtual.nome,
+            criteriosOficiais,
+            relatorioFinalPorProjeto,
+            escola: escola || { nome: 'Nome da Escola' }
+        });
 
 
     } catch (err) {
