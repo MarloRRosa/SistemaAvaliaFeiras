@@ -1301,13 +1301,27 @@
         <button onclick="copiarLinkPreCadastro()" class="btn-hover-effect bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md">
             <i class="fas fa-link mr-2"></i>Copiar Link de Pré-Cadastro
         </button>
-        <a href="/admin/formulario-pre-cadastro/configurar" class="btn-hover-effect bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md">
+        <button type="button" data-open-avaliadores-tool="formulario" class="btn-hover-effect bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md">
             <i class="fas fa-edit mr-2"></i>Ver e Editar Formulário
-        </a>
-        <a href="/admin/avaliadores/convites" style="display:inline-flex;align-items:center;background:linear-gradient(to right,#059669,#047857);color:#fff;padding:0.625rem 1.25rem;border-radius:0.5rem;font-weight:600;box-shadow:0 2px 5px rgba(0,0,0,.15);text-decoration:none;position:relative;z-index:1;">
+        </button>
+        <button type="button" data-open-avaliadores-tool="convites" class="btn-hover-effect text-white font-semibold py-2.5 px-5 rounded-lg shadow-md" style="background:linear-gradient(to right,#059669,#047857);">
             <i class="fas fa-user-plus mr-2"></i><span>Convidar avaliadores de edição anterior</span>
-        </a>
+        </button>
     </div>
+
+    <!-- Ferramentas internas da área de avaliadores -->
+    <section id="painel-ferramenta-avaliadores" class="hidden mb-6 rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 bg-slate-50">
+            <div>
+                <h3 id="titulo-ferramenta-avaliadores" class="font-bold text-slate-800">Ferramenta de avaliadores</h3>
+                <p id="descricao-ferramenta-avaliadores" class="text-sm text-slate-500">Esta área abre dentro do painel.</p>
+            </div>
+            <button type="button" id="fechar-ferramenta-avaliadores" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                <i class="fas fa-arrow-left"></i> Voltar para avaliadores
+            </button>
+        </div>
+        <iframe id="iframe-ferramenta-avaliadores" title="Ferramenta de avaliadores" class="block w-full border-0 bg-white" style="height: min(1100px, 82vh); min-height: 760px;" loading="lazy"></iframe>
+    </section>
 
     <!-- Subabas -->
     <div class="flex gap-2 mb-6 bg-gray-100 p-1 rounded-lg">
@@ -1534,10 +1548,6 @@
     <!-- Conteúdo: Pré-Cadastros -->
     <div id="sub-pre-cadastros" class="subtab-content hidden">
         <%- include('partials/avaliadores-pre-cadastro', { preCadastros }) %>
-    </div>
-
-    <div id="sub-configurar-pre-cadastro" class="subtab-content hidden">
-        <%- include('partials/configurar-formulario-pre-cadastro', { camposExtras }) %>
     </div>
 
     <!-- Modal melhorado -->
@@ -2890,6 +2900,51 @@ document.addEventListener('DOMContentLoaded', () => {
         const tabId = activateTab(tabFromUrl || defaultTab);
         localStorage.setItem('activeTab', tabId);
     });
+
+    // Ferramentas auxiliares permanecem dentro da área de Avaliadores.
+    const painelFerramenta = document.getElementById('painel-ferramenta-avaliadores');
+    const iframeFerramenta = document.getElementById('iframe-ferramenta-avaliadores');
+    const botoesFerramenta = document.querySelectorAll('[data-open-avaliadores-tool]');
+    const subabasAvaliadores = document.querySelector('.subtab-btn')?.closest('.flex.gap-2.mb-6');
+    const conteudosSubabasAvaliadores = document.querySelectorAll('#sub-avaliadores-cadastrados, #sub-pre-cadastros');
+    const tituloFerramenta = document.getElementById('titulo-ferramenta-avaliadores');
+    const descricaoFerramenta = document.getElementById('descricao-ferramenta-avaliadores');
+
+    const fecharFerramentaAvaliadores = () => {
+        painelFerramenta.classList.add('hidden');
+        iframeFerramenta.removeAttribute('src');
+        if (subabasAvaliadores) subabasAvaliadores.classList.remove('hidden');
+        const subabaAtiva = document.querySelector('.subtab-btn.active')?.dataset.subtab || 'sub-avaliadores-cadastrados';
+        conteudosSubabasAvaliadores.forEach(el => el.classList.toggle('hidden', el.id !== subabaAtiva));
+    };
+
+    botoesFerramenta.forEach(botao => {
+        botao.addEventListener('click', () => {
+            const ferramentas = {
+                formulario: {
+                    titulo: 'Formulário de pré-cadastro',
+                    descricao: 'Configure as perguntas que serão apresentadas aos novos avaliadores.',
+                    src: '/admin/formulario-pre-cadastro/configurar?embed=1'
+                },
+                convites: {
+                    titulo: 'Convites de avaliadores de edições anteriores',
+                    descricao: 'Selecione avaliadores de uma edição anterior e acompanhe as respostas aos convites.',
+                    src: '/admin/avaliadores/convites?embed=1'
+                }
+            };
+            const ferramenta = ferramentas[botao.dataset.openAvaliadoresTool];
+            if (!ferramenta) return;
+            tituloFerramenta.textContent = ferramenta.titulo;
+            descricaoFerramenta.textContent = ferramenta.descricao;
+            iframeFerramenta.src = ferramenta.src;
+            if (subabasAvaliadores) subabasAvaliadores.classList.add('hidden');
+            conteudosSubabasAvaliadores.forEach(el => el.classList.add('hidden'));
+            painelFerramenta.classList.remove('hidden');
+            painelFerramenta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+
+    document.getElementById('fechar-ferramenta-avaliadores')?.addEventListener('click', fecharFerramentaAvaliadores);
 
     // A linha do tempo permanece informativa; a navegação é feita pelo menu lateral.
 
