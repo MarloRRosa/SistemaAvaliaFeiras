@@ -2843,30 +2843,35 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabContents = document.querySelectorAll('.tab-content');
     const overlay = document.getElementById('overlay');
 
-    // Função para ativar a aba
+    // Função para ativar a aba, validando se ela realmente existe
+    const defaultTab = document.getElementById('dashboard-geral')
+        ? 'dashboard-geral'
+        : (tabLinks[0]?.dataset.tab || tabContents[0]?.id);
+
+    const resolveTab = (tabId) => {
+        const existeLink = Array.from(tabLinks).some(link => link.dataset.tab === tabId);
+        const existeConteudo = Array.from(tabContents).some(content => content.id === tabId);
+        return existeLink && existeConteudo ? tabId : defaultTab;
+    };
+
     const activateTab = (tabId) => {
-        tabLinks.forEach(link => link.classList.remove('active'));
-        tabContents.forEach(content => content.classList.add('hidden'));
-
-        const activeLink = document.querySelector(`.sidebar-link[data-tab="${tabId}"]`);
-        const activeContent = document.getElementById(tabId);
-
-        if (activeLink) activeLink.classList.add('active');
-        if (activeContent) activeContent.classList.remove('hidden');
+        const validTabId = resolveTab(tabId);
+        tabLinks.forEach(link => link.classList.toggle('active', link.dataset.tab === validTabId));
+        tabContents.forEach(content => content.classList.toggle('hidden', content.id !== validTabId));
+        return validTabId;
     };
 
     // Abas + URL persistência
     const urlParams = new URLSearchParams(window.location.search);
     const initialTabFromUrl = urlParams.get('tab');
     const savedTab = localStorage.getItem('activeTab');
-    const initialTab = initialTabFromUrl || savedTab || 'dashboard-geral';
-    activateTab(initialTab);
+    const initialTab = activateTab(initialTabFromUrl || savedTab || defaultTab);
+    localStorage.setItem('activeTab', initialTab);
 
     tabLinks.forEach(link => {
         link.addEventListener('click', (event) => {
             event.preventDefault();
-            const tabId = link.dataset.tab;
-            activateTab(tabId);
+            const tabId = activateTab(link.dataset.tab);
             localStorage.setItem('activeTab', tabId);
             const newUrl = new URL(window.location.href);
             newUrl.searchParams.set('tab', tabId);
@@ -2877,6 +2882,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 closeSidebarMobile();
             }
         });
+    });
+
+    // Mantém a aba sincronizada ao usar Voltar/Avançar do navegador
+    window.addEventListener('popstate', () => {
+        const tabFromUrl = new URLSearchParams(window.location.search).get('tab');
+        const tabId = activateTab(tabFromUrl || defaultTab);
+        localStorage.setItem('activeTab', tabId);
     });
 
     // A linha do tempo permanece informativa; a navegação é feita pelo menu lateral.
