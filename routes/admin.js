@@ -8020,221 +8020,59 @@ router.post(
             }
 
 
-            // =================================================
-            // APENAS UM AVALIADOR
-            // =================================================
-
-            if (
-                avaliadoresOrdenados.length === 1
-            ) {
-
-                const avaliador =
-                    avaliadoresOrdenados[0];
-
-
-                const dados =
-                    await prepararRelatorioAvaliador(
-                        avaliador
-                    );
-
-
-                const nomeAvaliador =
-                    limparNomeArquivo(
-                        avaliador.nome
-                    );
-
-
-                const prefixo =
-                    somenteCapa
-                        ? 'capa_offline'
-                        : 'avaliacao_offline';
-
-
-                const filename =
-                    `${prefixo}_${nomeAvaliador}`;
-
-
-                const pdfBuffer =
-                    await generatePdfBuffer(
-
-                        'relatorio_offline',
-
-                        dados,
-
-                        filename
-                    );
-
-
-                res.setHeader(
-                    'Content-Type',
-                    'application/pdf'
+            // Um único documento HTML para impressão, mesmo quando há vários avaliadores.
+            // Cada avaliador começa em uma nova página e mantém as quebras
+            // internas do template (capa, projetos e assinatura).
+            const partes = [];
+            for (const avaliador of avaliadoresOrdenados) {
+                const dados = await prepararRelatorioAvaliador(avaliador);
+                const html = await ejs.renderFile(
+                    path.join(__dirname, '../views/admin/relatorio_offline.ejs'),
+                    { layout: false, ...dados }
                 );
-
-
-                res.setHeader(
-                    'Content-Disposition',
-                    `attachment; filename="${filename}.pdf"`
-                );
-
-
-                return res.send(
-                    pdfBuffer
-                );
+                partes.push(html);
             }
 
+            // O template original é um documento HTML completo.
+            // Aproveitamos o HEAD do primeiro e somente o BODY dos demais,
+            // evitando documentos HTML aninhados e preservando o CSS original.
+            const primeiro = partes[0];
+            const cabecalho = primeiro.split(/<body[^>]*>/i)[0];
+            const extrairCorpo = (html) => {
+                const match = html.match(/<body[^>]*>([\\s\\S]*?)<\\/body>/i);
+                if (!match) throw new Error('Corpo do relatório offline não encontrado.');
+                return match[1];
+            };
+            const conteudo = partes.map((html, index) =>
+                `<section class="avaliador-documento${index ? ' novo-avaliador' : ''}">${extrairCorpo(html)}</section>`
+            ).join('\\n');
 
-            // =================================================
-            // VÁRIOS AVALIADORES -> ZIP
-            // =================================================
-
-            const nomeFeira =
-                limparNomeArquivo(
-                    feira.nome
-                );
-
-
-            const prefixoZip =
-                somenteCapa
-                    ? 'capas_offline'
-                    : 'relatorios_offline';
-
-
-            const nomeZip =
-                `${prefixoZip}_${nomeFeira}.zip`;
-
-
-            res.setHeader(
-                'Content-Type',
-                'application/zip'
-            );
-
-
-            res.setHeader(
-                'Content-Disposition',
-                `attachment; filename="${nomeZip}"`
-            );
-
-
-            // =================================================
-            // CRIAR ZIP
-            // =================================================
-
-            const archive = new ZipArchive({
-                zlib: {
-                    level: 9
-                }
-            });
-
-
-            // Total de bytes escritos
-            archive.on(
-                'warning',
-                err => {
-
-                    if (
-                        err.code ===
-                        'ENOENT'
-                    ) {
-
-                        console.warn(
-                            'Aviso ao gerar ZIP:',
-                            err
-                        );
-
-                    } else {
-
-                        console.error(
-                            'Aviso crítico no ZIP:',
-                            err
-                        );
+            const estilos = `
+                <style>
+                    @page { size: A4 portrait; margin: 12mm; }
+                    @media print {
+                        body { margin: 0 !important; }
+                        .offline-toolbar { display: none !important; }
+                        .novo-avaliador { break-before: page; page-break-before: always; }
                     }
-                }
-            );
-
-
-            archive.on(
-                'error',
-                err => {
-
-                    console.error(
-                        'Erro no arquivo ZIP:',
-                        err
-                    );
-
-
-                    if (!res.destroyed) {
-
-                        res.destroy(
-                            err
-                        );
+                    .offline-toolbar {
+                        display: flex; justify-content: flex-end; gap: 10px;
+                        padding: 12px; background: #f1f5f9;
                     }
-                }
-            );
-
-
-            archive.pipe(
-                res
-            );
-
-
-            // =================================================
-            // GERAR PDF PARA CADA AVALIADOR
-            // =================================================
-
-            for (
-                const avaliador
-                of avaliadoresOrdenados
-            ) {
-
-                const dados =
-                    await prepararRelatorioAvaliador(
-                        avaliador
-                    );
-
-
-                const nomeAvaliador =
-                    limparNomeArquivo(
-                        avaliador.nome
-                    );
-
-
-                const prefixo =
-                    somenteCapa
-                        ? 'capa'
-                        : 'avaliacao_offline';
-
-
-                const filename =
-                    `${prefixo}_${nomeAvaliador}`;
-
-
-                const pdfBuffer =
-                    await generatePdfBuffer(
-
-                        'relatorio_offline',
-
-                        dados,
-
-                        filename
-                    );
-
-
-                archive.append(
-                    pdfBuffer,
-                    {
-                        name:
-                            `${filename}.pdf`
+                    .offline-toolbar button {
+                        padding: 10px 16px; background: #0056b3; color: white;
+                        border: 0; border-radius: 6px; cursor: pointer;
                     }
-                );
-            }
+                    .offline-toolbar button:last-child { background: #64748b; }
+                </style>`;
+            const barra = `<div class="offline-toolbar">
+                <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
+                <button type="button" onclick="window.close()">Fechar</button>
+            </div>`;
+            const documento = cabecalho.replace(/<\\/head>/i, `${estilos}</head>`) +
+                `<body>${barra}${conteudo}</body></html>`;
 
-
-            // =================================================
-            // FINALIZAR ZIP
-            // =================================================
-
-            await archive.finalize();
-
+            return res.status(200).type('html').send(documento);
 
         } catch (err) {
 
