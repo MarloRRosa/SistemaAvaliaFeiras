@@ -5556,7 +5556,7 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
                     '/admin/dashboard?tab=relatorios'
                 );
             }
-                    return;
+            return;
         }
         // =====================================================
         // Carrega os dados e calcula tudo pela fonte centralizada.
@@ -5687,7 +5687,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
                     '/admin/dashboard?tab=relatorios'
                 );
             }
-                    return;
+            return;
         }
 
         const avaliacoes = await Avaliacao.find({
@@ -6049,7 +6049,7 @@ router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res)
                     '/admin/dashboard?tab=relatorios'
                 );
             }
-                    return;
+            return;
         }
         // =====================================================
         // BUSCAR PROJETOS COM SEUS CRITÉRIOS
@@ -6373,7 +6373,7 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                     '/admin/dashboard?tab=relatorios'
                 );
             }
-                    return;
+            return;
         }
         // =====================================================
         // Carrega os dados e calcula tudo pela fonte centralizada.
@@ -6506,7 +6506,7 @@ router.get('/resumo-avaliadores/pdf', verificarAdminEscola, async (req, res) => 
                     '/admin/dashboard?tab=relatorios'
                 );
             }
-                    return;
+            return;
         }
         // =====================================================
         // BUSCAR AVALIADORES COM PROJETOS ATRIBUÍDOS
@@ -8175,6 +8175,16 @@ router.post(
             const partes = [];
             for (const avaliador of avaliadoresOrdenados) {
                 const dados = await prepararRelatorioAvaliador(avaliador);
+
+                if (!somenteCapa && (!Array.isArray(dados.projetos) || dados.projetos.length === 0)) {
+                    return bloquearRelatorioSemDados(
+                        req,
+                        res,
+                        'relatorio-offline-lote',
+                        `O avaliador ${avaliador.nome || 'selecionado'} não possui projetos atribuídos nesta feira. Nenhum relatório do lote foi gerado.`
+                    );
+                }
+
                 const html = await ejs.renderFile(
                     path.join(__dirname, '../views/admin/relatorio_offline.ejs'),
                     { layout: false, ...dados }
