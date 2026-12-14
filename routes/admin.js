@@ -7794,9 +7794,7 @@ router.post(
                     'Feira inválida.'
                 );
 
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
 
 
@@ -7871,9 +7869,7 @@ router.post(
                     'Feira não encontrada.'
                 );
 
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
 
 
@@ -7916,9 +7912,7 @@ router.post(
                     'Nenhum avaliador válido foi encontrado.'
                 );
 
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
 
 
@@ -8300,11 +8294,16 @@ router.post(
                         padding: 10px 16px; background: #0056b3; color: white;
                         border: 0; border-radius: 6px; cursor: pointer;
                     }
-                    .offline-toolbar button:last-child { background: #64748b; }
+                    .offline-return-link {
+                        display: inline-flex; align-items: center; padding: 10px 16px;
+                        background: #334155; color: #fff; border-radius: 6px;
+                        font-weight: 700; text-decoration: none;
+                    }
                 </style>`;
+            const urlRetornoOffline = urlDashboardRelatorios(req, String(feira._id));
             const barra = `<div class="offline-toolbar">
+                <a href="${urlRetornoOffline}" class="offline-return-link">Voltar ao sistema</a>
                 <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
-                <button type="button" onclick="window.close()">Fechar</button>
             </div>`;
             const documento = cabecalho.replace(/<\/head>/i, `${estilos}</head>`) +
                 `<body>${barra}${conteudo}</body></html>`;
@@ -8328,9 +8327,7 @@ router.post(
                 );
 
 
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
         }
     }
