@@ -299,8 +299,7 @@ router.get('/recuperar-senha', (req, res) => {
     titulo: 'Recuperar Senha',
     layout: 'layouts/public',
     error_msg: req.flash('error_msg'),
-    success_msg: req.flash('success_msg'),
-    embed: req.query.embed === '1'
+    success_msg: req.flash('success_msg')
   });
 });
 
@@ -4443,9 +4442,7 @@ router.post('/formulario-pre-cadastro/configurar', verificarAdminEscola, async (
   );
 
   req.flash('success_msg', 'Configuração salva com sucesso!');
-  res.redirect(req.query.embed === '1'
-    ? '/admin/formulario-pre-cadastro/configurar?embed=1'
-    : '/admin/dashboard?tab=avaliadores');
+  res.redirect('/admin/dashboard?tab=avaliadores');
 });
 
 router.get('/pre-cadastros', verificarAdminEscola, async (req, res) => {
