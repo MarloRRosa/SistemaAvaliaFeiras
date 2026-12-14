@@ -2712,8 +2712,65 @@ function adicionarMarcaDaguaRelatorio(html, logoUrl) {
     return html;
 }
 
+function bloquearRelatorioSemDados(req, res, nomeRelatorio, motivo) {
+    const escolaId = req.session?.adminEscola?.escolaId || 'sem-escola';
+    console.warn(
+        `[RELATORIO_BLOQUEADO] ${new Date().toISOString()} | escola=${escolaId} | relatorio=${nomeRelatorio} | motivo=${motivo}`
+    );
+    req.flash('error_msg', motivo);
+    if (!res.headersSent) {
+        return res.redirect('/admin/dashboard?tab=relatorios');
+    }
+    return false;
+}
+
+function validarDadosMinimosRelatorio(req, res, templateName, data) {
+    const validacoes = {
+        'pdf-resultados': {
+            valido: Array.isArray(data.projetos) && data.projetos.length > 0,
+            mensagem: 'Não há projetos cadastrados nesta feira para gerar o relatório de resultados finais.'
+        },
+        'pdf-avaliacoes': {
+            valido: Array.isArray(data.avaliacoes) && data.avaliacoes.length > 0,
+            mensagem: 'Ainda não existem avaliações registradas nesta feira para gerar este relatório.'
+        },
+        'pdf-projetos-sem-avaliacao': {
+            valido: Number(data.totalProjetos) > 0,
+            mensagem: 'Não há projetos cadastrados nesta feira para verificar avaliações pendentes.'
+        },
+        'pdf-ranking-categorias': {
+            valido: Number(data.totalProjetos) > 0,
+            mensagem: 'Não há projetos cadastrados nesta feira para montar o ranking por categoria.'
+        },
+        'pdf-resumo-avaliadores': {
+            valido: Array.isArray(data.avaliadores) && data.avaliadores.length > 0,
+            mensagem: 'Não existem avaliadores cadastrados nesta feira para gerar o resumo.'
+        },
+        'pdf-resumo-projetos': {
+            valido: Array.isArray(data.projetos) && data.projetos.length > 0,
+            mensagem: 'Não há projetos cadastrados nesta feira para gerar o resumo.'
+        },
+        'pdf-avaliadores': {
+            valido: Array.isArray(data.avaliadores) && data.avaliadores.length > 0,
+            mensagem: 'Não existem avaliadores cadastrados nesta feira para gerar o relatório.'
+        },
+        'relatorio_offline': {
+            valido: Array.isArray(data.projetos) && data.projetos.length > 0,
+            mensagem: 'Este avaliador não possui projetos atribuídos nesta feira. O relatório não foi gerado.'
+        }
+    };
+
+    const regra = validacoes[templateName];
+    if (!regra || regra.valido) return true;
+
+    bloquearRelatorioSemDados(req, res, templateName, regra.mensagem);
+    return false;
+}
+
 async function generatePdfReport(req, res, templateName, data, filename) {
     try {
+        if (!validarDadosMinimosRelatorio(req, res, templateName, data)) return;
+
         const escolaId = req.session.adminEscola.escolaId;
         const escola = await Escola.findById(escolaId).lean();
         const feiraAtual = await Feira.findOne({ escolaId: escolaId, status: 'ativa' }).lean();
@@ -6266,6 +6323,8 @@ router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res)
                 projetosNaoAvaliados:
                     projetosSemAvaliacao,
 
+                totalProjetos: projetos.length,
+
                 escola
             },
             `projetos-sem-avaliacao_${feiraAtual.nome}`
@@ -6395,6 +6454,8 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                 categorias,
 
                 rankingPorCategoria,
+
+                totalProjetos: projetos.length,
 
                 escola
             },
@@ -7399,6 +7460,15 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
                 .populate('projetosAtribuidos')
                 .lean()
         ]);
+        if (!Array.isArray(projetos) || projetos.length === 0) {
+            return bloquearRelatorioSemDados(
+                req,
+                res,
+                'relatorio-consolidado',
+                'Não há projetos cadastrados nesta feira para gerar o relatório consolidado.'
+            );
+        }
+
         // =====================================================
         // MONTAR RESULTADO POR CATEGORIA
         // =====================================================
@@ -7535,6 +7605,15 @@ router.get('/relatorio/avaliacao-offline/:feiraId/:avaliadorId', verificarAdminE
             const year = date.getFullYear();
             return `${day}/${month}/${year}`;
         };
+
+        if (!Array.isArray(projetos) || projetos.length === 0) {
+            return bloquearRelatorioSemDados(
+                req,
+                res,
+                'relatorio-avaliacao-offline',
+                'Este avaliador não possui projetos atribuídos nesta feira. O relatório não foi gerado.'
+            );
+        }
 
         const criterios = await Criterio.find({ escolaId: adminEscolaId, feira: feira._id }).lean();
 
