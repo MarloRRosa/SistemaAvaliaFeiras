@@ -1909,7 +1909,6 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
 
         <a
             href="/admin/avaliacoes/pdf?identificar=false"
-            target="_blank"
             class="inline-flex items-center justify-center bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md"
         >
             <i class="fas fa-user-secret mr-2"></i>
@@ -1918,7 +1917,6 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
 
         <a
             href="/admin/avaliacoes/pdf?identificar=true"
-            target="_blank"
             class="inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md"
         >
             <i class="fas fa-user mr-2"></i>
@@ -1928,22 +1926,22 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
     </div>
 </div>
 
-        <a href="/admin/projetos-sem-avaliacao/pdf" target="_blank" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+        <a href="/admin/projetos-sem-avaliacao/pdf" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
             <i class="fas fa-exclamation-triangle text-orange-600 text-4xl mb-3"></i>
             <h4 class="text-lg font-semibold text-gray-800">Projetos Sem Avaliação</h4>
             <p class="text-sm text-gray-600">Lista de projetos que ainda não foram avaliados.</p>
         </a>
-        <!--<a href="/admin/ranking-categorias/pdf" target="_blank" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+        <!--<a href="/admin/ranking-categorias/pdf" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
             <i class="fas fa-trophy text-purple-600 text-4xl mb-3"></i>
             <h4 class="text-lg font-semibold text-gray-800">Ranking por Categoria</h4>
             <p class="text-sm text-gray-600">Classificação de projetos por categoria.</p>
         </a>-->
-        <a href="/admin/resumo-avaliadores/pdf" target="_blank" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+        <a href="/admin/resumo-avaliadores/pdf" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
             <i class="fas fa-users text-green-600 text-4xl mb-3"></i>
             <h4 class="text-lg font-semibold text-gray-800">Resumo de Avaliadores</h4>
             <p class="text-sm text-gray-600">Status e atividades dos avaliadores.</p>
         </a>
-        <!--<a href="/admin/resultados-finais/pdf" target="_blank" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+        <!--<a href="/admin/resultados-finais/pdf" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
             <i class="fas fa-chart-bar text-red-600 text-4xl mb-3"></i>
             <h4 class="text-lg font-semibold text-gray-800">Resultados Finais</h4>
             <p class="text-sm text-gray-600">Relatório de resultados finais dos projetos.</p>
@@ -1954,13 +1952,13 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
             <p class="text-sm text-gray-600">Gera um relatório para avaliação manual (offline).</p>
         </a>
 
-       <a href="/admin/relatorio/avaliadores/pdf/<%= feiraAtual._id %>" target="_blank" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+       <a href="/admin/relatorio/avaliadores/pdf/<%= feiraAtual._id %>" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
   <i class="fas fa-id-card-alt text-teal-600 text-4xl mb-3"></i>
   <h4 class="text-lg font-semibold text-gray-800">Relatório de Avaliadores</h4>
   <p class="text-sm text-gray-600">Listagem completa com dados extras dos avaliadores.</p>
 </a>
 
-<a href="/admin/resumo-projetos/pdf" target="_blank" 
+<a href="/admin/resumo-projetos/pdf" 
    class="relative block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center border border-pink-300">
     <i class="fas fa-user-check text-pink-600 text-4xl mb-3"></i>
     <h4 class="text-lg font-semibold text-gray-800">Avaliadores por Projeto</h4>
@@ -2010,7 +2008,6 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
       id="formRelatorioOffline"
       action="/admin/relatorio/avaliacao-offline/lote"
       method="POST"
-      target="_blank"
     >
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
