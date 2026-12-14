@@ -300,10 +300,10 @@
 
     <!-- LOGO DA ESCOLA -->
 
-    <% if (escola && escola.logo) { %>
+    <% if ((feira && feira.logo) || (escola && escola.logo)) { %>
 
       <img
-        src="<%= escola.logo %>"
+        src="<%= (feira && feira.logo) || escola.logo %>"
         alt="Logo da Escola"
         style="
           max-height: 180px;
