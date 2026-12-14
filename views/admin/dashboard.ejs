@@ -805,7 +805,7 @@
   </nav>
 
   <div class="mt-auto pt-4 border-t border-gray-700 space-y-2">
-    <a href="#" class="sidebar-link" data-tab="tab-minha-conta">
+    <a href="#" class="sidebar-link <% if(activeTab === 'tab-minha-conta') { %>active<% } %>" data-tab="tab-minha-conta">
       <span class="icon-wrapper"><i class="fas fa-user-circle"></i></span>
       <span class="link-text">Minha Conta</span>
     </a>
