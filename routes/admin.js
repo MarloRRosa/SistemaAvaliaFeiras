@@ -7431,7 +7431,8 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
             nomeFeira: feiraAtual.nome,
             criteriosOficiais,
             relatorioFinalPorProjeto,
-            escola: escola || { nome: 'Nome da Escola' }
+            escola: escola || { nome: 'Nome da Escola' },
+            logoFeira: feiraAtual.logo || (escola && escola.logo) || ''
         });
 
 
