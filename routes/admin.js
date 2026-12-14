@@ -7583,6 +7583,7 @@ router.get('/relatorio-consolidado/pdf', verificarAdminEscola, async (req, res) 
             layout: false,
             titulo: 'Relatório Consolidado de Avaliações',
             nomeFeira: feiraAtual.nome,
+            feiraId: String(feiraAtual._id),
             criteriosOficiais,
             relatorioFinalPorProjeto,
             escola: escola || { nome: 'Nome da Escola' },
