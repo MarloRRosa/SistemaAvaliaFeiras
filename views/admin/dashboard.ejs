@@ -1834,7 +1834,8 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
         data-nome="<%= f.nome %>"
         data-inicio="<%= f.inicioFeira ? formatarDatasParaInput(f.inicioFeira) : '' %>"
         data-fim="<%= f.fimFeira ? formatarDatasParaInput(f.fimFeira) : '' %>"
-        data-status="<%= f.status %>">
+        data-status="<%= f.status %>"
+        data-logo="<%= f.logo || '' %>">
         <i class="fas fa-edit mr-1"></i>Editar
       </button>
 
@@ -2469,13 +2470,9 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
         <label for="endereco" class="block text-sm font-medium text-gray-600">Endereço</label>
         <input type="text" name="endereco" id="endereco" value="<%= escola.endereco %>" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm px-3 py-2">
       </div>
-      <div>
-        <label for="logo" class="block text-sm font-medium text-gray-600">Logo da Escola (opcional)</label>
-        <input type="file" name="logo" id="logo" accept="image/*" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm px-3 py-2">
-
-        <% if (escola.logo) { %>
-          <img src="<%= escola.logo %>" alt="Logo da escola" class="mt-2 max-h-20">
-        <% } %>
+      <div class="md:col-span-2 rounded-lg border border-blue-100 bg-blue-50 p-4">
+        <p class="text-sm font-semibold text-blue-900"><i class="fas fa-image mr-2"></i>Identidade visual das feiras</p>
+        <p class="mt-1 text-sm text-blue-800">O logo agora é configurado individualmente em cada feira. Assim, cada edição mantém sua própria identidade visual, sem alterar as demais.</p>
       </div>
     </div>
     <div>
@@ -2860,7 +2857,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
 
 <!-- MODAL: Editar Feira -->
 <div id="modalEditarFeira" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-  <form method="POST" action="/admin/feiras/editar" class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md space-y-4">
+  <form method="POST" action="/admin/feiras/editar" enctype="multipart/form-data" class="bg-white rounded-lg shadow-lg p-6 w-full max-w-md space-y-4">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <h2 class="text-xl font-bold text-gray-700">Editar Feira</h2>
 
@@ -2880,6 +2877,15 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
       <option value="ativa">Ativa</option>
       <option value="arquivada">Arquivada</option>
     </select>
+
+    <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
+      <label for="editarFeiraLogo" class="block text-sm font-semibold text-slate-700">Logo desta feira</label>
+      <input type="file" name="logo" id="editarFeiraLogo" accept="image/*" class="block w-full text-sm text-slate-600">
+      <p class="text-xs text-slate-500">Este logo será usado nos relatórios desta edição. As outras feiras não serão alteradas.</p>
+      <div id="editarFeiraLogoPreview" class="hidden pt-2">
+        <img id="editarFeiraLogoImagem" src="" alt="Logo atual da feira" class="max-h-20 max-w-40 rounded bg-white p-2 object-contain">
+      </div>
+    </div>
 
     <div class="flex justify-end items-center pt-4">
       <button type="button" onclick="fecharModalEditarFeira()" class="bg-gray-500 text-white px-4 py-2 rounded">Cancelar</button>
@@ -3443,6 +3449,13 @@ document.querySelectorAll('.btn-editar-projeto').forEach(button => {
       document.getElementById('editarFeiraNome').value = btn.dataset.nome;
       document.getElementById('editarInicioFeira').value = btn.dataset.inicio;
       document.getElementById('editarFimFeira').value = btn.dataset.fim;
+      document.getElementById('editarFeiraStatus').value = btn.dataset.status || 'arquivada';
+      const logoAtual = btn.dataset.logo || '';
+      const preview = document.getElementById('editarFeiraLogoPreview');
+      const imagem = document.getElementById('editarFeiraLogoImagem');
+      imagem.src = logoAtual;
+      preview.classList.toggle('hidden', !logoAtual);
+      document.getElementById('editarFeiraLogo').value = '';
       document.getElementById('modalEditarFeira').classList.remove('hidden');
     });
   });
