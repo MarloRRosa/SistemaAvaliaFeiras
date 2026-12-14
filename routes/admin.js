@@ -2714,13 +2714,26 @@ function adicionarMarcaDaguaRelatorio(html, logoUrl) {
 
 function bloquearRelatorioSemDados(req, res, nomeRelatorio, motivo) {
     const escolaId = req.session?.adminEscola?.escolaId || 'sem-escola';
+    const feiraId = typeof req.query?.feiraId === 'string'
+        ? req.query.feiraId.trim()
+        : '';
+
     console.warn(
-        `[RELATORIO_BLOQUEADO] ${new Date().toISOString()} | escola=${escolaId} | relatorio=${nomeRelatorio} | motivo=${motivo}`
+        `[RELATORIO_BLOQUEADO] ${new Date().toISOString()} | escola=${escolaId} | feira=${feiraId || 'não-informada'} | relatorio=${nomeRelatorio} | motivo=${motivo}`
     );
+
     req.flash('error_msg', motivo);
+
     if (!res.headersSent) {
-        return res.redirect('/admin/dashboard?tab=relatorios');
+        // Mantém o administrador na mesma edição que originou o relatório.
+        // Sem esse parâmetro, o dashboard pode selecionar outra feira ativa.
+        const destino = feiraId
+            ? `/admin/dashboard?tab=relatorios&feiraId=${encodeURIComponent(feiraId)}`
+            : '/admin/dashboard?tab=relatorios';
+
+        return res.redirect(destino);
     }
+
     return false;
 }
 
