@@ -157,7 +157,7 @@
           <div class="notice" role="status"><span aria-hidden="true">✓</span><span><%= Array.isArray(success_msg) ? success_msg.join(' ') : success_msg %></span></div>
         <% } %>
 
-        <form action="/admin/formulario-pre-cadastro/configurar" method="POST" id="formCamposExtras">
+        <form action="/admin/formulario-pre-cadastro/configurar<%= embed ? '?embed=1' : '' %>" method="POST" id="formCamposExtras">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <section class="section" aria-labelledby="fixed-title">
             <div class="section-heading">
