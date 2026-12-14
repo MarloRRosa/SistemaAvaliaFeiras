@@ -2652,7 +2652,7 @@ router.post(
 );
 
 // ===========================================
-// ROTAS DE RELATÓRIOS (PDF) - COM PUPPETEER
+// ROTAS DE RELATÓRIOS - IMPRESSÃO NO NAVEGADOR
 // ==========================================
 async function generatePdfReport(req, res, templateName, data, filename) {
     try {
