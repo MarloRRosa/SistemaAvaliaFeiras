@@ -8187,10 +8187,13 @@ router.get('/pdf-avaliadores/:feiraId', verificarAdminEscola, async (req, res) =
       return res.redirect('/admin/dashboard?tab=relatorios');
     }
 
+    const escolaRelatorio = await Escola.findById(adminEscolaId).select('logo').lean();
+
     res.render('admin/pdf-avaliadores', {
       layout: false,
       titulo: `Relatório de Avaliadores - ${feira.nome}`,
       feira,
+      logoFeira: feira.logo || (escolaRelatorio && escolaRelatorio.logo) || '',
       avaliadores
     });
 
