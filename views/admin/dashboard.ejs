@@ -758,6 +758,12 @@
         </a>
       </li>
       <li>
+        <a href="#" class="sidebar-link <% if(activeTab === 'gerenciar-avaliacoes') { %>active<% } %>" data-tab="gerenciar-avaliacoes">
+          <span class="icon-wrapper"><i class="fas fa-clipboard-check"></i></span>
+          <span class="link-text">Gerenciar Avaliações</span>
+        </a>
+      </li>
+      <li>
         <a href="#" class="sidebar-link <% if(activeTab === 'feiras') { %>active<% } %>" data-tab="feiras">
           <span class="icon-wrapper"><i class="fas fa-calendar-alt"></i></span>
           <span class="link-text">Feiras</span>
@@ -901,6 +907,16 @@
           </div>
         </details>
         <% } %>
+
+   <div class="tab-content p-4 bg-white rounded-lg shadow-inner border border-gray-200 <%= activeTab !== 'gerenciar-avaliacoes' ? 'hidden' : '' %>" id="gerenciar-avaliacoes">
+      <div class="mb-3">
+        <h2 class="text-lg font-bold text-gray-800">Gerenciar Avaliações</h2>
+        <p class="text-sm text-gray-500">Consulte o histórico e gerencie avaliações válidas ou anuladas sem sair do painel.</p>
+      </div>
+      <iframe title="Gerenciar Avaliações" src="/admin/avaliacoes/gerenciar?embed=1"
+        class="w-full border-0 rounded-lg bg-gray-50"
+        style="height: min(78vh, 980px); min-height: 650px;" loading="lazy"></iframe>
+   </div>
 
    <div class="tab-content p-6 bg-white rounded-lg shadow-inner border border-gray-200 <%= activeTab !== 'dashboard-geral' ? 'hidden' : '' %>" id="dashboard-geral">
     <%- include('dashboard-geral-content', {
