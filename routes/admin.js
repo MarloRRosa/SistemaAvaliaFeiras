@@ -4106,6 +4106,19 @@ router.post(
         return res.redirect(urlGerenciarAvaliacoes(req));
       }
 
+      const feiraSelecionadaId = obterFeiraIdDaRequisicao(req);
+      if (
+        !feiraSelecionadaId ||
+        !mongoose.Types.ObjectId.isValid(feiraSelecionadaId) ||
+        String(avaliacao.feira) !== String(feiraSelecionadaId)
+      ) {
+        req.flash(
+          'error_msg',
+          'A avaliação não pertence à feira selecionada. Nenhuma alteração foi realizada.'
+        );
+        return res.redirect(urlGerenciarAvaliacoes(req));
+      }
+
 
       // Confirma que os três vínculos pertencem à mesma escola e feira.
       const [feiraValida, projetoValido, avaliadorValido] = await Promise.all([
