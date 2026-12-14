@@ -7,9 +7,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen">
-  <main class="max-w-5xl mx-auto p-4 md:p-8">
-    <a href="/admin/dashboard?tab=avaliadores" class="text-blue-700 hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>Voltar ao painel</a>
+<body class="<%= embed ? 'bg-white' : 'bg-slate-100' %> text-slate-800 min-h-screen">
+  <main class="<%= embed ? 'w-full p-3 md:p-5' : 'max-w-5xl mx-auto p-4 md:p-8' %>">
+    <% if (!embed) { %><a href="/admin/dashboard?tab=avaliadores" class="text-blue-700 hover:underline text-sm"><i class="fas fa-arrow-left mr-1"></i>Voltar ao painel</a><% } %>
     <header class="mt-5 mb-6 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
       <p class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Nova edição</p>
       <h1 class="text-2xl font-bold mt-1">Convidar avaliadores</h1>
@@ -22,6 +22,7 @@
 
     <section class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm mb-6">
       <form method="GET" action="/admin/avaliadores/convites">
+        <% if (embed) { %><input type="hidden" name="embed" value="1"><% } %>
         <label for="feiraOrigemId" class="block text-sm font-semibold mb-2">Escolha a edição anterior</label>
         <div class="flex flex-col sm:flex-row gap-3">
           <select id="feiraOrigemId" name="feiraOrigemId" required class="flex-1 border border-slate-300 rounded-lg p-3">
@@ -44,7 +45,7 @@
           </div>
         </div>
         <% if (avaliadores.length) { %>
-          <form method="POST" action="/admin/avaliadores/convites" onsubmit="return confirm('Enviar convite individual para os avaliadores selecionados?')">
+          <form method="POST" action="/admin/avaliadores/convites<%= embed ? '?embed=1' : '' %>" onsubmit="return confirm('Enviar convite individual para os avaliadores selecionados?')">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <input type="hidden" name="feiraOrigemId" value="<%= feiraOrigemSelecionada._id %>">
             <div class="flex justify-between items-center mb-3">
