@@ -5589,19 +5589,14 @@ router.delete('/criterios/:id/excluir', verificarAdminEscola, async (req, res) =
 router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
         if (!feiraAtual) {
             req.flash(
                 'error_msg',
                 'Nenhuma feira ativa para esta escola para gerar o relatório de resultados finais.'
             );
             if (!res.headersSent) {
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
             return;
         }
@@ -5672,6 +5667,7 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
             res,
             'pdf-resultados',
             {
+                feira: feiraAtual,
                 titulo:
                     'Resultados Finais',
 
@@ -5706,9 +5702,7 @@ router.get('/resultados-finais/pdf', verificarAdminEscola, async (req, res) => {
             );
 
 
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
@@ -6037,6 +6031,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
     res,
     'pdf-avaliacoes',
     {
+                feira: feiraAtual,
         titulo:
             'Avaliações Completas',
 
@@ -6396,19 +6391,14 @@ router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res)
 router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
         if (!feiraAtual) {
             req.flash(
                 'error_msg',
                 'Nenhuma feira ativa para esta escola para gerar o ranking por categoria.'
             );
             if (!res.headersSent) {
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
             return;
         }
@@ -6486,6 +6476,7 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
             res,
             'pdf-ranking-categorias',
             {
+                feira: feiraAtual,
                 titulo:
                     'Ranking por Categoria',
 
@@ -6520,9 +6511,7 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
                 'Erro ao gerar PDF de ranking por categoria. Detalhes: ' +
                 error.message
             );
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
