@@ -2655,13 +2655,12 @@ router.post(
 // ROTAS DE RELATÓRIOS (PDF) - COM PUPPETEER
 // ==========================================
 async function generatePdfReport(req, res, templateName, data, filename) {
-    let browser = null;
     try {
         const escolaId = req.session.adminEscola.escolaId;
         const escola = await Escola.findById(escolaId).lean();
         const feiraAtual = await Feira.findOne({ escolaId: escolaId, status: 'ativa' }).lean();
 
-        const html = await ejs.renderFile(path.join(__dirname, `../views/admin/${templateName}.ejs`), {
+        let html = await ejs.renderFile(path.join(__dirname, `../views/admin/${templateName}.ejs`), {
             layout: false,
             escola,
             feiraAtual,
@@ -2671,48 +2670,63 @@ async function generatePdfReport(req, res, templateName, data, filename) {
                 const date = new Date(dateString);
                 const year = date.getFullYear();
                 const month = String(date.getMonth() + 1).padStart(2, '0');
-                const day = String(date.getDate()).padStart(2, '0'); // padStart(2, '0') para garantir 2 dígitos
+                const day = String(date.getDate()).padStart(2, '0');
                 return `${day}/${month}/${year}`;
             }
         });
 
-        // Configuração Puppeteer para Render com @sparticuz/chromium
-        browser = await puppeteer.launch({
-    args: [...chromium.args, '--hide-scrollbars', '--disable-web-security'],
-    executablePath: await chromium.executablePath(),
-    headless: true,
-});
+        // Os relatórios são entregues como HTML; a impressão/PDF fica a cargo do navegador.
+        const printStyles = `
+            <style>
+                .report-print-toolbar {
+                    display: flex;
+                    justify-content: flex-end;
+                    gap: 10px;
+                    padding: 12px 16px;
+                    background: #f8fafc;
+                    border-bottom: 1px solid #e2e8f0;
+                    font-family: Arial, sans-serif;
+                }
+                .report-print-toolbar button {
+                    border: 0;
+                    border-radius: 6px;
+                    padding: 10px 16px;
+                    background: #0056b3;
+                    color: #fff;
+                    font-weight: 700;
+                    cursor: pointer;
+                }
+                .report-print-toolbar button:last-child { background: #64748b; }
+                @media print {
+                    .report-print-toolbar { display: none !important; }
+                }
+            </style>
+        `;
+        const printToolbar = `
+            <div class="report-print-toolbar">
+                <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
+                <button type="button" onclick="window.close()">Fechar</button>
+            </div>
+        `;
 
-        const page = await browser.newPage();
-        await page.setContent(html, { waitUntil: 'networkidle0' });
-
-        const pdf = await page.pdf({
-            format: 'A4',
-            printBackground: true,
-            displayHeaderFooter: true,
-            headerTemplate: `<div style="font-size: 8px; margin-left: 1cm; margin-right: 1cm; color: #777; text-align: right;">${filename.replace(/_/g, ' ').toUpperCase()}</div>`,
-            footerTemplate: `<div style="font-size: 8px; margin-left: 1cm; margin-right: 1cm; color: #777; text-align: center;">Página <span class="pageNumber"></span> de <span class="totalPages"></span></div>`,
-            margin: {
-                top: '2cm',
-                right: '1cm',
-                bottom: '2cm',
-                left: '1cm'
-            }
-        });
-
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="${filename}.pdf"`);
-        res.send(pdf);
-
-    } catch (err) {
-        console.error(`Erro ao gerar PDF de ${filename}:`, err);
-        if (!res.headersSent) {
-            req.flash('error_msg', `Erro ao gerar PDF de ${filename}. Detalhes: ` + err.message);
-            res.redirect('/admin/dashboard?tab=relatorios');
+        if (/<\/head>/i.test(html)) {
+            html = html.replace(/<\/head>/i, `${printStyles}</head>`);
+        } else {
+            html = `${printStyles}${html}`;
         }
-    } finally {
-        if (browser) {
-            await browser.close();
+
+        if (/<body[^>]*>/i.test(html)) {
+            html = html.replace(/<body([^>]*)>/i, `<body$1>${printToolbar}`);
+        } else {
+            html = `${printToolbar}${html}`;
+        }
+
+        res.status(200).type('html').send(html);
+    } catch (err) {
+        console.error(`Erro ao preparar relatório ${filename}:`, err);
+        if (!res.headersSent) {
+            req.flash('error_msg', `Erro ao preparar relatório ${filename}. Detalhes: ` + err.message);
+            res.redirect('/admin/dashboard?tab=relatorios');
         }
     }
 }
