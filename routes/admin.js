@@ -3876,9 +3876,7 @@ router.post(
         'error_msg',
         'ID da avaliação inválido.'
       );
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
     }
     // --------------------------------------------------------
     // MOTIVO É OBRIGATÓRIO
@@ -3892,9 +3890,7 @@ router.post(
         'Informe o motivo da anulação da avaliação.'
       );
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
     }
 
     try {
@@ -3933,7 +3929,7 @@ router.post(
 
       if (!feiraValida || !projetoValido || !avaliadorValido) {
         req.flash('error_msg', 'A avaliação possui vínculos inconsistentes. Nenhuma alteração foi realizada.');
-        return res.redirect('/admin/avaliacoes/gerenciar');
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
       // Atualização condicional: duas requisições simultâneas não anulam
@@ -3960,7 +3956,7 @@ router.post(
 
       if (!avaliacaoAtualizada) {
         req.flash('error_msg', 'A avaliação já foi alterada por outra operação. Atualize a página e tente novamente.');
-        return res.redirect('/admin/avaliacoes/gerenciar');
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
@@ -3974,9 +3970,7 @@ router.post(
         'Avaliação anulada com sucesso. O registro foi mantido no histórico.'
       );
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
 
 
     } catch (err) {
@@ -3992,9 +3986,7 @@ router.post(
         err.message
       );
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
     }
   }
 );
@@ -4028,9 +4020,7 @@ router.post(
         'ID da avaliação inválido.'
       );
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
     }
 
 
@@ -4085,7 +4075,7 @@ router.post(
 
       if (!feiraValida || !projetoValido || !avaliadorValido) {
         req.flash('error_msg', 'A avaliação possui vínculos inconsistentes. Não é possível restaurá-la.');
-        return res.redirect('/admin/avaliacoes/gerenciar');
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
       // A restauração também é condicional para evitar concorrência.
@@ -4107,7 +4097,7 @@ router.post(
 
       if (!avaliacaoRestaurada) {
         req.flash('error_msg', 'A avaliação já foi alterada por outra operação. Atualize a página e tente novamente.');
-        return res.redirect('/admin/avaliacoes/gerenciar');
+        return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
       }
 
 
@@ -4121,9 +4111,7 @@ router.post(
         'Avaliação restaurada com sucesso e voltou a ser considerada válida.'
       );
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
 
 
     } catch (err) {
@@ -4139,9 +4127,7 @@ router.post(
         err.message
       );
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
     }
   }
 );
@@ -4351,6 +4337,8 @@ router.get(
           layout:
             false,
 
+          embed: req.query.embed === '1',
+
           feiraAtual,
 
           avaliacoes,
@@ -4412,9 +4400,7 @@ router.get(
       );
 
 
-      return res.redirect(
-        '/admin/avaliacoes/gerenciar'
-      );
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliacoes/gerenciar?embed=1' : '/admin/avaliacoes/gerenciar');
     }
   }
 );
