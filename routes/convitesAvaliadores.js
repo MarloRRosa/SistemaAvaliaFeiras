@@ -102,7 +102,8 @@ router.get('/avaliadores/convites', verificarAdminEscola, async (req, res) => {
       avaliadores,
       convites,
       success_msg: req.flash('success_msg'),
-      error_msg: req.flash('error_msg')
+      error_msg: req.flash('error_msg'),
+      embed: req.query.embed === '1'
     });
   } catch (err) {
     console.error('Erro ao carregar convites de avaliadores:', err);
@@ -124,11 +125,11 @@ router.post('/avaliadores/convites', verificarAdminEscola, validarTokenCsrf, asy
     const feiraOrigem = await Feira.findOne({ _id: feiraOrigemId, escolaId });
     if (!feiraDestino || !feiraOrigem || String(feiraDestino._id) === String(feiraOrigem._id)) {
       req.flash('error_msg', 'Selecione uma edição anterior válida e confirme que existe uma feira ativa.');
-      return res.redirect('/admin/avaliadores/convites');
+      return res.redirect(req.query.embed === '1' ? '/admin/avaliadores/convites?embed=1' : '/admin/avaliadores/convites');
     }
     if (!idsRecebidos.length) {
       req.flash('error_msg', 'Selecione pelo menos um avaliador.');
-      return res.redirect(`/admin/avaliadores/convites?feiraOrigemId=${feiraOrigem._id}`);
+      return res.redirect(`/admin/avaliadores/convites?feiraOrigemId=${feiraOrigem._id}${req.query.embed === '1' ? '&embed=1' : ''}`);
     }
 
     const idsValidos = [...new Set(idsRecebidos.filter(id => /^[a-f\d]{24}$/i.test(id)))];
@@ -140,7 +141,7 @@ router.post('/avaliadores/convites', verificarAdminEscola, validarTokenCsrf, asy
 
     if (!avaliadores.length) {
       req.flash('error_msg', 'Nenhum avaliador válido foi encontrado nessa edição.');
-      return res.redirect(`/admin/avaliadores/convites?feiraOrigemId=${feiraOrigem._id}`);
+      return res.redirect(`/admin/avaliadores/convites?feiraOrigemId=${feiraOrigem._id}${req.query.embed === '1' ? '&embed=1' : ''}`);
     }
 
     const baseUrl = (process.env.APP_URL || '').replace(/\/$/, '');
@@ -216,11 +217,11 @@ router.post('/avaliadores/convites', verificarAdminEscola, validarTokenCsrf, asy
     }
 
     req.flash('success_msg', `Convites enviados: ${enviados}. Ignorados ou não enviados: ${ignorados}.`);
-    return res.redirect(`/admin/avaliadores/convites?feiraOrigemId=${feiraOrigem._id}`);
+    return res.redirect(`/admin/avaliadores/convites?feiraOrigemId=${feiraOrigem._id}${req.query.embed === '1' ? '&embed=1' : ''}`);
   } catch (err) {
     console.error('Erro ao enviar convites de avaliadores:', err);
     req.flash('error_msg', 'Ocorreu um erro ao enviar os convites. Verifique as configurações de e-mail.');
-    return res.redirect('/admin/avaliadores/convites');
+    return res.redirect(req.query.embed === '1' ? '/admin/avaliadores/convites?embed=1' : '/admin/avaliadores/convites');
   }
 });
 
