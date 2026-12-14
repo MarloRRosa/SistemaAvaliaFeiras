@@ -2746,13 +2746,19 @@ async function obterFeiraDoRelatorio(req, escolaId) {
             return null;
         }
         const feira = await Feira.findOne({ _id: feiraId, escolaId }).lean();
-        if (!feira) req.feiraRelatorioErro = 'A feira selecionada não foi encontrada nesta escola.';
+        if (!feira) {
+            req.feiraRelatorioErro = 'A feira selecionada não foi encontrada nesta escola.';
+            return null;
+        }
+        req.session.adminEscola.feiraSelecionadaId = String(feira._id);
         return feira;
     }
 
     const ativas = await Feira.find({ status: 'ativa', escolaId }).select('_id nome').lean();
     if (ativas.length === 1) {
-        return Feira.findOne({ _id: ativas[0]._id, escolaId }).lean();
+        const feira = await Feira.findOne({ _id: ativas[0]._id, escolaId }).lean();
+        if (feira) req.session.adminEscola.feiraSelecionadaId = String(feira._id);
+        return feira;
     }
 
     req.feiraRelatorioErro = ativas.length > 1
