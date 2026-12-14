@@ -2712,28 +2712,52 @@ function adicionarMarcaDaguaRelatorio(html, logoUrl) {
     return html;
 }
 
+function obterFeiraIdDaRequisicao(req) {
+    const candidatos = [req.query?.feiraId, req.params?.feiraId, req.body?.feiraId];
+    const valor = candidatos.find(item => typeof item === 'string' && item.trim());
+    return valor ? valor.trim() : '';
+}
+
+function urlDashboardRelatorios(req, feiraId = obterFeiraIdDaRequisicao(req)) {
+    return feiraId
+        ? `/admin/dashboard?tab=relatorios&feiraId=${encodeURIComponent(feiraId)}`
+        : '/admin/dashboard?tab=relatorios';
+}
+
+async function obterFeiraDoRelatorio(req, escolaId) {
+    const feiraId = obterFeiraIdDaRequisicao(req);
+
+    if (feiraId) {
+        if (!mongoose.Types.ObjectId.isValid(feiraId)) {
+            req.feiraRelatorioErro = 'O identificador da feira é inválido.';
+            return null;
+        }
+        const feira = await Feira.findOne({ _id: feiraId, escolaId }).lean();
+        if (!feira) req.feiraRelatorioErro = 'A feira selecionada não foi encontrada nesta escola.';
+        return feira;
+    }
+
+    const ativas = await Feira.find({ status: 'ativa', escolaId }).select('_id nome').lean();
+    if (ativas.length === 1) {
+        return Feira.findOne({ _id: ativas[0]._id, escolaId }).lean();
+    }
+
+    req.feiraRelatorioErro = ativas.length > 1
+        ? 'Há mais de uma feira ativa. Selecione a feira desejada no painel antes de gerar o relatório.'
+        : 'Não há feira ativa disponível para gerar este relatório.';
+    return null;
+}
+
 function bloquearRelatorioSemDados(req, res, nomeRelatorio, motivo) {
     const escolaId = req.session?.adminEscola?.escolaId || 'sem-escola';
-    const feiraId = typeof req.query?.feiraId === 'string'
-        ? req.query.feiraId.trim()
-        : '';
+    const feiraId = obterFeiraIdDaRequisicao(req);
 
     console.warn(
         `[RELATORIO_BLOQUEADO] ${new Date().toISOString()} | escola=${escolaId} | feira=${feiraId || 'não-informada'} | relatorio=${nomeRelatorio} | motivo=${motivo}`
     );
-
     req.flash('error_msg', motivo);
 
-    if (!res.headersSent) {
-        // Mantém o administrador na mesma edição que originou o relatório.
-        // Sem esse parâmetro, o dashboard pode selecionar outra feira ativa.
-        const destino = feiraId
-            ? `/admin/dashboard?tab=relatorios&feiraId=${encodeURIComponent(feiraId)}`
-            : '/admin/dashboard?tab=relatorios';
-
-        return res.redirect(destino);
-    }
-
+    if (!res.headersSent) return res.redirect(urlDashboardRelatorios(req, feiraId));
     return false;
 }
 
@@ -2786,7 +2810,12 @@ async function generatePdfReport(req, res, templateName, data, filename) {
 
         const escolaId = req.session.adminEscola.escolaId;
         const escola = await Escola.findById(escolaId).lean();
-        const feiraAtual = await Feira.findOne({ escolaId: escolaId, status: 'ativa' }).lean();
+        const feiraAtual = data.feira || data.feiraAtual || null;
+
+        if (!feiraAtual || String(feiraAtual.escolaId) !== String(escolaId)) {
+            req.flash('error_msg', 'Não foi possível identificar com segurança a feira deste relatório. Selecione novamente a edição no painel.');
+            return res.redirect(urlDashboardRelatorios(req));
+        }
 
         let html = await ejs.renderFile(path.join(__dirname, `../views/admin/${templateName}.ejs`), {
             layout: false,
@@ -2828,16 +2857,21 @@ async function generatePdfReport(req, res, templateName, data, filename) {
                     font-weight: 700;
                     cursor: pointer;
                 }
-                .report-print-toolbar button:last-child { background: #64748b; }
+                .report-return-link {
+                    display: inline-flex; align-items: center; border-radius: 6px;
+                    padding: 10px 16px; background: #334155; color: #fff;
+                    font: 700 14px Arial, sans-serif; text-decoration: none;
+                }
                 @media print {
                     .report-print-toolbar { display: none !important; }
                 }
             </style>
         `;
+        const urlRetorno = urlDashboardRelatorios(req, String(feiraAtual._id));
         const printToolbar = `
             <div class="report-print-toolbar">
+                <a href="${urlRetorno}" class="report-return-link">Voltar ao sistema</a>
                 <button type="button" onclick="window.print()">Imprimir / Salvar em PDF</button>
-                <button type="button" onclick="window.close()">Fechar</button>
             </div>
         `;
 
@@ -5686,10 +5720,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
         const escolaId = req.session.adminEscola.escolaId;
         const identificarAvaliadores =
             req.query.identificar === 'true';
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
 
         if (!feiraAtual) {
             req.flash(
@@ -5698,9 +5729,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
             );
 
             if (!res.headersSent) {
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
             return;
         }
@@ -5739,6 +5768,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
                     projeto: {
                         titulo:
                             'Projeto removido',
+                feira: feiraAtual,
                         categoria:
                             null,
                         criterios:
@@ -6040,9 +6070,7 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
             );
 
 
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
@@ -6050,19 +6078,14 @@ router.get('/avaliacoes/pdf', verificarAdminEscola, async (req, res) => {
 router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
         if (!feiraAtual) {
             req.flash(
                 'error_msg',
                 'Nenhuma feira ativa para esta escola para gerar o relatório de projetos sem avaliação.'
             );
             if (!res.headersSent) {
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
             return;
         }
@@ -6334,6 +6357,7 @@ router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res)
             {
                 titulo:
                     'Projetos Sem Avaliação',
+                feira: feiraAtual,
 
                 nomeFeira:
                     feiraAtual.nome,
@@ -6364,9 +6388,7 @@ router.get('/projetos-sem-avaliacao/pdf', verificarAdminEscola, async (req, res)
                 'Erro ao gerar PDF de projetos sem avaliação. Detalhes: ' +
                 error.message
             );
-            return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+            return res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
@@ -6508,19 +6530,14 @@ router.get('/ranking-categorias/pdf', verificarAdminEscola, async (req, res) => 
 router.get('/resumo-avaliadores/pdf', verificarAdminEscola, async (req, res) => {
     try {
         const escolaId = req.session.adminEscola.escolaId;
-        const feiraAtual = await Feira.findOne({
-            status: 'ativa',
-            escolaId
-        });
+        const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
         if (!feiraAtual) {
             req.flash(
                 'error_msg',
                 'Nenhuma feira ativa para esta escola para gerar o relatório de resumo de avaliadores.'
             );
             if (!res.headersSent) {
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
             return;
         }
@@ -6760,6 +6777,7 @@ router.get('/resumo-avaliadores/pdf', verificarAdminEscola, async (req, res) => 
             {
                 titulo:
                     'Resumo de Avaliadores',
+                feira: feiraAtual,
 
                 nomeFeira:
                     feiraAtual.nome,
@@ -6786,9 +6804,7 @@ router.get('/resumo-avaliadores/pdf', verificarAdminEscola, async (req, res) => 
                 'Erro ao gerar PDF de resumo de avaliadores. Detalhes: ' +
                 error.message
             );
-           return res.redirect(
-                '/admin/dashboard?tab=relatorios'
-            );
+           return res.redirect(urlDashboardRelatorios(req));
         }
     }
 });
@@ -6807,20 +6823,14 @@ router.get(
             // =================================================
             // FEIRA ATIVA
             // =================================================
-            const feiraAtual =
-                await Feira.findOne({
-                    status: 'ativa',
-                    escolaId
-                });
+            const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
             if (!feiraAtual) {
                 req.flash(
                     'error_msg',
                     'Nenhuma feira ativa para esta escola para gerar o relatório de resumo de projetos.'
                 );
                 if (!res.headersSent) {
-                    return res.redirect(
-                        '/admin/dashboard?tab=relatorios'
-                    );
+                    return res.redirect(urlDashboardRelatorios(req));
                 }
                 return;
             }
@@ -7376,6 +7386,7 @@ router.get(
 
                     titulo:
                         'Resumo de Projetos',
+                feira: feiraAtual,
 
                     nomeFeira:
                         feiraAtual.nome,
@@ -7407,9 +7418,7 @@ router.get(
                 );
 
 
-                return res.redirect(
-                    '/admin/dashboard?tab=relatorios'
-                );
+                return res.redirect(urlDashboardRelatorios(req));
             }
         }
     }
