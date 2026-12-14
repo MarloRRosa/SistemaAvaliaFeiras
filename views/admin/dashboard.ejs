@@ -935,7 +935,7 @@
         <h2 class="text-lg font-bold text-gray-800">Gerenciar Avaliações</h2>
         <p class="text-sm text-gray-500">Consulte o histórico e gerencie avaliações válidas ou anuladas sem sair do painel.</p>
       </div>
-      <iframe title="Gerenciar Avaliações" src="/admin/avaliacoes/gerenciar?embed=1"
+      <iframe title="Gerenciar Avaliações" src="/admin/avaliacoes/gerenciar?embed=1&amp;feiraId=<%= feiraAtual && feiraAtual._id ? feiraAtual._id : 'feira-invalida' %>"
         class="w-full border-0 rounded-lg bg-gray-50"
         style="height: min(78vh, 980px); min-height: 650px;" loading="lazy"></iframe>
    </div>
@@ -1908,7 +1908,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
     <div class="flex flex-col gap-2">
 
         <a
-            href="/admin/avaliacoes/pdf?identificar=false"
+            href="<%= feiraAtual && feiraAtual._id ? '/admin/avaliacoes/pdf?identificar=false&amp;feiraId=' + feiraAtual._id : '#' %>"
             class="inline-flex items-center justify-center bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-md"
         >
             <i class="fas fa-user-secret mr-2"></i>
@@ -1916,7 +1916,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
         </a>
 
         <a
-            href="/admin/avaliacoes/pdf?identificar=true"
+            href="<%= feiraAtual && feiraAtual._id ? '/admin/avaliacoes/pdf?identificar=true&amp;feiraId=' + feiraAtual._id : '#' %>"
             class="inline-flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md"
         >
             <i class="fas fa-user mr-2"></i>
@@ -1926,7 +1926,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
     </div>
 </div>
 
-        <a href="/admin/projetos-sem-avaliacao/pdf" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+        <a href="<%= feiraAtual && feiraAtual._id ? '/admin/projetos-sem-avaliacao/pdf?feiraId=' + feiraAtual._id : '#' %>" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
             <i class="fas fa-exclamation-triangle text-orange-600 text-4xl mb-3"></i>
             <h4 class="text-lg font-semibold text-gray-800">Projetos Sem Avaliação</h4>
             <p class="text-sm text-gray-600">Lista de projetos que ainda não foram avaliados.</p>
@@ -1936,7 +1936,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
             <h4 class="text-lg font-semibold text-gray-800">Ranking por Categoria</h4>
             <p class="text-sm text-gray-600">Classificação de projetos por categoria.</p>
         </a>-->
-        <a href="/admin/resumo-avaliadores/pdf" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+        <a href="<%= feiraAtual && feiraAtual._id ? '/admin/resumo-avaliadores/pdf?feiraId=' + feiraAtual._id : '#' %>" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
             <i class="fas fa-users text-green-600 text-4xl mb-3"></i>
             <h4 class="text-lg font-semibold text-gray-800">Resumo de Avaliadores</h4>
             <p class="text-sm text-gray-600">Status e atividades dos avaliadores.</p>
@@ -1952,27 +1952,20 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
             <p class="text-sm text-gray-600">Gera um relatório para avaliação manual (offline).</p>
         </a>
 
-       <a href="/admin/relatorio/avaliadores/pdf/<%= feiraAtual._id %>" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
+       <a href="<%= feiraAtual && feiraAtual._id ? '/admin/relatorio/avaliadores/pdf/' + feiraAtual._id : '#' %>" class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
   <i class="fas fa-id-card-alt text-teal-600 text-4xl mb-3"></i>
   <h4 class="text-lg font-semibold text-gray-800">Relatório de Avaliadores</h4>
   <p class="text-sm text-gray-600">Listagem completa com dados extras dos avaliadores.</p>
 </a>
 
-<a href="/admin/resumo-projetos/pdf" 
+<a href="<%= feiraAtual && feiraAtual._id ? '/admin/resumo-projetos/pdf?feiraId=' + feiraAtual._id : '#' %>" 
    class="relative block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center border border-pink-300">
     <i class="fas fa-user-check text-pink-600 text-4xl mb-3"></i>
     <h4 class="text-lg font-semibold text-gray-800">Avaliadores por Projeto</h4>
     <p class="text-sm text-gray-600">Verifica quantos avaliadores cada projeto possui.</p>
 </a>
 
-<!-- GERENCIAR AVALIAÇÕES -->
-<a href="#"
-    onclick="document.querySelector('.sidebar-link[data-tab=&quot;gerenciar-avaliacoes&quot;]')?.click(); return false;"
-    class="block p-6 bg-white rounded-lg shadow-md hover:shadow-lg transition duration-300 ease-in-out text-center">
-    <i class="fas fa-clipboard-check text-red-600 text-4xl mb-3"></i>
-    <h4 class="text-lg font-semibold text-gray-800">Gerenciar Avaliações</h4>
-    <p class="text-sm text-gray-600">Consulte avaliações, aplique filtros e gerencie anulações.</p>
-</a>
+
 
 <style>
 @keyframes blink {
@@ -2030,12 +2023,12 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
           required
           class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
-
+          <option value="" disabled <%= !feiraAtual ? 'selected' : '' %>>Selecione uma feira</option>
           <% feiras.forEach(feira => { %>
 
             <option
               value="<%= feira._id %>"
-              <%= feira.status === 'ativa' ? 'selected' : '' %>
+              <%= feiraAtual && String(feira._id) === String(feiraAtual._id) ? 'selected' : '' %>
             >
               <%= feira.nome %>
             </option>
