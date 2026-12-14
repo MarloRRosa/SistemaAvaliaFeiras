@@ -1301,25 +1301,13 @@
         <button onclick="copiarLinkPreCadastro()" class="btn-hover-effect bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md">
             <i class="fas fa-link mr-2"></i>Copiar Link de Pré-Cadastro
         </button>
-        <button type="button" onclick="document.getElementById('formulario-pre-cadastro-editor').open = true; document.getElementById('formulario-pre-cadastro-editor').scrollIntoView({behavior:'smooth', block:'start'});" class="btn-hover-effect bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md">
+        <a href="/admin/formulario-pre-cadastro/configurar" class="btn-hover-effect bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md">
             <i class="fas fa-edit mr-2"></i>Ver e Editar Formulário
-        </button>
+        </a>
         <a href="/admin/avaliadores/convites" style="display:inline-flex;align-items:center;background:linear-gradient(to right,#059669,#047857);color:#fff;padding:0.625rem 1.25rem;border-radius:0.5rem;font-weight:600;box-shadow:0 2px 5px rgba(0,0,0,.15);text-decoration:none;position:relative;z-index:1;">
             <i class="fas fa-user-plus mr-2"></i><span>Convidar avaliadores de edição anterior</span>
         </a>
     </div>
-
-    <details id="formulario-pre-cadastro-editor" class="mb-6 bg-white rounded-xl border border-yellow-200 shadow-sm overflow-hidden">
-        <summary class="cursor-pointer list-none flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-yellow-50 hover:bg-yellow-100 transition">
-            <span class="font-semibold text-gray-800"><i class="fas fa-edit text-yellow-600 mr-2"></i>Configuração do formulário de pré-cadastro</span>
-            <span class="text-sm text-gray-500">Abra para editar as perguntas exibidas aos avaliadores</span>
-        </summary>
-        <div class="p-2 md:p-3">
-            <iframe title="Configuração do formulário de pré-cadastro" src="/admin/formulario-pre-cadastro/configurar?embed=1"
-                class="w-full border-0 rounded-lg bg-white" style="height: min(90vh, 1050px); min-height: 760px;"
-                loading="lazy"></iframe>
-        </div>
-    </details>
 
     <!-- Subabas -->
     <div class="flex gap-2 mb-6 bg-gray-100 p-1 rounded-lg">
