@@ -2844,6 +2844,21 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
 </div>
     
     <script>
+    window.fecharFerramentaAvaliadores = () => {
+        const painel = document.getElementById('painel-ferramenta-avaliadores');
+        const iframe = document.getElementById('iframe-ferramenta-avaliadores');
+        painel?.classList.add('hidden');
+        iframe?.removeAttribute('src');
+        if (iframe) iframe.style.height = '760px';
+
+        const abas = document.querySelector('.subtab-btn')?.closest('.flex.gap-2.mb-6');
+        abas?.classList.remove('hidden');
+
+        const conteudos = document.querySelectorAll('#sub-avaliadores-cadastrados, #sub-pre-cadastros');
+        const subabaAtiva = document.querySelector('.subtab-btn.active')?.dataset.subtab || 'sub-avaliadores-cadastrados';
+        conteudos.forEach(el => el.classList.toggle('hidden', el.id !== subabaAtiva));
+    };
+
 document.addEventListener('DOMContentLoaded', () => {
     const sidebar = document.getElementById('sidebar');
     const sidebarToggle = document.getElementById('sidebarToggle');
@@ -2931,20 +2946,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(ajustarAlturaFerramenta, 250);
     });
 
-    window.fecharFerramentaAvaliadores = () => {
-        const painel = document.getElementById('painel-ferramenta-avaliadores');
-        const iframe = document.getElementById('iframe-ferramenta-avaliadores');
-        painel?.classList.add('hidden');
-        iframe?.removeAttribute('src');
-        if (iframe) iframe.style.height = '760px';
 
-        const abas = document.querySelector('.subtab-btn')?.closest('.flex.gap-2.mb-6');
-        abas?.classList.remove('hidden');
-
-        const conteudos = document.querySelectorAll('#sub-avaliadores-cadastrados, #sub-pre-cadastros');
-        const subabaAtiva = document.querySelector('.subtab-btn.active')?.dataset.subtab || 'sub-avaliadores-cadastrados';
-        conteudos.forEach(el => el.classList.toggle('hidden', el.id !== subabaAtiva));
-    };
 
     botoesFerramenta.forEach(botao => {
         botao.addEventListener('click', () => {
