@@ -44,7 +44,8 @@
 
         <div>
           <a
-            href="/admin/dashboard?tab=certificados"
+            href="/admin/dashboard?tab=certificados<%= feiraAtual && feiraAtual._id ? '&feiraId=' + feiraAtual._id : '' %>"
+            target="_top"
             class="inline-flex items-center bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition"
           >
             <i class="fas fa-arrow-left mr-2"></i>
