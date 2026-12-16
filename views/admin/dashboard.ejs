@@ -2332,6 +2332,7 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
 
         <a
   href="/admin/certificados/modelos<%= feiraAtual && feiraAtual._id ? '?feiraId=' + feiraAtual._id : '' %>"
+  target="certificadosFrame"
   class="inline-flex items-center justify-center bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md transition duration-300 ease-in-out"
 >
   <i class="fas fa-palette mr-2"></i>
@@ -2424,6 +2425,25 @@ document.getElementById('selecionarTodosAvaliadores')?.addEventListener('change'
 
   </div>
 
+
+  <div class="mt-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <div class="border-b border-gray-200 bg-gray-50 px-4 py-3">
+      <h3 class="font-semibold text-gray-800">
+        <i class="fas fa-palette mr-2 text-purple-600"></i>
+        Gerenciamento de modelos
+      </h3>
+      <p class="mt-1 text-xs text-gray-500">O editor abre nesta área, mantendo o painel e a feira selecionada.</p>
+    </div>
+    <iframe
+      id="iframe-certificados-modelos"
+      name="certificadosFrame"
+      title="Gerenciamento de modelos de certificado"
+      src="/admin/certificados/modelos<%= feiraAtual && feiraAtual._id ? '?feiraId=' + feiraAtual._id : '' %>"
+      class="block w-full border-0 bg-white"
+      style="height: min(78vh, 980px); min-height: 720px;"
+      loading="lazy"
+    ></iframe>
+  </div>
 
   <!-- =================================================== -->
   <!-- INFORMAÇÃO                                           -->
