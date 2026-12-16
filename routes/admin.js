@@ -611,34 +611,21 @@ router.get(
   verificarAdminEscola,
   async (req, res) => {
     try {
-      const escolaId =
-        req.session.adminEscola.escolaId;
-      const feiraId =
-        req.query.feiraId;
-      let feiraAtual = null;
-      if (
-        feiraId &&
-        mongoose.Types.ObjectId.isValid(feiraId)
-      ) {
-        feiraAtual =
-          await Feira.findOne({
-            _id: feiraId,
-            escolaId
-          }).lean();
-      } else {
-        feiraAtual =
-          await Feira.findOne({
-            status: 'ativa',
-            escolaId
-          }).lean();
-      }
+      const escolaId = req.session.adminEscola.escolaId;
+      const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
+
       if (!feiraAtual) {
-        req.flash(
-          'error_msg',
-          'Nenhuma feira encontrada para gerenciar certificados.'
+        const mensagem = req.feiraRelatorioErro ||
+          'Não foi possível identificar a feira para gerenciar certificados.';
+        const mensagemSegura = mensagem.replace(/[&<>"]/g, caractere =>
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[caractere])
         );
-        return res.redirect(
-          '/admin/dashboard?tab=certificados'
+        return res.status(400).send(
+          '<main style="font-family:Arial,sans-serif;max-width:680px;margin:40px auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;color:#334155;background:#fff">' +
+          '<h2 style="margin:0 0 8px">Selecione uma feira</h2>' +
+          '<p>' + mensagemSegura + '</p>' +
+          '<a target="_top" href="/admin/dashboard?tab=certificados" style="display:inline-block;margin-top:12px;padding:9px 14px;background:#315fba;color:#fff;border-radius:6px;text-decoration:none">Voltar ao painel</a>' +
+          '</main>'
         );
       }
       const modelos =
@@ -702,14 +689,15 @@ router.post(
         orientacao,
         feiraId
       } = req.body;
+      const urlModelos = (id) => id
+        ? `/admin/certificados/modelos?feiraId=${encodeURIComponent(id)}`
+        : '/admin/certificados/modelos';
       if (!nome || !nome.trim()) {
         req.flash(
           'error_msg',
           'Informe o nome do modelo.'
         );
-        return res.redirect(
-          '/admin/certificados/modelos'
-        );
+        return res.redirect(urlModelos(feiraId || req.session.adminEscola.feiraSelecionadaId));
       }
       if (
         !tipo ||
@@ -725,35 +713,15 @@ router.post(
           'error_msg',
           'Tipo de certificado inválido.'
         );
-        return res.redirect(
-          '/admin/certificados/modelos'
-        );
+        return res.redirect(urlModelos(feiraId || req.session.adminEscola.feiraSelecionadaId));
       }
-      let feiraAtual = null;
-      if (
-        feiraId &&
-        mongoose.Types.ObjectId.isValid(feiraId)
-      ) {
-        feiraAtual =
-          await Feira.findOne({
-            _id: feiraId,
-            escolaId
-          });
-      } else {
-        feiraAtual =
-          await Feira.findOne({
-            status: 'ativa',
-            escolaId
-          });
-      }
+      const feiraAtual = await obterFeiraDoRelatorio(req, escolaId);
       if (!feiraAtual) {
         req.flash(
           'error_msg',
-          'Nenhuma feira válida encontrada.'
+          req.feiraRelatorioErro || 'Nenhuma feira válida encontrada.'
         );
-        return res.redirect(
-          '/admin/dashboard?tab=certificados'
-        );
+        return res.redirect(urlModelos(feiraId || req.session.adminEscola.feiraSelecionadaId));
       }
       const novoModelo =
         new ModeloCertificado({
@@ -794,9 +762,7 @@ router.post(
         'Erro ao criar modelo de certificado. ' +
         err.message
       );
-      return res.redirect(
-        '/admin/certificados/modelos'
-      );
+      return res.redirect(urlModelos(feiraId || req.session.adminEscola.feiraSelecionadaId));
     }
   }
 );
@@ -848,6 +814,10 @@ router.get(
         _id: modelo.feira,
         escolaId
       }).lean();
+
+      if (feira) {
+        req.session.adminEscola.feiraSelecionadaId = String(feira._id);
+      }
 
       const escola = await Escola.findById(
         escolaId
