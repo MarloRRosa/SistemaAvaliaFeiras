@@ -5065,42 +5065,48 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
     return res.redirect('/admin/dashboard?tab=avaliadores');
   }
 
-  try {
-    const idsArray = idsSelecionados.split(',').map(id => id.trim()).filter(Boolean);
-    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId }).select('+pin +pinHash +pinEncrypted +accessTokenHash');
+  const idsArray = [...new Set(idsSelecionados.split(',').map(id => id.trim()).filter(Boolean))];
+  const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
+  let enviados = 0;
+  let ignorados = 0;
 
-    if (!avaliadores.length) {
-      req.flash('error_msg', 'Nenhum avaliador encontrado para os IDs selecionados.');
-      return res.redirect('/admin/dashboard?tab=avaliadores');
-    }
+  for (const id of idsArray) {
+    let reserva = null;
+    let credenciaisAnteriores = null;
+    let credenciaisAtualizadas = false;
+    let emailEnviado = false;
 
-    const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
-    const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
-    let enviados = 0;
+    try {
+      reserva = await reservarReenvioAcesso(id, escolaId);
+      if (!reserva) {
+        ignorados++;
+        continue;
+      }
 
-    for (const avaliador of avaliadores) {
-      const credenciaisAnteriores = {
+      const avaliador = reserva.avaliador;
+      credenciaisAnteriores = {
         pin: avaliador.pin,
         pinHash: avaliador.pinHash,
         pinEncrypted: avaliador.pinEncrypted,
         accessTokenHash: avaliador.accessTokenHash,
         qrcode: avaliador.qrcode
       };
+
       const pin = await generateUniquePin(6);
       const accessToken = generateAccessToken();
       const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
       const qrCode = await QRCode.toDataURL(url);
 
-      // Revoga também o PIN legado em texto puro.
       avaliador.set('pin', undefined);
       avaliador.pinHash = hashPin(pin);
       avaliador.pinEncrypted = encryptPin(pin);
       avaliador.accessTokenHash = hashAccessToken(accessToken);
       avaliador.qrcode = qrCode;
       await avaliador.save();
+      credenciaisAtualizadas = true;
 
-      try {
-        await sendEmail({
+      await sendEmail({
         to: avaliador.email,
         subject: 'Novo acesso ao AvaliaFeiras',
         from: fromAddress,
@@ -5112,26 +5118,36 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
           <p>O PIN e o link anteriores foram revogados.</p>
           <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
         `
-        });
-      } catch (emailErr) {
+      });
+
+      emailEnviado = true;
+      enviados++;
+    } catch (emailErr) {
+      if (reserva && credenciaisAtualizadas && credenciaisAnteriores) {
+        const avaliador = reserva.avaliador;
         avaliador.set('pin', credenciaisAnteriores.pin);
         avaliador.pinHash = credenciaisAnteriores.pinHash;
         avaliador.pinEncrypted = credenciaisAnteriores.pinEncrypted;
         avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
         avaliador.qrcode = credenciaisAnteriores.qrcode;
         await avaliador.save();
-        throw emailErr;
       }
-      enviados++;
+      console.error(`Erro ao reenviar acesso do avaliador ${id}:`, emailErr);
+      ignorados++;
+    } finally {
+      if (reserva) {
+        await liberarReenvioAcesso(id, reserva.lockToken, emailEnviado);
+      }
     }
-
-    req.flash('success_msg', `${enviados} novo(s) acesso(s) enviado(s) com sucesso.`);
-  } catch (err) {
-    console.error('Erro ao reenviar acessos múltiplos:', err);
-    req.flash('error_msg', 'Erro ao reenviar alguns acessos. Verifique os e-mails e tente novamente.');
   }
 
-  res.redirect('/admin/dashboard?tab=avaliadores');
+  if (enviados > 0) {
+    req.flash('success_msg', `${enviados} novo(s) acesso(s) enviado(s) com sucesso.`);
+  }
+  if (ignorados > 0) {
+    req.flash('error_msg', `${ignorados} acesso(s) não foram reenviados porque já houve envio recente ou ocorreu uma falha. Nenhum PIN duplicado foi gerado para esses avaliadores.`);
+  }
+  return res.redirect('/admin/dashboard?tab=avaliadores');
 });
 
 
