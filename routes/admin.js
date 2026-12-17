@@ -5545,7 +5545,10 @@ router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res)
             return res.status(500).json({ success: false, message: mensagem });
         }
         req.flash('error_msg', mensagem + ' ' + err.message);
-        return res.redirect('/admin/dashboard?tab=criterios');
+        const retorno = feiraId && mongoose.Types.ObjectId.isValid(feiraId)
+            ? `/admin/dashboard?tab=criterios&feiraId=${encodeURIComponent(feiraId)}`
+            : '/admin/dashboard?tab=criterios';
+        return res.redirect(retorno);
     }
 });
 
