@@ -4827,9 +4827,9 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
       return res.redirect('/admin/pre-cadastros');
     }
 
-    const jaExiste = await Avaliador.findOne({ email, escolaId });
+    const jaExiste = await Avaliador.findOne({ email, escolaId, feira: feira._id });
     if (jaExiste) {
-      req.flash('error_msg', 'Já existe um avaliador com esse e-mail.');
+      req.flash('error_msg', 'Já existe um avaliador com esse e-mail cadastrado nesta feira.');
       return res.redirect('/admin/pre-cadastros');
     }
 
