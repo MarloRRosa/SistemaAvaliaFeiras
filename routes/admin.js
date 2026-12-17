@@ -3594,7 +3594,7 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
     const updatedProjeto = await Projeto.findOneAndUpdate(
       { _id: id, escolaId: adminEscolaId, feira: feiraSelecionada._id },
       updateData,
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!updatedProjeto) {
