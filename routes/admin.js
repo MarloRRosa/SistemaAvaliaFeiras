@@ -127,31 +127,19 @@ async function generateUniquePin(length = 6, maxAttempts = 20) {
 
   throw new Error('Não foi possível gerar um PIN único. Tente novamente.');
 }
-// Reserva atomicamente o reenvio de credenciais. Impede dois PINs diferentes
-// serem gerados/enviados em requisições simultâneas ou repetidas em 2 minutos.
+// Reserva atomicamente apenas durante o processamento do envio.
+// Não existe intervalo de espera entre reenvios concluídos.
 async function reservarReenvioAcesso(avaliadorId, escolaId) {
   const agora = new Date();
-  const limiteCooldown = new Date(agora.getTime() - 2 * 60 * 1000);
   const lockToken = crypto.randomUUID();
   const avaliador = await Avaliador.findOneAndUpdate(
     {
       _id: avaliadorId,
       escolaId,
-      $and: [
-        {
-          $or: [
-            { reenvioAcessoLockUntil: { $exists: false } },
-            { reenvioAcessoLockUntil: null },
-            { reenvioAcessoLockUntil: { $lte: agora } }
-          ]
-        },
-        {
-          $or: [
-            { ultimoReenvioAcessoEm: { $exists: false } },
-            { ultimoReenvioAcessoEm: null },
-            { ultimoReenvioAcessoEm: { $lte: limiteCooldown } }
-          ]
-        }
+      $or: [
+        { reenvioAcessoLockUntil: { $exists: false } },
+        { reenvioAcessoLockUntil: null },
+        { reenvioAcessoLockUntil: { $lte: agora } }
       ]
     },
     {
@@ -166,19 +154,15 @@ async function reservarReenvioAcesso(avaliadorId, escolaId) {
   return avaliador ? { avaliador, lockToken } : null;
 }
 
-async function liberarReenvioAcesso(avaliadorId, lockToken, enviadoComSucesso = false) {
-  const update = {
-    $unset: {
-      reenvioAcessoLockToken: '',
-      reenvioAcessoLockUntil: ''
-    }
-  };
-  if (enviadoComSucesso) {
-    update.$set = { ultimoReenvioAcessoEm: new Date() };
-  }
+async function liberarReenvioAcesso(avaliadorId, lockToken) {
   await Avaliador.updateOne(
     { _id: avaliadorId, reenvioAcessoLockToken: lockToken },
-    update
+    {
+      $unset: {
+        reenvioAcessoLockToken: '',
+        reenvioAcessoLockUntil: ''
+      }
+    }
   );
 }
 
@@ -5021,7 +5005,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
   try {
     reserva = await reservarReenvioAcesso(id, escolaId);
     if (!reserva) {
-      req.flash('error_msg', 'O acesso deste avaliador já foi enviado recentemente ou está sendo processado. Aguarde antes de tentar novamente.');
+      req.flash('error_msg', 'O envio do acesso deste avaliador já está sendo processado. Aguarde alguns instantes e tente novamente.');
       return res.redirect('/admin/dashboard?tab=avaliadores');
     }
 
