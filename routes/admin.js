@@ -122,7 +122,7 @@ async function reservarReenvioAcesso(avaliadorId, escolaId) {
     {
       $set: {
         reenvioAcessoLockToken: lockToken,
-        reenvioAcessoLockUntil: new Date(agora.getTime() + 2 * 60 * 1000)
+        reenvioAcessoLockUntil: new Date(agora.getTime() + 10 * 60 * 1000)
       }
     },
     { returnDocument: 'after' }
