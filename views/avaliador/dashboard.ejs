@@ -38,6 +38,22 @@
       </div>
     <% } %>
 
+    <% if (!avaliador.statusAvaliacaoGeral && todosProjetosAvaliados) { %>
+      <section class="mb-8 rounded-xl border-4 border-green-500 bg-green-50 p-6 text-center shadow-lg" role="alert" aria-live="polite">
+        <div class="mb-3 text-4xl" aria-hidden="true">🎉</div>
+        <h2 class="mb-3 text-2xl font-extrabold text-green-900">ATENÇÃO! VOCÊ CONCLUIU TODAS AS AVALIAÇÕES!</h2>
+        <p class="mb-2 text-lg font-semibold text-green-900">Todas as notas foram salvas com sucesso.</p>
+        <p class="mb-5 text-green-800">Agora falta apenas uma etapa: finalizar sua participação. Depois disso, seu PIN será desativado e você não poderá mais alterar as avaliações.</p>
+        <form action="/avaliador/finalizar-avaliacoes" method="POST" class="flex flex-col items-center gap-3" onsubmit="return confirm('Confirma a finalização de TODAS as suas avaliações? Depois de confirmar, seu PIN será desativado e não será mais possível acessar ou alterar as notas.');">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="w-full max-w-xl rounded-lg bg-green-700 px-6 py-4 text-lg font-extrabold text-white shadow-md transition hover:bg-green-800 focus:outline-none focus:ring-4 focus:ring-green-300">
+            SIM, FINALIZAR MINHAS AVALIAÇÕES
+          </button>
+          <p class="text-sm font-medium text-green-900">Ainda não? Você pode continuar revisando suas avaliações ou sair. Este aviso continuará aparecendo até a finalização.</p>
+        </form>
+      </section>
+    <% } %>
+
     <div class="space-y-4 mb-8">
       <% if (projetos && projetos.length > 0) { %>
         <% projetos.forEach(projeto => { %>
@@ -88,20 +104,10 @@
       <% } %>
     </div>
 
-    <% if (!avaliador.statusAvaliacaoGeral && projetos && projetos.length > 0) { %>
-      <form action="/avaliador/finalizar-avaliacoes" method="POST" class="text-center mt-8">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button type="submit"
-                class="py-3 px-6 rounded text-white font-bold
-                       <% if (todosProjetosAvaliados) { %>
-                         bg-green-600 hover:bg-green-700
-                       <% } else { %>
-                         bg-gray-400 cursor-not-allowed
-                       <% } %>"
-                <%= todosProjetosAvaliados ? '' : 'disabled' %>>
-          Finalizar Todas as Avaliações
-        </button>
-      </form>
+    <% if (!avaliador.statusAvaliacaoGeral && projetos && projetos.length > 0 && !todosProjetosAvaliados) { %>
+      <div class="mt-8 rounded-lg border border-gray-300 bg-white p-4 text-center text-gray-700">
+        <p class="font-semibold">A finalização ficará disponível depois que você avaliar todos os projetos atribuídos.</p>
+      </div>
     <% } else if (avaliador.statusAvaliacaoGeral) { %>
       <p class="text-center mt-8 text-lg font-semibold text-green-700 p-4 bg-green-100 rounded">
         Suas avaliações foram finalizadas e seu PIN foi desativado.
