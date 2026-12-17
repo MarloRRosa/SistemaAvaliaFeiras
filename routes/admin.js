@@ -4995,6 +4995,101 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
   }
 });
 
+// Recuperação assistida dos tokens originais a partir dos QR Codes já salvos.
+// Acesso restrito ao administrador da escola; não gera tokens nem substitui QR Codes.
+router.get('/avaliadores/recuperar-acessos-legados', verificarAdminEscola, (req, res) => {
+  res.status(200).send(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recuperar acessos</title><body style="font:16px Arial;max-width:680px;margin:40px auto;padding:20px;color:#1e293b"><h2>Recuperar acessos antigos dos avaliadores</h2><p>Esta operação lê os QR Codes já cadastrados e recupera somente tokens cujo hash corresponda ao registro. Não cria tokens, não altera QR Codes e não invalida links existentes.</p><p><strong>Execute uma única vez.</strong> Mantenha esta página aberta até o resultado aparecer.</p><form method="post" action="/admin/avaliadores/recuperar-acessos-legados"><input type="hidden" name="_csrf" value="${req.session.csrfToken}"><button style="background:#1769aa;color:white;border:0;border-radius:7px;padding:13px 20px;font-weight:bold;cursor:pointer">INICIAR RECUPERAÇÃO SEGURA</button></form></body></html>`);
+});
+
+router.post('/avaliadores/recuperar-acessos-legados', verificarAdminEscola, async (req, res) => {
+  let browser;
+  try {
+    const escolaId = req.session.adminEscola.escolaId;
+    const docs = await Avaliador.collection.find({
+      escolaId: new mongoose.Types.ObjectId(String(escolaId)),
+      qrcode: { $type: 'string', $ne: '' },
+      $or: [
+        { accessTokenEncrypted: { $exists: false } },
+        { accessTokenEncrypted: null },
+        { accessTokenEncrypted: '' }
+      ]
+    }).toArray();
+
+    if (!docs.length) {
+      return res.status(200).send('<h2>Nenhum cadastro pendente de recuperação foi encontrado nesta escola.</h2><p><a href="/admin/dashboard?tab=avaliadores">Voltar ao painel</a></p>');
+    }
+
+    browser = await puppeteer.launch({
+      args: chromium.args,
+      defaultViewport: chromium.defaultViewport,
+      executablePath: await chromium.executablePath(),
+      headless: true
+    });
+    const page = await browser.newPage();
+    let recuperados = 0, ignorados = 0, divergencias = 0;
+
+    for (const doc of docs) {
+      try {
+        if (!doc.qrcode.startsWith('data:image/')) { ignorados++; continue; }
+        const decoded = await page.evaluate(async dataUrl => {
+          if (!('BarcodeDetector' in window)) throw new Error('Leitor QR indisponível neste navegador.');
+          const image = new Image();
+          image.src = dataUrl;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = image.naturalWidth;
+          canvas.height = image.naturalHeight;
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          context.drawImage(image, 0, 0);
+          const detector = new BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await detector.detect(canvas);
+          return codes.length ? codes[0].rawValue : null;
+        }, doc.qrcode);
+
+        const match = typeof decoded === 'string'
+          ? decoded.match(/\/avaliador\/acesso-direto\/([a-f0-9]{64})(?:[?#].*)?$/i)
+          : null;
+        if (!match) { ignorados++; continue; }
+
+        const token = match[1];
+        const tokenHash = hashAccessToken(token);
+        if (doc.accessTokenHash && doc.accessTokenHash !== tokenHash) {
+          divergencias++;
+          console.error('Hash divergente na recuperação do QR Code:', String(doc._id));
+          continue;
+        }
+
+        const set = { accessTokenEncrypted: encryptAccessToken(token) };
+        if (!doc.accessTokenHash) set.accessTokenHash = tokenHash;
+        const filtro = {
+          _id: doc._id,
+          $or: [
+            { accessTokenEncrypted: { $exists: false } },
+            { accessTokenEncrypted: null },
+            { accessTokenEncrypted: '' }
+          ]
+        };
+        if (doc.accessTokenHash) filtro.accessTokenHash = doc.accessTokenHash;
+        else filtro.accessTokenHash = { $exists: false };
+
+        const result = await Avaliador.collection.updateOne(filtro, { $set: set });
+        if (result.modifiedCount === 1) recuperados++;
+        else ignorados++;
+      } catch (err) {
+        ignorados++;
+        console.error('Falha ao recuperar QR Code:', String(doc._id), err.message);
+      }
+    }
+
+    return res.status(200).send(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><body style="font:16px Arial;max-width:680px;margin:40px auto;padding:20px;color:#1e293b"><h2>Recuperação concluída</h2><p><strong>Tokens recuperados:</strong> ${recuperados}</p><p><strong>Ignorados:</strong> ${ignorados}</p><p><strong>Divergências de hash:</strong> ${divergencias}</p><p>Nenhum token novo foi gerado. Os QR Codes e hashes existentes foram preservados.</p><a href="/admin/dashboard?tab=avaliadores">Voltar ao painel</a></body></html>`);
+  } catch (err) {
+    console.error('Erro na recuperação assistida dos tokens:', err);
+    return res.status(500).send('Não foi possível concluir a recuperação. Nenhuma credencial foi intencionalmente substituída. Consulte os logs do serviço.');
+  } finally {
+    if (browser) await browser.close();
+  }
+});
+
 router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req, res) => {
   const { id } = req.params;
   const { mensagemPersonalizada } = req.body;
