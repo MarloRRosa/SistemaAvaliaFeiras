@@ -5667,26 +5667,41 @@ router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
 // Excluir Critério (DELETE)
 router.delete('/criterios/:id/excluir', verificarAdminEscola, async (req, res) => {
     const adminEscolaId = req.session.adminEscola.escolaId;
+    const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+    const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+        ? `/admin/dashboard?tab=criterios&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=criterios';
 
-    // Validação de ID antes de tentar a operação no banco
     if (!req.params.id || !mongoose.Types.ObjectId.isValid(req.params.id)) {
         req.flash('error_msg', 'ID do critério inválido para exclusão.');
-        return res.redirect('/admin/dashboard?tab=criterios');
+        return res.redirect(retorno);
     }
 
     try {
-        // Encontra o critério e garante que pertence à escola do admin antes de excluir
-        const criterioParaExcluir = await Criterio.findOne({
-            _id: req.params.id, escolaId: adminEscolaId
-        }).select('feira').lean();
-        if (!criterioParaExcluir || !await Feira.exists({
-            _id: criterioParaExcluir.feira, escolaId: adminEscolaId
-        })) {
-            req.flash('error_msg', 'Critério não encontrado ou vinculado a uma feira inválida.');
-            return res.redirect('/admin/dashboard?tab=criterios');
+        const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+            ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId }).select('_id').lean()
+            : null;
+
+        if (!feiraSelecionada) {
+            req.flash('error_msg', 'Selecione uma feira válida no painel antes de excluir o critério.');
+            return res.redirect(retorno);
         }
+
+        const criterioParaExcluir = await Criterio.findOne({
+            _id: req.params.id,
+            escolaId: adminEscolaId,
+            feira: feiraSelecionada._id
+        }).select('_id').lean();
+
+        if (!criterioParaExcluir) {
+            req.flash('error_msg', 'Critério não encontrado nesta feira ou vinculado a uma feira inválida.');
+            return res.redirect(retorno);
+        }
+
         await Criterio.deleteOne({
-            _id: req.params.id, escolaId: adminEscolaId, feira: criterioParaExcluir.feira
+            _id: criterioParaExcluir._id,
+            escolaId: adminEscolaId,
+            feira: feiraSelecionada._id
         });
         req.flash('success_msg', 'Critério excluído com sucesso!');
     } catch (err) {
@@ -5694,7 +5709,7 @@ router.delete('/criterios/:id/excluir', verificarAdminEscola, async (req, res) =
         req.flash('error_msg', 'Erro ao excluir critério. Detalhes: ' + err.message);
     }
 
-    res.redirect('/admin/dashboard?tab=criterios');
+    return res.redirect(retorno);
 });
 
 
