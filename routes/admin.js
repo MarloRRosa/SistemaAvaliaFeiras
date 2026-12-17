@@ -55,7 +55,7 @@ const rotasPreCadastros = require('./preCadastro');
 const Mensagem = require('../models/mensagensSuporte');
 const enviarMensagemTelegram = require('../utils/telegram');
 const MensagemSuporte = require('../models/mensagensSuporte');
-const { generatePin, hashPin, encryptPin, decryptPin, generateAccessToken, hashAccessToken } = require('../utils/avaliadorCredentials');
+const { generatePin, hashPin, encryptPin, decryptPin, generateAccessToken, hashAccessToken, encryptAccessToken, decryptAccessToken } = require('../utils/avaliadorCredentials');
 
 
 // Carrega variáveis de ambiente (garante que estão disponíveis para este arquivo)
@@ -126,7 +126,7 @@ async function reservarReenvioAcesso(avaliadorId, escolaId) {
       }
     },
     { returnDocument: 'after' }
-  ).select('+pin +pinHash +pinEncrypted +accessTokenHash +reenvioAcessoLockToken');
+  ).select('+pin +pinHash +pinEncrypted +accessTokenHash +accessTokenEncrypted +reenvioAcessoLockToken');
 
   return avaliador ? { avaliador, lockToken } : null;
 }
@@ -3800,6 +3800,8 @@ router.post('/avaliadores', verificarAdminEscola, async (req, res) => {
       pinHash: hashPin(pin),
       pinEncrypted: encryptPin(pin),
       accessTokenHash: hashAccessToken(accessToken),
+      accessTokenEncrypted: encryptAccessToken(accessToken),
+      accessTokenEncrypted: encryptAccessToken(accessToken),
       escolaId,
       feira: feira._id,
       projetosAtribuidos: projetos
@@ -4997,9 +4999,12 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     const pin = avaliador.pinEncrypted
       ? decryptPin(avaliador.pinEncrypted)
       : avaliador.pin;
+    const accessToken = avaliador.accessTokenEncrypted
+      ? decryptAccessToken(avaliador.accessTokenEncrypted)
+      : null;
 
-    if (!pin) {
-      throw new Error('O PIN original não está disponível para recuperação. Nenhuma credencial foi alterada.');
+    if (!pin || !accessToken) {
+      throw new Error('As credenciais originais não estão integralmente disponíveis para recuperação. Nenhuma credencial foi alterada.');
     }
 
     const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
@@ -5011,6 +5016,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
         <p>Olá ${avaliador.nome},</p>
         <p>${mensagemPersonalizada || 'Aqui estão novamente seus dados de acesso ao AvaliaFeiras:'}</p>
         <p><strong>Seu PIN:</strong> ${pin}</p>
+        <p><a href="${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/avaliador/acesso-direto/${accessToken}">Acessar diretamente o AvaliaFeiras</a></p>
         ${avaliador.qrcode ? `<p>Utilize também o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
         <p><strong>Importante:</strong> suas credenciais são permanentes para esta feira. Este e-mail apenas recupera o acesso original; nenhum PIN ou link foi alterado.</p>
         <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
@@ -5060,9 +5066,12 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
       const pin = avaliador.pinEncrypted
         ? decryptPin(avaliador.pinEncrypted)
         : avaliador.pin;
+      const accessToken = avaliador.accessTokenEncrypted
+        ? decryptAccessToken(avaliador.accessTokenEncrypted)
+        : null;
 
-      if (!pin) {
-        throw new Error('PIN original indisponível; credenciais não foram alteradas.');
+      if (!pin || !accessToken) {
+        throw new Error('Credenciais originais indisponíveis; nenhuma credencial foi alterada.');
       }
 
       await sendEmail({
@@ -5073,6 +5082,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
           <p>Olá ${avaliador.nome},</p>
           <p>${mensagemPersonalizada || 'Aqui estão novamente seus dados de acesso ao AvaliaFeiras:'}</p>
           <p><strong>Seu PIN:</strong> ${pin}</p>
+          <p><a href="${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/avaliador/acesso-direto/${accessToken}">Acessar diretamente o AvaliaFeiras</a></p>
           ${avaliador.qrcode ? `<p>Utilize também o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
           <p><strong>Importante:</strong> suas credenciais são permanentes para esta feira. Este e-mail apenas recupera o acesso original; nenhum PIN ou link foi alterado.</p>
           <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
