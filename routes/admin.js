@@ -3493,13 +3493,26 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
   const { id } = req.params;
   const {   titulo,   descricao,   categoria,   turma,   alunos,   criterios,   orientador,   coorientador,   numeroEstande } = req.body;
   const adminEscolaId = req.session.adminEscola.escolaId;
+  const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+  const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+    ? `/admin/dashboard?tab=projetos&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+    : '/admin/dashboard?tab=projetos';
 
   if (!id || !mongoose.Types.ObjectId.isValid(id)) {
     req.flash('error_msg', 'ID do projeto inválido para edição.');
-    return res.redirect('/admin/dashboard?tab=projetos');
+    return res.redirect(retorno);
   }
 
   try {
+    const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+      ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId }).select('_id').lean()
+      : null;
+
+    if (!feiraSelecionada) {
+      req.flash('error_msg', 'Selecione uma feira válida no painel antes de editar o projeto.');
+      return res.redirect(retorno);
+    }
+
     const updateData = {
   titulo,
   descricao,
@@ -3531,12 +3544,13 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
     // excluir seu PDF somente depois da atualização bem-sucedida.
     const projetoAnterior = await Projeto.findOne({
       _id: id,
-      escolaId: adminEscolaId
+      escolaId: adminEscolaId,
+      feira: feiraSelecionada._id
     });
 
     if (!projetoAnterior) {
       req.flash('error_msg', 'Projeto não encontrado ou você não tem permissão para editá-lo.');
-      return res.redirect('/admin/dashboard?tab=projetos');
+      return res.redirect(retorno);
     }
 
     // Preserva a feira original do projeto e rejeita referências externas.
@@ -3544,14 +3558,14 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
     if (categoria) {
       if (!mongoose.Types.ObjectId.isValid(categoria)) {
         req.flash('error_msg', 'Categoria inválida.');
-        return res.redirect('/admin/dashboard?tab=projetos');
+        return res.redirect(retorno);
       }
       const categoriaEncontrada = await Categoria.findOne({
         _id: categoria, escolaId: adminEscolaId, feira: projetoAnterior.feira
       }).select('_id').lean();
       if (!categoriaEncontrada) {
         req.flash('error_msg', 'A categoria selecionada não pertence à feira deste projeto.');
-        return res.redirect('/admin/dashboard?tab=projetos');
+        return res.redirect(retorno);
       }
       categoriaValidada = categoriaEncontrada._id;
     }
@@ -3559,14 +3573,14 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
     const criteriosIds = [...new Set(criteriosRecebidos.filter(Boolean).map(id => String(id).trim()))];
     if (criteriosIds.some(id => !mongoose.Types.ObjectId.isValid(id))) {
       req.flash('error_msg', 'Um ou mais critérios selecionados são inválidos.');
-      return res.redirect('/admin/dashboard?tab=projetos');
+      return res.redirect(retorno);
     }
     const criteriosEncontrados = criteriosIds.length
       ? await Criterio.find({ _id: { $in: criteriosIds }, escolaId: adminEscolaId, feira: projetoAnterior.feira }).select('_id').lean()
       : [];
     if (criteriosEncontrados.length !== criteriosIds.length) {
       req.flash('error_msg', 'Um ou mais critérios não pertencem à feira deste projeto.');
-      return res.redirect('/admin/dashboard?tab=projetos');
+      return res.redirect(retorno);
     }
     updateData.categoria = categoriaValidada;
     updateData.criterios = criteriosEncontrados.map(item => item._id);
@@ -3578,14 +3592,14 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
     }
 
     const updatedProjeto = await Projeto.findOneAndUpdate(
-      { _id: id, escolaId: adminEscolaId },
+      { _id: id, escolaId: adminEscolaId, feira: feiraSelecionada._id },
       updateData,
       { new: true }
     );
 
     if (!updatedProjeto) {
       req.flash('error_msg', 'Projeto não encontrado ou você não tem permissão para editá-lo.');
-      return res.redirect('/admin/dashboard?tab=projetos');
+      return res.redirect(retorno);
     }
 
     // Excluir o PDF anterior somente após confirmar a atualização.
@@ -3609,7 +3623,7 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
     req.flash('error_msg', 'Erro ao atualizar projeto. Detalhes: ' + err.message);
   }
 
-  res.redirect('/admin/dashboard?tab=projetos');
+  res.redirect(retorno);
 });
 
 // Excluir Projeto (DELETE)
