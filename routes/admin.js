@@ -3752,7 +3752,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
   const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
   const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
     ? `/admin/dashboard?tab=avaliadores&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
-    : retorno;
+    : '/admin/dashboard?tab=avaliadores';
 
 
   // ============================================================
