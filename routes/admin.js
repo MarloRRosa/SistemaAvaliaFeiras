@@ -4369,7 +4369,7 @@ router.post(
           $set: { status: 'valida' },
           $unset: { anuladaEm: 1, motivoAnulacao: 1, anuladaPor: 1 }
         },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
 
       if (!avaliacaoRestaurada) {
