@@ -5551,12 +5551,19 @@ router.post('/criterios', verificarAdminEscola, async (req, res) => {
     const { nome, peso, observacao } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
 
+    let feiraIdSelecionada = '';
     try {
-        const feira = await Feira.findOne({ status: 'ativa', escolaId: adminEscolaId });
+        feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+        const feira = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+            ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId })
+            : null;
 
         if (!feira) {
-            req.flash('error_msg', 'Nenhuma feira ativa encontrada para esta escola. Não é possível criar um critério.');
-            return res.redirect('/admin/dashboard?tab=criterios');
+            req.flash('error_msg', 'Selecione uma feira válida no painel antes de cadastrar o critério.');
+            const retorno = feiraIdSelecionada
+                ? `/admin/dashboard?tab=criterios&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+                : '/admin/dashboard?tab=criterios';
+            return res.redirect(retorno);
         }
 
         const novo = new Criterio({
@@ -5575,7 +5582,10 @@ router.post('/criterios', verificarAdminEscola, async (req, res) => {
         req.flash('error_msg', 'Erro ao criar critério. Detalhes: ' + err.message);
     }
 
-    res.redirect('/admin/dashboard?tab=criterios');
+    const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+        ? `/admin/dashboard?tab=criterios&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=criterios';
+    return res.redirect(retorno);
 });
 
 
