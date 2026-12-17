@@ -1329,7 +1329,14 @@
                 <h3 id="titulo-ferramenta-avaliadores" class="font-bold text-slate-800">Ferramenta de avaliadores</h3>
                 <p id="descricao-ferramenta-avaliadores" class="text-sm text-slate-500">Esta área abre dentro do painel.</p>
             </div>
-
+            <button
+                type="button"
+                id="btnVoltarAvaliadores"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+            >
+                <i class="fas fa-arrow-left"></i>
+                Voltar aos avaliadores
+            </button>
         </div>
         <iframe id="iframe-ferramenta-avaliadores" title="Ferramenta de avaliadores" class="block w-full border-0 bg-white" style="height: 760px;" loading="lazy"></iframe>
     </section>
@@ -2974,6 +2981,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const conteudosSubabasAvaliadores = document.querySelectorAll('#sub-avaliadores-cadastrados, #sub-pre-cadastros');
     const tituloFerramenta = document.getElementById('titulo-ferramenta-avaliadores');
     const descricaoFerramenta = document.getElementById('descricao-ferramenta-avaliadores');
+    const btnVoltarAvaliadores = document.getElementById('btnVoltarAvaliadores');
+    let subabaAnteriorFerramenta = 'sub-avaliadores-cadastrados';
 
     const ajustarAlturaFerramenta = () => {
         try {
@@ -3014,6 +3023,8 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             const ferramenta = ferramentas[botao.dataset.openAvaliadoresTool];
             if (!ferramenta) return;
+            const subabaAtiva = document.querySelector('.subtab-btn.active');
+            subabaAnteriorFerramenta = subabaAtiva?.dataset.subtab || 'sub-avaliadores-cadastrados';
             tituloFerramenta.textContent = ferramenta.titulo;
             descricaoFerramenta.textContent = ferramenta.descricao;
             iframeFerramenta.src = ferramenta.src;
@@ -3024,6 +3035,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    btnVoltarAvaliadores?.addEventListener('click', () => {
+        painelFerramenta.classList.add('hidden');
+        iframeFerramenta.src = 'about:blank';
+        if (subabasAvaliadores) subabasAvaliadores.classList.remove('hidden');
+
+        const subabaRestaurada = document.getElementById(subabaAnteriorFerramenta)
+            ? subabaAnteriorFerramenta
+            : 'sub-avaliadores-cadastrados';
+
+        document.querySelectorAll('.subtab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.subtab === subabaRestaurada);
+        });
+
+        conteudosSubabasAvaliadores.forEach(el => {
+            const ativa = el.id === subabaRestaurada;
+            el.classList.toggle('hidden', !ativa);
+            el.classList.toggle('block', ativa);
+        });
+
+        painelFerramenta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
 
     // A linha do tempo permanece informativa; a navegação é feita pelo menu lateral.
