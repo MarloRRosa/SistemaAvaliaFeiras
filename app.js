@@ -5,7 +5,6 @@ const express = require('express');
 const session = require('express-session');
 const expressLayouts = require('express-ejs-layouts');
 const mongoose = require('mongoose');
-const flash = require('connect-flash');
 const path = require('path');
 const { MongoStore } = require('connect-mongo');
 const methodOverride = require('method-override');
@@ -89,7 +88,36 @@ app.use(garantirTokenCsrf);
 // =====================
 // Flash messages e variáveis globais
 // =====================
-app.use(flash());
+app.use((req, res, next) => {
+    // Implementação local do flash para evitar a API depreciada util.isArray
+    // utilizada internamente pela dependência connect-flash.
+    req.flash = function(tipo, mensagem) {
+        if (!req.session._flashMessages) {
+            req.session._flashMessages = {};
+        }
+
+        if (arguments.length === 0) {
+            const mensagens = req.session._flashMessages;
+            req.session._flashMessages = {};
+            return mensagens;
+        }
+
+        if (arguments.length === 1) {
+            const mensagens = req.session._flashMessages[tipo] || [];
+            delete req.session._flashMessages[tipo];
+            return mensagens;
+        }
+
+        if (!req.session._flashMessages[tipo]) {
+            req.session._flashMessages[tipo] = [];
+        }
+
+        req.session._flashMessages[tipo].push(mensagem);
+        return req.session._flashMessages[tipo].length;
+    };
+
+    next();
+});
 app.use((req, res, next) => {
     res.locals.success_msg = req.flash('success_msg');
     res.locals.error_msg = req.flash('error_msg');
