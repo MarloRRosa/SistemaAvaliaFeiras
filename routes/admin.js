@@ -4930,7 +4930,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
   const escolaId = req.session.adminEscola.escolaId;
 
   try {
-    const avaliador = await Avaliador.findOne({ _id: id, escolaId }).select('+pinHash +pinEncrypted +accessTokenHash');
+    const avaliador = await Avaliador.findOne({ _id: id, escolaId }).select('+pin +pinHash +pinEncrypted +accessTokenHash');
     if (!avaliador) {
       req.flash('error_msg', 'Avaliador não encontrado.');
       return res.redirect('/admin/dashboard?tab=avaliadores');
@@ -4938,6 +4938,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
 
     // Guardar os hashes anteriores para restaurar o acesso se o e-mail falhar.
     const credenciaisAnteriores = {
+      pin: avaliador.pin,
       pinHash: avaliador.pinHash,
       pinEncrypted: avaliador.pinEncrypted,
       accessTokenHash: avaliador.accessTokenHash,
@@ -4949,6 +4950,9 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
     const qrCode = await QRCode.toDataURL(url);
 
+    // Revoga também o PIN legado em texto puro; o login ainda o aceita
+    // apenas para compatibilidade com registros antigos.
+    avaliador.set('pin', undefined);
     avaliador.pinHash = hashPin(pin);
     avaliador.pinEncrypted = encryptPin(pin);
     avaliador.accessTokenHash = hashAccessToken(accessToken);
@@ -4971,6 +4975,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
       `
       });
     } catch (emailErr) {
+      avaliador.set('pin', credenciaisAnteriores.pin);
       avaliador.pinHash = credenciaisAnteriores.pinHash;
       avaliador.pinEncrypted = credenciaisAnteriores.pinEncrypted;
       avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
@@ -4999,7 +5004,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
 
   try {
     const idsArray = idsSelecionados.split(',').map(id => id.trim()).filter(Boolean);
-    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId }).select('+pinHash +pinEncrypted +accessTokenHash');
+    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId }).select('+pin +pinHash +pinEncrypted +accessTokenHash');
 
     if (!avaliadores.length) {
       req.flash('error_msg', 'Nenhum avaliador encontrado para os IDs selecionados.');
@@ -5022,6 +5027,8 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
       const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
       const qrCode = await QRCode.toDataURL(url);
 
+      // Revoga também o PIN legado em texto puro.
+      avaliador.set('pin', undefined);
       avaliador.pinHash = hashPin(pin);
       avaliador.pinEncrypted = encryptPin(pin);
       avaliador.accessTokenHash = hashAccessToken(accessToken);
@@ -5043,6 +5050,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
         `
         });
       } catch (emailErr) {
+        avaliador.set('pin', credenciaisAnteriores.pin);
         avaliador.pinHash = credenciaisAnteriores.pinHash;
         avaliador.pinEncrypted = credenciaisAnteriores.pinEncrypted;
         avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
