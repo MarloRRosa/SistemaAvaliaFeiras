@@ -334,14 +334,20 @@
 
       <% if (avaliador.pin) { %>
 
-        <p style="font-size: 15px;">
+        <p style="font-size: 18px; margin: 12px 0;">
 
           <strong>
             PIN de Acesso:
           </strong>
 
-          <%= avaliador.pin %>
+          <span style="letter-spacing: 2px; font-weight: 700;"><%= avaliador.pin %></span>
 
+        </p>
+
+      <% } else { %>
+
+        <p style="font-size: 11px; color: #555; margin: 10px 0;">
+          PIN não disponível para impressão neste cadastro. Utilize o QR Code ou o PIN recebido anteriormente por e-mail.
         </p>
 
       <% } %>
