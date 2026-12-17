@@ -8,6 +8,8 @@ const AvaliadorSchema = new mongoose.Schema({
   pin: { type: String, required: false, minlength: 4, maxlength: 6, select: false },
   // Novos campos para credenciais protegidas.
   pinHash: { type: String, default: undefined, select: false },
+  // PIN criptografado com AES-256-GCM; nunca armazenado em texto aberto.
+  pinEncrypted: { type: String, default: undefined, select: false },
   accessTokenHash: { type: String, default: undefined, select: false },
   ativo: { type: Boolean, default: true },
   // Impede reabertura das avaliações após a finalização geral.
