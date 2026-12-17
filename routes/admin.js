@@ -4232,7 +4232,7 @@ router.post(
             anuladaPor: { tipo: 'Admin', usuarioId: adminId }
           }
         },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       );
 
       if (!avaliacaoAtualizada) {
