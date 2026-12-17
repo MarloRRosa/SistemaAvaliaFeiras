@@ -103,7 +103,44 @@ function generatePin(length = 6) {
   return pin;
 }
 
+
+function getAccessTokenEncryptionKey() {
+  return Buffer.from(crypto.hkdfSync(
+    'sha256',
+    Buffer.from(getPepper(), 'utf8'),
+    Buffer.from('AvaliaFeiras', 'utf8'),
+    Buffer.from('avaliador-access-token-encryption-v1', 'utf8'),
+    32
+  ));
+}
+
+function encryptAccessToken(token) {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) {
+    throw new Error('Token de acesso inválido.');
+  }
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getAccessTokenEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(token, 'utf8'), cipher.final()]);
+  return ['v1', iv.toString('base64'), cipher.getAuthTag().toString('base64'), encrypted.toString('base64')].join(':');
+}
+
+function decryptAccessToken(encryptedToken) {
+  if (typeof encryptedToken !== 'string') return null;
+  const [version, ivBase64, tagBase64, dataBase64] = encryptedToken.split(':');
+  if (version !== 'v1' || !ivBase64 || !tagBase64 || !dataBase64) return null;
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getAccessTokenEncryptionKey(), Buffer.from(ivBase64, 'base64'));
+    decipher.setAuthTag(Buffer.from(tagBase64, 'base64'));
+    const token = Buffer.concat([decipher.update(Buffer.from(dataBase64, 'base64')), decipher.final()]).toString('utf8');
+    return /^[a-f0-9]{64}$/i.test(token) ? token : null;
+  } catch {
+    return null;
+  }
+}
+
 module.exports = {
+  encryptAccessToken,
+  decryptAccessToken,
   hashPin,
   encryptPin,
   decryptPin,
