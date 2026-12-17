@@ -5343,17 +5343,24 @@ router.post('/categorias', verificarAdminEscola, async (req, res) => {
     const { nome } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
 
+    let feiraIdSelecionada = '';
     try {
-        const feira = await Feira.findOne({ status: 'ativa', escolaId: adminEscolaId }); // USANDO escolaId AQUI
+        feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+        const feira = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+            ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId })
+            : null;
 
         if (!feira) {
-            req.flash('error_msg', 'Nenhuma feira ativa encontrada para esta escola. Não é possível criar uma categoria.');
-            return res.redirect('/admin/dashboard?tab=categorias');
+            req.flash('error_msg', 'Selecione uma feira válida no painel antes de cadastrar a categoria.');
+            const retorno = feiraIdSelecionada
+                ? `/admin/dashboard?tab=categorias&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+                : '/admin/dashboard?tab=categorias';
+            return res.redirect(retorno);
         }
 
         const novaCategoria = new Categoria({
             nome,
-            escolaId: adminEscolaId, // USANDO escolaId AQUI
+            escolaId: adminEscolaId,
             feira: feira._id
         });
 
@@ -5364,7 +5371,10 @@ router.post('/categorias', verificarAdminEscola, async (req, res) => {
         req.flash('error_msg', 'Erro ao criar categoria. Detalhes: ' + err.message);
     }
 
-    res.redirect('/admin/dashboard?tab=categorias');
+    const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+        ? `/admin/dashboard?tab=categorias&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=categorias';
+    return res.redirect(retorno);
 });
 
 
