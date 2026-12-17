@@ -5017,6 +5017,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
 
     for (const avaliador of avaliadores) {
       const credenciaisAnteriores = {
+        pin: avaliador.pin,
         pinHash: avaliador.pinHash,
         pinEncrypted: avaliador.pinEncrypted,
         accessTokenHash: avaliador.accessTokenHash,
