@@ -5079,7 +5079,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
 
   const idsArray = [...new Set(idsSelecionados.split(',').map(id => id.trim()).filter(Boolean))];
   const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
-  const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const baseUrl = (process.env.APP_URL || '').replace(/\/$/, '');
   let enviados = 0;
   let ignorados = 0;
 
