@@ -4983,40 +4983,43 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
   const { id } = req.params;
   const { mensagemPersonalizada } = req.body;
   const escolaId = req.session.adminEscola.escolaId;
+  let reserva = null;
+  let credenciaisAnteriores = null;
+  let emailEnviado = false;
+  let credenciaisAtualizadas = false;
 
   try {
-    const avaliador = await Avaliador.findOne({ _id: id, escolaId }).select('+pin +pinHash +pinEncrypted +accessTokenHash');
-    if (!avaliador) {
-      req.flash('error_msg', 'Avaliador não encontrado.');
+    reserva = await reservarReenvioAcesso(id, escolaId);
+    if (!reserva) {
+      req.flash('error_msg', 'Um acesso para este avaliador já foi enviado recentemente ou está sendo processado. Aguarde antes de tentar novamente. Nenhum novo PIN foi gerado.');
       return res.redirect('/admin/dashboard?tab=avaliadores');
     }
 
-    // Guardar os hashes anteriores para restaurar o acesso se o e-mail falhar.
-    const credenciaisAnteriores = {
+    const avaliador = reserva.avaliador;
+    credenciaisAnteriores = {
       pin: avaliador.pin,
       pinHash: avaliador.pinHash,
       pinEncrypted: avaliador.pinEncrypted,
       accessTokenHash: avaliador.accessTokenHash,
       qrcode: avaliador.qrcode
     };
+
     const pin = await generateUniquePin(6);
     const accessToken = generateAccessToken();
     const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
     const url = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
     const qrCode = await QRCode.toDataURL(url);
 
-    // Revoga também o PIN legado em texto puro; o login ainda o aceita
-    // apenas para compatibilidade com registros antigos.
     avaliador.set('pin', undefined);
     avaliador.pinHash = hashPin(pin);
     avaliador.pinEncrypted = encryptPin(pin);
     avaliador.accessTokenHash = hashAccessToken(accessToken);
     avaliador.qrcode = qrCode;
     await avaliador.save();
+    credenciaisAtualizadas = true;
 
     const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
-    try {
-      await sendEmail({
+    await sendEmail({
       to: avaliador.email,
       subject: 'Acesso ao AvaliaFeiras',
       from: fromAddress,
@@ -5028,24 +5031,29 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
         <p>O PIN e o link anteriores foram revogados.</p>
         <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
       `
-      });
-    } catch (emailErr) {
+    });
+
+    emailEnviado = true;
+    req.flash('success_msg', `Novo acesso enviado para ${avaliador.nome} com sucesso.`);
+  } catch (err) {
+    if (reserva && credenciaisAtualizadas && credenciaisAnteriores) {
+      const avaliador = reserva.avaliador;
       avaliador.set('pin', credenciaisAnteriores.pin);
       avaliador.pinHash = credenciaisAnteriores.pinHash;
       avaliador.pinEncrypted = credenciaisAnteriores.pinEncrypted;
       avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
       avaliador.qrcode = credenciaisAnteriores.qrcode;
       await avaliador.save();
-      throw emailErr;
     }
-
-    req.flash('success_msg', `Novo acesso enviado para ${avaliador.nome} com sucesso.`);
-  } catch (err) {
     console.error('Erro ao reenviar acesso:', err);
     req.flash('error_msg', 'Erro ao reenviar acesso. Verifique a configuração de e-mail e tente novamente.');
+  } finally {
+    if (reserva) {
+      await liberarReenvioAcesso(id, reserva.lockToken, emailEnviado);
+    }
   }
 
-  res.redirect('/admin/dashboard?tab=avaliadores');
+  return res.redirect('/admin/dashboard?tab=avaliadores');
 });
 
 router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req, res) => {
