@@ -5004,7 +5004,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
       ? decryptAccessToken(avaliador.accessTokenEncrypted)
       : null;
 
-    if (!pin || !accessToken) {
+    if (!pin) {
       throw new Error('As credenciais originais não estão integralmente disponíveis para recuperação. Nenhuma credencial foi alterada.');
     }
 
@@ -5078,7 +5078,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
         ? decryptAccessToken(avaliador.accessTokenEncrypted)
         : null;
 
-      if (!pin || !accessToken) {
+      if (!pin) {
         throw new Error('Credenciais originais indisponíveis; nenhuma credencial foi alterada.');
       }
 
