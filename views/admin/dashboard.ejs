@@ -3035,6 +3035,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Abre a ficha de análise do pré-cadastro dentro do painel, sem sair do dashboard.
+    document.querySelectorAll('#sub-pre-cadastros a[href^="/admin/pre-cadastros/"]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            const subabaAtiva = document.querySelector('.subtab-btn.active');
+            subabaAnteriorFerramenta = subabaAtiva?.dataset.subtab || 'sub-pre-cadastros';
+            tituloFerramenta.textContent = 'Análise do pré-cadastro';
+            descricaoFerramenta.textContent = 'Confira os dados e as respostas antes de aprovar o avaliador.';
+            iframeFerramenta.src = link.href + (link.href.includes('?') ? '&' : '?') + 'embed=1';
+            if (subabasAvaliadores) subabasAvaliadores.classList.add('hidden');
+            conteudosSubabasAvaliadores.forEach(el => el.classList.add('hidden'));
+            painelFerramenta.classList.remove('hidden');
+            painelFerramenta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+
     btnVoltarAvaliadores?.addEventListener('click', () => {
         painelFerramenta.classList.add('hidden');
         iframeFerramenta.src = 'about:blank';
