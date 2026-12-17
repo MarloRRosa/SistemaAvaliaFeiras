@@ -225,26 +225,38 @@ router.post('/login', validarTokenCsrf, limitarTentativasPin, async (req, res) =
         }
 
         const pinHash = hashPin(pinInformado);
-        let avaliador = await Avaliador.findOne({ pinHash, ativo: true })
+        let avaliador = await Avaliador.findOne({ pinHash })
             .select('+pinHash +pin')
             .populate('projetosAtribuidos');
 
-        // Compatibilidade temporária: se ainda houver cadastro legado, converte no primeiro login.
+        // Compatibilidade temporária: localiza também cadastros legados.
         if (!avaliador) {
-            avaliador = await Avaliador.findOne({ pin: pinInformado, ativo: true })
+            avaliador = await Avaliador.findOne({ pin: pinInformado })
                 .select('+pin +pinHash')
                 .populate('projetosAtribuidos');
-            if (avaliador) {
-                avaliador.pinHash = pinHash;
-                // O PIN legado permanece até a migração remover o índice único antigo
-                // e limpar todos os documentos de forma coordenada.
-                await avaliador.save();
-            }
         }
 
         if (!avaliador) {
-            req.flash('error_msg', 'PIN inválido ou avaliador inativo.');
+            req.flash('error_msg', 'PIN inválido. Confira o código informado e tente novamente.');
             return res.redirect('/avaliador/login');
+        }
+
+        if (!avaliador.ativo) {
+            req.flash(
+                'error_msg',
+                avaliador.statusAvaliacaoGeral
+                    ? 'Suas avaliações já foram finalizadas. Por isso, seu acesso foi desativado e não é mais possível entrar ou alterar as notas.'
+                    : 'Este acesso foi desativado pela organização da feira. Entre em contato com a equipe responsável.'
+            );
+            return res.redirect('/avaliador/login');
+        }
+
+        // Converte o PIN legado somente para avaliadores que ainda estão ativos.
+        if (!avaliador.pinHash) {
+            avaliador.pinHash = pinHash;
+            // O PIN legado permanece até a migração remover o índice único antigo
+            // e limpar todos os documentos de forma coordenada.
+            await avaliador.save();
         }
 
         if (!(await vinculoAvaliadorValido(avaliador))) {
