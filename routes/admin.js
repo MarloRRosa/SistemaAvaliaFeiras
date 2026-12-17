@@ -5679,7 +5679,7 @@ router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
         const updatedCriterio = await Criterio.findOneAndUpdate(
             { _id: req.params.id, escolaId: adminEscolaId, feira: feiraSelecionada._id },
             { nome, peso, observacao },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!updatedCriterio) {
