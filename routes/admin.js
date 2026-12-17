@@ -154,6 +154,29 @@ async function reservarReenvioAcesso(avaliadorId, escolaId) {
   return avaliador ? { avaliador, lockToken } : null;
 }
 
+// Reabre a edição somente quando o avaliador havia finalizado a participação.
+// As notas e os registros de avaliação não são modificados.
+async function reabrirEdicaoSeFinalizada(avaliadorId, escolaId) {
+  return Avaliador.findOneAndUpdate(
+    {
+      _id: avaliadorId,
+      escolaId,
+      statusAvaliacaoGeral: true
+    },
+    {
+      $set: {
+        statusAvaliacaoGeral: false,
+        ativo: true
+      },
+      $unset: {
+        avaliacaoSaveLockToken: '',
+        avaliacaoSaveLockUntil: ''
+      }
+    },
+    { returnDocument: 'after' }
+  );
+}
+
 async function liberarReenvioAcesso(avaliadorId, lockToken) {
   await Avaliador.updateOne(
     { _id: avaliadorId, reenvioAcessoLockToken: lockToken },
@@ -5134,7 +5157,13 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     });
 
     emailEnviado = true;
-    req.flash('success_msg', `Os dados de acesso originais de ${avaliador.nome} foram reenviados. Nenhuma credencial foi modificada.`);
+    const participacaoReaberta = await reabrirEdicaoSeFinalizada(id, escolaId);
+    req.flash(
+      'success_msg',
+      participacaoReaberta
+        ? `Acesso reenviado e participação de ${avaliador.nome} reaberta para edição. As notas existentes foram preservadas.`
+        : `Os dados de acesso originais de ${avaliador.nome} foram reenviados. As avaliações existentes foram preservadas.`
+    );
   } catch (err) {
     console.error('Erro ao reenviar acesso original:', err);
     req.flash('error_msg', 'Não foi possível reenviar os dados de acesso. As credenciais originais foram mantidas.');
@@ -5201,6 +5230,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
       });
 
       emailEnviado = true;
+      await reabrirEdicaoSeFinalizada(id, escolaId);
       enviados++;
     } catch (emailErr) {
       console.error(`Erro ao reenviar acesso original do avaliador ${id}:`, emailErr);
