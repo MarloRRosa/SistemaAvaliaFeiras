@@ -3155,10 +3155,8 @@ router.get('/dashboard', verificarAdminEscola, async (req, res) => {
       if (feirasAtivas.length === 1) {
         feiraAtual = await Feira.findOne({ _id: feirasAtivas[0]._id, escolaId });
       } else if (feirasAtivas.length > 1) {
-        req.flash(
-          'error_msg',
-          'Há mais de uma feira ativa. Selecione a edição desejada em “Trocar feira” para continuar.'
-        );
+        // Várias feiras podem permanecer ativas. Sem uma seleção explícita,
+        // o painel aguarda a escolha do usuário sem emitir um erro.
       }
     }
 
@@ -4999,11 +4997,6 @@ router.post('/feiras', verificarAdminEscola, async (req, res) => {
       return res.redirect('/admin/dashboard?tab=feiras');
     }
 
-    // Arquivar outras feiras da mesma escola antes de criar nova
-    if (status === 'ativa') {
-      await Feira.updateMany({ escolaId, status: 'ativa' }, { $set: { status: 'arquivada' } });
-    }
-
     // Criar nova feira
     const novaFeira = new Feira({
       nome: nome.trim(),
@@ -5093,15 +5086,10 @@ router.post('/feiras/duplicar', verificarAdminEscola, async (req, res) => {
       });
     }
 
-    // Só após copiar tudo a nova edição passa a ser ativa.
-    // Ativamos a nova primeiro e arquivamos as demais em seguida; assim,
-    // uma falha na atualização não deixa a escola sem feira ativa.
+    // A edição duplicada passa a ser ativa sem alterar o status
+    // das demais edições da mesma escola.
     novaFeira.status = 'ativa';
     await novaFeira.save();
-    await Feira.updateMany(
-      { _id: { $ne: novaFeira._id }, escolaId, status: 'ativa' },
-      { $set: { status: 'arquivada' } }
-    );
 
     req.flash('success_msg', 'Nova edição criada com categorias e critérios. Revise o nome e as datas antes de começar.');
     return res.redirect(`/admin/dashboard?tab=feiras&editarFeiraId=${novaFeira._id}`);
@@ -5213,18 +5201,6 @@ router.post('/feiras/status/:id', verificarAdminEscola, async (req, res) => {
         if (!feira) {
             req.flash('error_msg', 'Feira não encontrada ou não pertence a esta escola.');
             return res.redirect('/admin/dashboard?tab=feiras');
-        }
-
-        // Se o status for 'ativa', desativa outras feiras ativas da mesma escola
-        if (status === 'ativa') {
-            // Garante que o ID usado no $ne é um ObjectId válido
-            await Feira.updateMany(
-                { _id: { $ne: new mongoose.Types.ObjectId(id) }, status: 'ativa', escolaId: adminEscolaId }, // USANDO escolaId AQUI
-                { status: 'arquivada' }
-            );
-        } else if (status === 'arquivada') {
-            // Se estiver arquivando, garante que não há mais nenhuma feira ativa automaticamente
-            // (Embora o updateMany acima já cuide de "outras ativas")
         }
 
 
