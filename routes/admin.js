@@ -81,6 +81,41 @@ if (!Feira || typeof Feira.findOne !== 'function' ||
 }
 
 // Gera PIN único no banco (collection Avaliador)
+
+// Monta o único modelo de e-mail de acesso do avaliador.
+// O botão e o QR Code sempre apontam para a mesma URL de autenticação automática.
+function escaparHtmlEmail(valor = '') {
+  return String(valor).replace(/[&<>"']/g, caractere => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[caractere]);
+}
+
+function montarEmailAcessoAvaliador({ nome, feiraNome, linkAcesso, qrcode }) {
+  if (!linkAcesso || !/^https?:\/\//i.test(linkAcesso) || /\/null(?:$|[?#])/i.test(linkAcesso)) {
+    throw new Error('Link de acesso direto inválido; e-mail não enviado.');
+  }
+  const nomeSeguro = escaparHtmlEmail(nome);
+  const feiraSegura = escaparHtmlEmail(feiraNome || 'a feira');
+  const linkSeguro = escaparHtmlEmail(linkAcesso);
+  return `
+    <div style="margin:0;padding:32px 16px;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#1e293b;">
+      <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+        <div style="padding:28px 32px 12px;">
+          <h2 style="margin:0 0 18px;color:#0f172a;font-size:22px;">Convite para avaliação</h2>
+          <p style="font-size:15px;line-height:1.6;">Olá, ${nomeSeguro}!</p>
+          <p style="font-size:15px;line-height:1.6;">Você foi convidado(a) para participar da avaliação dos projetos da feira <strong>${feiraSegura}</strong>.</p>
+          <p style="font-size:15px;line-height:1.6;">Para acessar diretamente o ambiente de avaliação, clique no botão abaixo:</p>
+          <div style="text-align:center;margin:28px 0;">
+            <a href="${linkSeguro}" style="display:inline-block;background:#1769aa;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:16px 30px;border-radius:8px;">ACESSAR A AVALIAÇÃO</a>
+          </div>
+          ${qrcode ? `<p style="font-size:14px;line-height:1.5;text-align:center;color:#475569;">Ou utilize o QR Code para acessar pelo celular:</p><div style="text-align:center;margin:16px 0 24px;"><img src="${qrcode}" alt="QR Code de acesso à avaliação" width="180" height="180" style="display:inline-block;width:180px;height:180px;"></div>` : ''}
+          <p style="font-size:13px;line-height:1.5;color:#64748b;">O botão e o QR Code realizam o acesso automático. Não é necessário informar PIN ou senha.</p>
+          <p style="font-size:14px;line-height:1.5;margin-top:24px;">Atenciosamente,<br><strong>Equipe AvaliaFeiras</strong></p>
+        </div>
+      </div>
+    </div>`;
+}
+
 async function generateUniquePin(length = 6, maxAttempts = 20) {
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const pin = generatePin(length);
@@ -3818,18 +3853,14 @@ router.post('/avaliadores', verificarAdminEscola, async (req, res) => {
 
     await sendEmail({
       to: email,
-      subject: 'Bem-vindo ao AvaliaFeiras',
+      subject: `Convite para avaliação – ${feira.nome}`,
       from: fromAddress,
-      html: `
-        <p>Olá ${nome},</p>
-        <p>Você foi cadastrado como avaliador no sistema AvaliaFeiras.</p>
-        <p><strong>PIN de acesso:</strong> ${pin}</p>
-        <p><strong>Link direto:</strong> <a href="${url}">${url}</a></p>
-        <p>Acesse o sistema e utilize seu PIN ou escaneie o QR Code abaixo para avaliar os projetos atribuídos.</p>
-        <p style="text-align: center;">
-          <img src="${qrCodeBase64}" alt="QR Code de acesso" style="height: 200px; width: 200px;"/>
-        </p>
-      `
+      html: montarEmailAcessoAvaliador({
+        nome,
+        feiraNome: feira.nome,
+        linkAcesso: url,
+        qrcode: qrCodeBase64
+      })
     });
 
     req.flash('success_msg', 'Avaliador cadastrado e e-mail enviado com sucesso.');
@@ -4948,16 +4979,14 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
     try {
       await sendEmail({
         to: novo.email,
-        subject: 'Acesso ao AvaliaFeiras',
+        subject: `Convite para avaliação – ${feira.nome}`,
         from: fromAddress,
-        html: `
-          <p>Olá ${novo.nome},</p>
-          <p>Seu pré-cadastro foi aprovado e você já pode acessar o AvaliaFeiras.</p>
-          <p><strong>PIN de acesso:</strong> ${pin}</p>
-          <p><a href="${url}">Acessar diretamente o AvaliaFeiras</a></p>
-          <p>Você também pode utilizar o PIN na tela de login.</p>
-          <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
-        `
+        html: montarEmailAcessoAvaliador({
+          nome: novo.nome,
+          feiraNome: feira.nome,
+          linkAcesso: url,
+          qrcode: novo.qrcode
+        })
       });
       emailEnviado = true;
     } catch (emailErr) {
@@ -5004,30 +5033,25 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
       ? decryptAccessToken(avaliador.accessTokenEncrypted)
       : null;
 
-    if (!pin) {
-      throw new Error('As credenciais originais não estão integralmente disponíveis para recuperação. Nenhuma credencial foi alterada.');
+    if (!accessToken) {
+      throw new Error('O token permanente deste avaliador não pode ser recuperado. Nenhuma credencial foi alterada e nenhum link alternativo foi enviado.');
     }
 
-    const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
-    const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
-    const linkAcesso = accessToken
-      ? `${baseUrl}/avaliador/acesso-direto/${accessToken}`
-      : `${baseUrl}/avaliador/login`;
-    const textoLinkAcesso = accessToken ? 'Acessar diretamente o AvaliaFeiras' : 'Acessar o AvaliaFeiras com seu PIN';
+    const feira = await Feira.findById(avaliador.feira).select('nome').lean();
+    if (!feira) throw new Error('Feira do avaliador não encontrada.');
+    const baseUrl = (process.env.APP_URL || '').replace(/\/$/, '');
+    if (!baseUrl) throw new Error('APP_URL não está configurada.');
+    const linkAcesso = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
     await sendEmail({
       to: avaliador.email,
-      subject: 'Acesso ao AvaliaFeiras',
-      from: fromAddress,
-      html: `
-        <p>Olá ${avaliador.nome},</p>
-        <p>${mensagemPersonalizada || 'Aqui estão novamente seus dados de acesso ao AvaliaFeiras:'}</p>
-        <p><strong>Seu PIN:</strong> ${pin}</p>
-        <p><a href="${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/avaliador/acesso-direto/${accessToken}">Acessar diretamente o AvaliaFeiras</a></p>
-        <p><a href="${linkAcesso}">${textoLinkAcesso}</a></p>
-        ${avaliador.qrcode ? `<p>Ou utilize o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
-        <p><strong>Importante:</strong> suas credenciais são permanentes para esta feira. Este e-mail apenas recupera o acesso original; nenhum PIN ou link foi alterado.</p>
-        <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
-      `
+      subject: `Convite para avaliação – ${feira.nome}`,
+      from: process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS,
+      html: montarEmailAcessoAvaliador({
+        nome: avaliador.nome,
+        feiraNome: feira.nome,
+        linkAcesso,
+        qrcode: avaliador.qrcode
+      })
     });
 
     emailEnviado = true;
@@ -5078,28 +5102,23 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
         ? decryptAccessToken(avaliador.accessTokenEncrypted)
         : null;
 
-      if (!pin) {
-        throw new Error('Credenciais originais indisponíveis; nenhuma credencial foi alterada.');
+      if (!accessToken) {
+        throw new Error('Token permanente indisponível; nenhuma credencial foi alterada e nenhum link alternativo foi enviado.');
       }
 
-      const linkAcesso = accessToken
-        ? `${baseUrl}/avaliador/acesso-direto/${accessToken}`
-        : `${baseUrl}/avaliador/login`;
-      const textoLinkAcesso = accessToken ? 'Acessar diretamente o AvaliaFeiras' : 'Acessar o AvaliaFeiras com seu PIN';
+      const feira = await Feira.findById(avaliador.feira).select('nome').lean();
+      if (!feira) throw new Error('Feira do avaliador não encontrada.');
+      const linkAcesso = `${baseUrl}/avaliador/acesso-direto/${accessToken}`;
       await sendEmail({
         to: avaliador.email,
-        subject: 'Acesso ao AvaliaFeiras',
+        subject: `Convite para avaliação – ${feira.nome}`,
         from: fromAddress,
-        html: `
-          <p>Olá ${avaliador.nome},</p>
-          <p>${mensagemPersonalizada || 'Aqui estão novamente seus dados de acesso ao AvaliaFeiras:'}</p>
-          <p><strong>Seu PIN:</strong> ${pin}</p>
-          <p><a href="${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/avaliador/acesso-direto/${accessToken}">Acessar diretamente o AvaliaFeiras</a></p>
-          <p><a href="${linkAcesso}">${textoLinkAcesso}</a></p>
-          ${avaliador.qrcode ? `<p>Ou utilize o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
-          <p><strong>Importante:</strong> suas credenciais são permanentes para esta feira. Este e-mail apenas recupera o acesso original; nenhum PIN ou link foi alterado.</p>
-          <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
-        `
+        html: montarEmailAcessoAvaliador({
+          nome: avaliador.nome,
+          feiraNome: feira.nome,
+          linkAcesso,
+          qrcode: avaliador.qrcode
+        })
       });
 
       emailEnviado = true;
