@@ -203,11 +203,13 @@ async function verificarAvaliador(req, res, next) {
 // ============================================================
 
 router.get('/login', (req, res) => {
+    // O middleware global já consome as mensagens flash e as disponibiliza
+    // em res.locals. Não chamar req.flash novamente, pois isso as apagaria.
     res.render('avaliador/login', {
         titulo: 'Login do Avaliador',
         layout: 'layouts/public',
-        error_msg: req.flash('error_msg'),
-        success_msg: req.flash('success_msg')
+        error_msg: res.locals.error_msg || [],
+        success_msg: res.locals.success_msg || []
     });
 });
 
