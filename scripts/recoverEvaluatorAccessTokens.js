@@ -49,10 +49,8 @@ async function main() {
           continue;
         }
 
+        await page.addScriptTag({ path: require('path').join(__dirname, '../public/vendor/jsQR.js') });
         const decoded = await page.evaluate(async dataUrl => {
-          if (!('BarcodeDetector' in window)) {
-            throw new Error('BarcodeDetector não está disponível neste Chromium.');
-          }
           const image = new Image();
           image.src = dataUrl;
           await image.decode();
@@ -61,9 +59,9 @@ async function main() {
           canvas.height = image.naturalHeight;
           const context = canvas.getContext('2d', { willReadFrequently: true });
           context.drawImage(image, 0, 0);
-          const detector = new BarcodeDetector({ formats: ['qr_code'] });
-          const codes = await detector.detect(canvas);
-          return codes.length ? codes[0].rawValue : null;
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+          const result = window.jsQR(pixels.data, pixels.width, pixels.height, { inversionAttempts: 'attemptBoth' });
+          return result ? result.data : null;
         }, doc.qrcode);
 
         const match = typeof decoded === 'string'
