@@ -14,6 +14,9 @@ const AvaliadorSchema = new mongoose.Schema({
   ativo: { type: Boolean, default: true },
   // Impede reabertura das avaliações após a finalização geral.
   statusAvaliacaoGeral: { type: Boolean, default: false },
+  // Reserva temporária para impedir finalização enquanto uma gravação está em andamento.
+  avaliacaoSaveLockToken: { type: String, default: undefined, select: false },
+  avaliacaoSaveLockUntil: { type: Date, default: undefined, select: false },
   projetosAtribuidos: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Projeto' }],
   escolaId: { type: mongoose.Schema.Types.ObjectId, ref: 'Escola', required: true },
   feira: { type: mongoose.Schema.Types.ObjectId, ref: 'Feira', required: true },
