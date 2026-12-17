@@ -1230,7 +1230,7 @@ const avaliacao =
                         statusAvaliacaoGeral: true
                     }
                 },
-                { new: true, runValidators: true }
+                { returnDocument: 'after', runValidators: true }
             );
 
             if (!avaliadorFinalizado) {
