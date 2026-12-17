@@ -5450,7 +5450,7 @@ router.put('/categorias/:id', verificarAdminEscola, async (req, res) => {
         const updatedCategoria = await Categoria.findOneAndUpdate(
             { _id: id, escolaId: adminEscolaId, feira: feiraSelecionada._id },
             { nome },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!updatedCategoria) {
