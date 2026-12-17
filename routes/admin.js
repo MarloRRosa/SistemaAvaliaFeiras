@@ -3996,6 +3996,33 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
     // NENHUMA AVALIAÇÃO VÁLIDA IMPEDE A ALTERAÇÃO
     // ==========================================================
 
+    // A reabertura de uma participação finalizada só pode ocorrer
+    // por esta rota administrativa e quando o administrador reativa o acesso.
+    const reabrindoAvaliacaoFinalizada =
+      avaliadorAtual.ativo === false &&
+      ativo === true &&
+      avaliadorAtual.statusAvaliacaoGeral === true;
+
+    const atualizacaoAvaliador = {
+      $set: {
+        nome,
+        email,
+        projetosAtribuidos: projetos,
+        ativo,
+        ...(reabrindoAvaliacaoFinalizada
+          ? { statusAvaliacaoGeral: false }
+          : {})
+      }
+    };
+
+    // Remove eventual reserva antiga ao reabrir a participação.
+    if (reabrindoAvaliacaoFinalizada) {
+      atualizacaoAvaliador.$unset = {
+        avaliacaoSaveLockToken: '',
+        avaliacaoSaveLockUntil: ''
+      };
+    }
+
     const avaliadorAtualizado =
       await Avaliador.findOneAndUpdate(
         {
@@ -4003,12 +4030,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
           escolaId,
           feira: feiraSelecionada._id
         },
-        {
-          nome,
-          email,
-          projetosAtribuidos: projetos,
-          ativo
-        },
+        atualizacaoAvaliador,
         {
           returnDocument: 'after'
         }
@@ -4020,6 +4042,13 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
       req.flash(
         'error_msg',
         'Avaliador não encontrado ou não pertence à sua escola.'
+      );
+
+    } else if (reabrindoAvaliacaoFinalizada) {
+
+      req.flash(
+        'success_msg',
+        'Avaliador reativado para nova revisão. As avaliações anteriores foram preservadas e poderão ser alteradas.'
       );
 
     } else {
