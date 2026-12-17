@@ -55,7 +55,7 @@ const rotasPreCadastros = require('./preCadastro');
 const Mensagem = require('../models/mensagensSuporte');
 const enviarMensagemTelegram = require('../utils/telegram');
 const MensagemSuporte = require('../models/mensagensSuporte');
-const { generatePin, hashPin, generateAccessToken, hashAccessToken } = require('../utils/avaliadorCredentials');
+const { generatePin, hashPin, encryptPin, decryptPin, generateAccessToken, hashAccessToken } = require('../utils/avaliadorCredentials');
 
 
 // Carrega variáveis de ambiente (garante que estão disponíveis para este arquivo)
@@ -3743,6 +3743,7 @@ router.post('/avaliadores', verificarAdminEscola, async (req, res) => {
       nome,
       email,
       pinHash: hashPin(pin),
+      pinEncrypted: encryptPin(pin),
       accessTokenHash: hashAccessToken(accessToken),
       escolaId,
       feira: feira._id,
@@ -4846,6 +4847,7 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
       escolaId,
       feira: feira._id,
       pinHash: hashPin(pin),
+      pinEncrypted: encryptPin(pin),
       accessTokenHash: hashAccessToken(accessToken),
       projetosAtribuidos: [],
       qrcode,
@@ -4901,7 +4903,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
   const escolaId = req.session.adminEscola.escolaId;
 
   try {
-    const avaliador = await Avaliador.findOne({ _id: id, escolaId }).select('+pinHash +accessTokenHash');
+    const avaliador = await Avaliador.findOne({ _id: id, escolaId }).select('+pinHash +pinEncrypted +accessTokenHash');
     if (!avaliador) {
       req.flash('error_msg', 'Avaliador não encontrado.');
       return res.redirect('/admin/dashboard?tab=avaliadores');
@@ -4910,6 +4912,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     // Guardar os hashes anteriores para restaurar o acesso se o e-mail falhar.
     const credenciaisAnteriores = {
       pinHash: avaliador.pinHash,
+      pinEncrypted: avaliador.pinEncrypted,
       accessTokenHash: avaliador.accessTokenHash,
       qrcode: avaliador.qrcode
     };
@@ -4920,6 +4923,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     const qrCode = await QRCode.toDataURL(url);
 
     avaliador.pinHash = hashPin(pin);
+    avaliador.pinEncrypted = encryptPin(pin);
     avaliador.accessTokenHash = hashAccessToken(accessToken);
     avaliador.qrcode = qrCode;
     await avaliador.save();
@@ -4941,6 +4945,7 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
       });
     } catch (emailErr) {
       avaliador.pinHash = credenciaisAnteriores.pinHash;
+      avaliador.pinEncrypted = credenciaisAnteriores.pinEncrypted;
       avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
       avaliador.qrcode = credenciaisAnteriores.qrcode;
       await avaliador.save();
@@ -4967,7 +4972,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
 
   try {
     const idsArray = idsSelecionados.split(',').map(id => id.trim()).filter(Boolean);
-    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId }).select('+pinHash +accessTokenHash');
+    const avaliadores = await Avaliador.find({ _id: { $in: idsArray }, escolaId }).select('+pinHash +pinEncrypted +accessTokenHash');
 
     if (!avaliadores.length) {
       req.flash('error_msg', 'Nenhum avaliador encontrado para os IDs selecionados.');
@@ -4981,6 +4986,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
     for (const avaliador of avaliadores) {
       const credenciaisAnteriores = {
         pinHash: avaliador.pinHash,
+        pinEncrypted: avaliador.pinEncrypted,
         accessTokenHash: avaliador.accessTokenHash,
         qrcode: avaliador.qrcode
       };
@@ -4990,6 +4996,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
       const qrCode = await QRCode.toDataURL(url);
 
       avaliador.pinHash = hashPin(pin);
+      avaliador.pinEncrypted = encryptPin(pin);
       avaliador.accessTokenHash = hashAccessToken(accessToken);
       avaliador.qrcode = qrCode;
       await avaliador.save();
@@ -5010,6 +5017,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
         });
       } catch (emailErr) {
         avaliador.pinHash = credenciaisAnteriores.pinHash;
+        avaliador.pinEncrypted = credenciaisAnteriores.pinEncrypted;
         avaliador.accessTokenHash = credenciaisAnteriores.accessTokenHash;
         avaliador.qrcode = credenciaisAnteriores.qrcode;
         await avaliador.save();
@@ -7802,12 +7810,14 @@ router.get('/relatorio/avaliacao-offline/:feiraId/:avaliadorId', verificarAdminE
             _id: avaliadorId,
             escolaId: adminEscolaId,
             feira: feira._id
-        }).lean();
+        }).select('+pinEncrypted').lean();
         if (!avaliador) {
             req.flash('error_msg', 'Avaliador não encontrado ou não pertence a esta escola.');
             return res.redirect(urlDashboardRelatorios(req));
             
         }
+
+        avaliador.pin = decryptPin(avaliador.pinEncrypted);
 
         let projetosQuery = { 
             feira: feira._id, 
@@ -8060,7 +8070,7 @@ router.post(
                     feira:
                         feira._id
 
-                }).lean();
+                }).select('+pinEncrypted').lean();
 
 
             if (
@@ -8161,6 +8171,9 @@ router.post(
             async function prepararRelatorioAvaliador(
                 avaliador
             ) {
+
+                // Descriptografa apenas em memória para imprimir a credencial já existente.
+                avaliador.pin = decryptPin(avaliador.pinEncrypted);
 
                 let projetosPreparados = [];
 
