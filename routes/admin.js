@@ -5462,20 +5462,23 @@ router.delete('/categorias/:id/excluir', verificarAdminEscola, async (req, res) 
 // Salvar a sequência visual de prioridades de desempate.
 router.post('/criterios/ordem-desempate', verificarAdminEscola, async (req, res) => {
     const escolaId = req.session.adminEscola.escolaId;
-    const feiraId = req.query.feiraId || req.body.feiraId;
+    const feiraId = obterFeiraIdDaRequisicao(req);
 
     try {
         const feira = feiraId && mongoose.Types.ObjectId.isValid(feiraId)
             ? await Feira.findOne({ _id: feiraId, escolaId }).select('_id').lean()
-            : await Feira.findOne({ status: 'ativa', escolaId }).select('_id').lean();
+            : null;
 
         if (!feira) {
-            const mensagem = 'Feira não encontrada para configurar o desempate.';
+            const mensagem = 'Selecione uma feira válida no painel antes de configurar o desempate.';
             if (req.xhr || req.accepts('json') === 'json') {
                 return res.status(404).json({ success: false, message: mensagem });
             }
             req.flash('error_msg', mensagem);
-            return res.redirect('/admin/dashboard?tab=criterios');
+            const retorno = feiraId
+                ? `/admin/dashboard?tab=criterios&feiraId=${encodeURIComponent(feiraId)}`
+                : '/admin/dashboard?tab=criterios';
+            return res.redirect(retorno);
         }
 
         const criteriosDaFeira = await Criterio.find({
