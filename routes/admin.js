@@ -3661,25 +3661,42 @@ router.post('/avaliadores', verificarAdminEscola, async (req, res) => {
   const escolaId = req.session.adminEscola.escolaId;
 
   try {
-    const feira = await Feira.findOne({ status: 'ativa', escolaId });
+    const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+    const feira = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+      ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId })
+      : null;
+
     if (!feira) {
-      req.flash('error_msg', 'Nenhuma feira ativa encontrada para a escola.');
-      return res.redirect('/admin/dashboard?tab=avaliadores');
+      req.flash('error_msg', 'Selecione uma feira válida no painel antes de cadastrar o avaliador.');
+      const retorno = feiraIdSelecionada
+        ? `/admin/dashboard?tab=avaliadores&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=avaliadores';
+      return res.redirect(retorno);
     }
 
     const emailExistente = await Avaliador.findOne({ email, escolaId, feira: feira._id });
     if (emailExistente) {
-      req.flash('error_msg', 'Já existe um avaliador com este e-mail cadastrado para sua escola.');
-      return res.redirect('/admin/dashboard?tab=avaliadores');
+      req.flash('error_msg', 'Já existe um avaliador com este e-mail cadastrado nesta feira.');
+      return res.redirect(`/admin/dashboard?tab=avaliadores&feiraId=${encodeURIComponent(feira._id)}`);
     }
 
     const pin = await generateUniquePin(6);
 
-    const projetos = Array.isArray(projetosAtribuidos)
+    const projetosSolicitados = Array.isArray(projetosAtribuidos)
       ? projetosAtribuidos.filter(Boolean)
       : projetosAtribuidos
         ? [projetosAtribuidos]
         : [];
+
+    const projetosValidos = projetosSolicitados.length
+      ? await Projeto.find({
+          _id: { $in: projetosSolicitados },
+          escolaId,
+          feira: feira._id
+        }).select('_id').lean()
+      : [];
+
+    const projetos = projetosValidos.map(projeto => projeto._id);
 
     const accessToken = generateAccessToken();
     const novoAvaliador = new Avaliador({
