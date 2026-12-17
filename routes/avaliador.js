@@ -972,23 +972,57 @@ router.post(
                         item.nota !== null
                 );
 
-            // Revalida o estado do avaliador imediatamente antes da gravação.
-            // A atribuição pode ter sido removida enquanto o formulário estava aberto.
-            const aindaPodeAvaliar = await Avaliador.exists({
-                _id: avaliadorData._id,
-                escolaId: avaliadorData.escolaId,
-                feira: avaliadorData.feira,
-                ativo: true,
-                statusAvaliacaoGeral: { $ne: true },
-                projetosAtribuidos: projeto._id
-            });
+            // Reserva atomicamente uma janela curta para a gravação.
+            // A finalização só poderá ocorrer quando não houver gravação ativa.
+            const lockToken = crypto.randomUUID();
+            const lockAgora = new Date();
+            const lockAte = new Date(lockAgora.getTime() + 10 * 60 * 1000);
 
-            if (!aindaPodeAvaliar) {
-                req.flash('error_msg', 'Seu acesso a este projeto foi encerrado ou a atribuição foi removida. Nenhuma alteração foi salva.');
+            const avaliadorComLock = await Avaliador.findOneAndUpdate(
+                {
+                    _id: avaliadorData._id,
+                    escolaId: avaliadorData.escolaId,
+                    feira: avaliadorData.feira,
+                    ativo: true,
+                    statusAvaliacaoGeral: { $ne: true },
+                    projetosAtribuidos: projeto._id,
+                    $or: [
+                        { avaliacaoSaveLockUntil: { $exists: false } },
+                        { avaliacaoSaveLockUntil: null },
+                        { avaliacaoSaveLockUntil: { $lte: lockAgora } }
+                    ]
+                },
+                {
+                    $set: {
+                        avaliacaoSaveLockToken: lockToken,
+                        avaliacaoSaveLockUntil: lockAte
+                    }
+                },
+                { returnDocument: 'after' }
+            );
+
+            if (!avaliadorComLock) {
+                req.flash(
+                    'error_msg',
+                    'Não foi possível salvar: seu acesso foi encerrado ou outra gravação está em andamento. Atualize a página e tente novamente.'
+                );
                 return res.redirect('/avaliador/dashboard');
             }
 
-            await avaliacaoExistente.save();
+            try {
+                await avaliacaoExistente.save();
+            } finally {
+                // Libera somente a reserva criada por esta requisição.
+                await Avaliador.updateOne(
+                    { _id: avaliadorData._id, avaliacaoSaveLockToken: lockToken },
+                    {
+                        $unset: {
+                            avaliacaoSaveLockToken: '',
+                            avaliacaoSaveLockUntil: ''
+                        }
+                    }
+                );
+            }
 
             req.flash(
                 'success_msg',
@@ -1236,7 +1270,12 @@ const avaliacao =
                 {
                     _id: avaliadorCompleto._id,
                     ativo: true,
-                    statusAvaliacaoGeral: { $ne: true }
+                    statusAvaliacaoGeral: { $ne: true },
+                    $or: [
+                        { avaliacaoSaveLockUntil: { $exists: false } },
+                        { avaliacaoSaveLockUntil: null },
+                        { avaliacaoSaveLockUntil: { $lte: new Date() } }
+                    ]
                 },
                 {
                     $set: {
