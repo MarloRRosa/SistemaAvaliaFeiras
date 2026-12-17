@@ -3749,6 +3749,10 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
   const ativo = req.body.ativo === 'on';
   const { nome, email, projetosAtribuidos } = req.body;
   const escolaId = req.session.adminEscola.escolaId;
+  const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+  const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+    ? `/admin/dashboard?tab=avaliadores&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+    : retorno;
 
 
   // ============================================================
@@ -3766,21 +3770,31 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
     );
 
     return res.redirect(
-      '/admin/dashboard?tab=avaliadores'
+      retorno
     );
   }
 
 
   try {
 
+    const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+      ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId }).select('_id').lean()
+      : null;
+
+    if (!feiraSelecionada) {
+      req.flash('error_msg', 'Selecione uma feira válida no painel antes de editar o avaliador.');
+      return res.redirect(retorno);
+    }
+
     // ==========================================================
-    // BUSCAR AVALIADOR ATUAL
+    // BUSCAR AVALIADOR ATUAL NA FEIRA SELECIONADA
     // ==========================================================
 
     const avaliadorAtual =
       await Avaliador.findOne({
         _id: id,
-        escolaId
+        escolaId,
+        feira: feiraSelecionada._id
       });
 
     if (!avaliadorAtual) {
@@ -3791,7 +3805,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
       );
 
       return res.redirect(
-        '/admin/dashboard?tab=avaliadores'
+        retorno
       );
     }
 
@@ -3814,7 +3828,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
 
     if (projetos.some(projetoId => !mongoose.Types.ObjectId.isValid(projetoId))) {
       req.flash('error_msg', 'Um ou mais projetos selecionados são inválidos.');
-      return res.redirect('/admin/dashboard?tab=avaliadores');
+      return res.redirect(retorno);
     }
 
     // Um avaliador só pode receber projetos da mesma escola e da mesma feira.
@@ -3829,7 +3843,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
         'error_msg',
         'Um ou mais projetos selecionados não pertencem à feira deste avaliador.'
       );
-      return res.redirect('/admin/dashboard?tab=avaliadores');
+      return res.redirect(retorno);
     }
 
 
@@ -3931,7 +3945,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
 
 
         return res.redirect(
-          '/admin/dashboard?tab=avaliadores'
+          retorno
         );
       }
     }
@@ -3945,7 +3959,8 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
       await Avaliador.findOneAndUpdate(
         {
           _id: id,
-          escolaId
+          escolaId,
+          feira: feiraSelecionada._id
         },
         {
           nome,
@@ -3974,7 +3989,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
       );
     }
     return res.redirect(
-      '/admin/dashboard?tab=avaliadores'
+      retorno
     );
   } catch (err) {
 
@@ -3988,7 +4003,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
       err.message
     );
     return res.redirect(
-      '/admin/dashboard?tab=avaliadores'
+      retorno
     );
   }
 });
