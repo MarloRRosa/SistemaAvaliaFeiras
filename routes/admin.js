@@ -5612,30 +5612,46 @@ router.post('/criterios', verificarAdminEscola, async (req, res) => {
 router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
     const { nome, peso, observacao } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
+    const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+    const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+        ? `/admin/dashboard?tab=criterios&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=criterios';
 
     if (!req.params.id || !mongoose.Types.ObjectId.isValid(req.params.id)) {
         req.flash('error_msg', 'ID do critério inválido para edição.');
-        return res.redirect('/admin/dashboard?tab=criterios');
+        return res.redirect(retorno);
     }
 
     try {
-        const criterioAtual = await Criterio.findOne({
-            _id: req.params.id, escolaId: adminEscolaId
-        }).select('feira').lean();
-        if (!criterioAtual || !await Feira.exists({
-            _id: criterioAtual.feira, escolaId: adminEscolaId
-        })) {
-            req.flash('error_msg', 'Critério não encontrado ou vinculado a uma feira inválida.');
-            return res.redirect('/admin/dashboard?tab=criterios');
+        const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+            ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId }).select('_id').lean()
+            : null;
+
+        if (!feiraSelecionada) {
+            req.flash('error_msg', 'Selecione uma feira válida no painel antes de editar o critério.');
+            return res.redirect(retorno);
         }
+
+        const criterioAtual = await Criterio.findOne({
+            _id: req.params.id,
+            escolaId: adminEscolaId,
+            feira: feiraSelecionada._id
+        }).select('_id').lean();
+
+        if (!criterioAtual) {
+            req.flash('error_msg', 'Critério não encontrado nesta feira ou vinculado a uma feira inválida.');
+            return res.redirect(retorno);
+        }
+
         const updatedCriterio = await Criterio.findOneAndUpdate(
-            { _id: req.params.id, escolaId: adminEscolaId, feira: criterioAtual.feira },
-            { nome, peso, observacao }
+            { _id: req.params.id, escolaId: adminEscolaId, feira: feiraSelecionada._id },
+            { nome, peso, observacao },
+            { new: true }
         );
 
         if (!updatedCriterio) {
             req.flash('error_msg', 'Critério não encontrado ou você não tem permissão para editá-lo.');
-            return res.redirect('/admin/dashboard?tab=criterios');
+            return res.redirect(retorno);
         }
 
         req.flash('success_msg', 'Critério atualizado com sucesso!');
@@ -5644,7 +5660,7 @@ router.put('/criterios/:id', verificarAdminEscola, async (req, res) => {
         req.flash('error_msg', 'Erro ao editar critério. Detalhes: ' + err.message);
     }
 
-    res.redirect('/admin/dashboard?tab=criterios');
+    return res.redirect(retorno);
 });
 
 
