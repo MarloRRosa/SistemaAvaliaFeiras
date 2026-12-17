@@ -70,11 +70,29 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        /* Definindo larguras específicas para cada coluna */
-        .table th:nth-child(1) { width: 30%; } /* Nome - aumentado */
-        .table th:nth-child(2) { width: 40%; } /* Email - aumentado */
-        .table th:nth-child(3) { width: 15%; } /* Telefone - diminuído */
-        .table th:nth-child(4) { width: 15%; } /* Ações - diminuído */
+        /* Cinco colunas: garantir que a ação permaneça visível na tabela. */
+        .table {
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .table th:nth-child(1) { width: 22%; } /* Nome */
+        .table th:nth-child(2) { width: 27%; } /* E-mail */
+        .table th:nth-child(3) { width: 10%; } /* Telefone */
+        .table th:nth-child(4) { width: 23%; } /* Recebido em */
+        .table th:nth-child(5) { width: 18%; } /* Ações */
+
+        .table td:last-child {
+            white-space: nowrap;
+        }
+
+        .table td:last-child .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            padding: 0.5rem 0.75rem;
+        }
 
         .table th .header-content {
             display: flex;
