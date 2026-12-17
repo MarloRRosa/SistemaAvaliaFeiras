@@ -92,6 +92,61 @@ async function generateUniquePin(length = 6, maxAttempts = 20) {
 
   throw new Error('Não foi possível gerar um PIN único. Tente novamente.');
 }
+// Reserva atomicamente o reenvio de credenciais. Impede dois PINs diferentes
+// serem gerados/enviados em requisições simultâneas ou repetidas em 2 minutos.
+async function reservarReenvioAcesso(avaliadorId, escolaId) {
+  const agora = new Date();
+  const limiteCooldown = new Date(agora.getTime() - 2 * 60 * 1000);
+  const lockToken = crypto.randomUUID();
+  const avaliador = await Avaliador.findOneAndUpdate(
+    {
+      _id: avaliadorId,
+      escolaId,
+      $and: [
+        {
+          $or: [
+            { reenvioAcessoLockUntil: { $exists: false } },
+            { reenvioAcessoLockUntil: null },
+            { reenvioAcessoLockUntil: { $lte: agora } }
+          ]
+        },
+        {
+          $or: [
+            { ultimoReenvioAcessoEm: { $exists: false } },
+            { ultimoReenvioAcessoEm: null },
+            { ultimoReenvioAcessoEm: { $lte: limiteCooldown } }
+          ]
+        }
+      ]
+    },
+    {
+      $set: {
+        reenvioAcessoLockToken: lockToken,
+        reenvioAcessoLockUntil: new Date(agora.getTime() + 2 * 60 * 1000)
+      }
+    },
+    { returnDocument: 'after' }
+  ).select('+pin +pinHash +pinEncrypted +accessTokenHash +reenvioAcessoLockToken');
+
+  return avaliador ? { avaliador, lockToken } : null;
+}
+
+async function liberarReenvioAcesso(avaliadorId, lockToken, enviadoComSucesso = false) {
+  const update = {
+    $unset: {
+      reenvioAcessoLockToken: '',
+      reenvioAcessoLockUntil: ''
+    }
+  };
+  if (enviadoComSucesso) {
+    update.$set = { ultimoReenvioAcessoEm: new Date() };
+  }
+  await Avaliador.updateOne(
+    { _id: avaliadorId, reenvioAcessoLockToken: lockToken },
+    update
+  );
+}
+
 function getCloudinaryPublicId(url) {
   if (!url) return null;
   const parts = url.split('/');
