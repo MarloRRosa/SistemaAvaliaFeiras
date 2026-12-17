@@ -3630,17 +3630,35 @@ router.post('/projetos/:id/editar', verificarAdminEscola, uploadPdf.single('rela
 router.delete('/projetos/:id', verificarAdminEscola, async (req, res) => {
   const { id } = req.params;
   const adminEscolaId = req.session.adminEscola.escolaId;
+  const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+  const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+    ? `/admin/dashboard?tab=projetos&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+    : '/admin/dashboard?tab=projetos';
 
   if (!id || !mongoose.Types.ObjectId.isValid(id)) {
     req.flash('error_msg', 'ID do projeto inválido para exclusão.');
-    return res.redirect('/admin/dashboard?tab=projetos');
+    return res.redirect(retorno);
   }
 
   try {
-    const projetoParaExcluir = await Projeto.findOne({ _id: id, escolaId: adminEscolaId });
+    const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+      ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId }).select('_id').lean()
+      : null;
+
+    if (!feiraSelecionada) {
+      req.flash('error_msg', 'Selecione uma feira válida no painel antes de excluir o projeto.');
+      return res.redirect(retorno);
+    }
+
+    const projetoParaExcluir = await Projeto.findOne({
+      _id: id,
+      escolaId: adminEscolaId,
+      feira: feiraSelecionada._id
+    });
+
     if (!projetoParaExcluir) {
-      req.flash('error_msg', 'Projeto não encontrado ou você não tem permissão para excluí-lo.');
-      return res.redirect('/admin/dashboard?tab=projetos');
+      req.flash('error_msg', 'Projeto não encontrado nesta feira ou você não tem permissão para excluí-lo.');
+      return res.redirect(retorno);
     }
 
     // Remover relatório PDF do Cloudinary, se existir
@@ -3651,8 +3669,16 @@ router.delete('/projetos/:id', verificarAdminEscola, async (req, res) => {
       }
     }
 
-    await Avaliacao.deleteMany({ projeto: id, escolaId: adminEscolaId });
-    await Projeto.deleteOne({ _id: id, escolaId: adminEscolaId });
+    await Avaliacao.deleteMany({
+      projeto: id,
+      escolaId: adminEscolaId,
+      feira: feiraSelecionada._id
+    });
+    await Projeto.deleteOne({
+      _id: id,
+      escolaId: adminEscolaId,
+      feira: feiraSelecionada._id
+    });
 
     req.flash('success_msg', 'Projeto e suas avaliações excluídos com sucesso!');
   } catch (err) {
@@ -3660,7 +3686,7 @@ router.delete('/projetos/:id', verificarAdminEscola, async (req, res) => {
     req.flash('error_msg', 'Erro ao excluir projeto. Detalhes: ' + err.message);
   }
 
-  res.redirect('/admin/dashboard?tab=projetos');
+  return res.redirect(retorno);
 });
 
 // ===========================================
