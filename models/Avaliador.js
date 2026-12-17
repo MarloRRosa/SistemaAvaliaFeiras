@@ -11,6 +11,7 @@ const AvaliadorSchema = new mongoose.Schema({
   // PIN criptografado com AES-256-GCM; nunca armazenado em texto aberto.
   pinEncrypted: { type: String, default: undefined, select: false },
   accessTokenHash: { type: String, default: undefined, select: false },
+  accessTokenEncrypted: { type: String, default: undefined, select: false },
   // Impede reenvios duplicados de credenciais para o mesmo avaliador.
   reenvioAcessoLockToken: { type: String, default: undefined, select: false },
   reenvioAcessoLockUntil: { type: Date, default: undefined, select: false },
