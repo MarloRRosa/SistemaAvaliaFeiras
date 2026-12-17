@@ -5383,42 +5383,55 @@ router.put('/categorias/:id', verificarAdminEscola, async (req, res) => {
     const { id } = req.params;
     const { nome } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
+    const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+    const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+        ? `/admin/dashboard?tab=categorias&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=categorias';
 
-    // Validação de ID antes de tentar a operação no banco
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
         req.flash('error_msg', 'ID da categoria inválido para edição.');
-        return res.redirect('/admin/dashboard?tab=categorias');
+        return res.redirect(retorno);
     }
 
     try {
-        const categoriaAtual = await Categoria.findOne({
-            _id: id, escolaId: adminEscolaId
-        }).select('feira').lean();
-        if (!categoriaAtual || !await Feira.exists({
-            _id: categoriaAtual.feira, escolaId: adminEscolaId
-        })) {
-            req.flash('error_msg', 'Categoria não encontrada ou vinculada a uma feira inválida.');
-            return res.redirect('/admin/dashboard?tab=categorias');
+        const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+            ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId }).select('_id').lean()
+            : null;
+
+        if (!feiraSelecionada) {
+            req.flash('error_msg', 'Selecione uma feira válida no painel antes de editar a categoria.');
+            return res.redirect(retorno);
         }
+
+        const categoriaAtual = await Categoria.findOne({
+            _id: id,
+            escolaId: adminEscolaId,
+            feira: feiraSelecionada._id
+        }).select('_id feira').lean();
+
+        if (!categoriaAtual) {
+            req.flash('error_msg', 'Categoria não encontrada nesta feira ou vinculada a uma feira inválida.');
+            return res.redirect(retorno);
+        }
+
         const updatedCategoria = await Categoria.findOneAndUpdate(
-            { _id: id, escolaId: adminEscolaId, feira: categoriaAtual.feira },
+            { _id: id, escolaId: adminEscolaId, feira: feiraSelecionada._id },
             { nome },
             { new: true }
         );
 
         if (!updatedCategoria) {
             req.flash('error_msg', 'Categoria não encontrada ou você não tem permissão para editá-la.');
-            return res.redirect('/admin/dashboard?tab=categorias');
+            return res.redirect(retorno);
         }
 
         req.flash('success_msg', 'Categoria atualizada com sucesso!');
-    }
-    catch (err) {
+    } catch (err) {
         console.error('Erro ao atualizar categoria:', err);
         req.flash('error_msg', 'Erro ao atualizar categoria. Detalhes: ' + err.message);
     }
 
-    res.redirect('/admin/dashboard?tab=categorias');
+    return res.redirect(retorno);
 });
 
 // Excluir Categoria (DELETE)
