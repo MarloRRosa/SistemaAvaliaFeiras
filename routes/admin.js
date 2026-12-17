@@ -4721,7 +4721,7 @@ router.post('/formulario-pre-cadastro/configurar', verificarAdminEscola, async (
   await ConfiguracaoFormularioPreCadastro.findOneAndUpdate(
     { escolaId },
     { camposExtras: camposFormatados },
-    { upsert: true, new: true }
+    { upsert: true, returnDocument: 'after' }
   );
 
   req.flash('success_msg', 'Configuração salva com sucesso!');
@@ -8623,7 +8623,7 @@ router.post('/escola', verificarAdminEscola, async (req, res) => {
         const updatedEscola = await Escola.findOneAndUpdate(
             { _id: adminEscolaId },
             { nome, endereco, telefone, email, descricao, diretor, responsavel },
-            { new: true, runValidators: true }
+            { returnDocument: 'after', runValidators: true }
         );
 
         if (!updatedEscola) {
@@ -8656,7 +8656,7 @@ router.post('/configuracoes/feiradata', verificarAdminEscola, async (req, res) =
         const updatedFeira = await Feira.findOneAndUpdate(
             { _id: feiraId, escolaId: adminEscolaId }, // Encontra pelo ID E pela escola (USANDO escolaId AQUI)
             { inicioFeira, fimFeira },
-            { new: true }
+            { returnDocument: 'after' }
         );
 
         if (!updatedFeira) {
