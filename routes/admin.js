@@ -4010,7 +4010,7 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
           ativo
         },
         {
-          new: true
+          returnDocument: 'after'
         }
       );
 
@@ -4799,8 +4799,6 @@ router.get('/pre-cadastros/:id', verificarAdminEscola, async (req, res) => {
 
 router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res) => {
   try {
-    console.log('BODY RECEBIDO:', req.body);
-
     const { id } = req.params;
     const { nome, email, telefone } = req.body;
     const escolaId = req.session.adminEscola.escolaId;
