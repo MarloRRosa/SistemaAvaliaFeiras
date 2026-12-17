@@ -4933,6 +4933,7 @@ router.post('/pre-cadastros/:id/aprovar', verificarAdminEscola, async (req, res)
       pinHash: hashPin(pin),
       pinEncrypted: encryptPin(pin),
       accessTokenHash: hashAccessToken(accessToken),
+      accessTokenEncrypted: encryptAccessToken(accessToken),
       projetosAtribuidos: [],
       qrcode,
       ativo: true,
@@ -5008,6 +5009,11 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
     }
 
     const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
+    const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const linkAcesso = accessToken
+      ? `${baseUrl}/avaliador/acesso-direto/${accessToken}`
+      : `${baseUrl}/avaliador/login`;
+    const textoLinkAcesso = accessToken ? 'Acessar diretamente o AvaliaFeiras' : 'Acessar o AvaliaFeiras com seu PIN';
     await sendEmail({
       to: avaliador.email,
       subject: 'Acesso ao AvaliaFeiras',
@@ -5017,7 +5023,8 @@ router.post('/avaliadores/:id/reenviar-email', verificarAdminEscola, async (req,
         <p>${mensagemPersonalizada || 'Aqui estão novamente seus dados de acesso ao AvaliaFeiras:'}</p>
         <p><strong>Seu PIN:</strong> ${pin}</p>
         <p><a href="${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/avaliador/acesso-direto/${accessToken}">Acessar diretamente o AvaliaFeiras</a></p>
-        ${avaliador.qrcode ? `<p>Utilize também o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
+        <p><a href="${linkAcesso}">${textoLinkAcesso}</a></p>
+        ${avaliador.qrcode ? `<p>Ou utilize o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
         <p><strong>Importante:</strong> suas credenciais são permanentes para esta feira. Este e-mail apenas recupera o acesso original; nenhum PIN ou link foi alterado.</p>
         <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
       `
@@ -5048,6 +5055,7 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
 
   const idsArray = [...new Set(idsSelecionados.split(',').map(id => id.trim()).filter(Boolean))];
   const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_SENDER_ADDRESS;
+  const baseUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
   let enviados = 0;
   let ignorados = 0;
 
@@ -5074,6 +5082,10 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
         throw new Error('Credenciais originais indisponíveis; nenhuma credencial foi alterada.');
       }
 
+      const linkAcesso = accessToken
+        ? `${baseUrl}/avaliador/acesso-direto/${accessToken}`
+        : `${baseUrl}/avaliador/login`;
+      const textoLinkAcesso = accessToken ? 'Acessar diretamente o AvaliaFeiras' : 'Acessar o AvaliaFeiras com seu PIN';
       await sendEmail({
         to: avaliador.email,
         subject: 'Acesso ao AvaliaFeiras',
@@ -5083,7 +5095,8 @@ router.post('/avaliadores/reenviar-multiplos', verificarAdminEscola, async (req,
           <p>${mensagemPersonalizada || 'Aqui estão novamente seus dados de acesso ao AvaliaFeiras:'}</p>
           <p><strong>Seu PIN:</strong> ${pin}</p>
           <p><a href="${(process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '')}/avaliador/acesso-direto/${accessToken}">Acessar diretamente o AvaliaFeiras</a></p>
-          ${avaliador.qrcode ? `<p>Utilize também o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
+          <p><a href="${linkAcesso}">${textoLinkAcesso}</a></p>
+          ${avaliador.qrcode ? `<p>Ou utilize o mesmo QR Code de acesso já vinculado ao seu cadastro:</p><p style="text-align:center;"><img src="${avaliador.qrcode}" alt="QR Code de acesso" style="height:200px;width:200px;"/></p>` : ''}
           <p><strong>Importante:</strong> suas credenciais são permanentes para esta feira. Este e-mail apenas recupera o acesso original; nenhum PIN ou link foi alterado.</p>
           <p>Atenciosamente,</p><p>Equipe AvaliaFeiras</p>
         `
