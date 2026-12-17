@@ -3411,10 +3411,16 @@ router.post('/projetos', verificarAdminEscola, uploadPdf.single('relatorioPdf'),
         } = req.body;
     const adminEscolaId = req.session.adminEscola.escolaId;
 
-    const feira = await Feira.findOne({ status: 'ativa', escolaId: adminEscolaId });
+    const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+    const feira = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+      ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId: adminEscolaId })
+      : null;
     if (!feira) {
-      req.flash('error_msg', 'Nenhuma feira ativa encontrada para esta escola.');
-      return res.redirect('/admin/dashboard?tab=projetos');
+      req.flash('error_msg', 'Selecione uma feira válida no painel antes de cadastrar o projeto.');
+      const retorno = feiraIdSelecionada
+        ? `/admin/dashboard?tab=projetos&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+        : '/admin/dashboard?tab=projetos';
+      return res.redirect(retorno);
     }
 
     // Categoria e critérios precisam pertencer à mesma escola e feira do projeto.
