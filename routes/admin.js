@@ -4011,93 +4011,65 @@ router.put('/avaliadores/:id', verificarAdminEscola, async (req, res) => {
 router.post('/avaliadores/:id/excluir', verificarAdminEscola, async (req, res) => {
   const { id } = req.params;
   const escolaId = req.session.adminEscola.escolaId;
-  // ============================================================
-  // VALIDAR ID
-  // ============================================================
-  if (
-    !id ||
-    !mongoose.Types.ObjectId.isValid(id)
-  ) {
-    req.flash(
-      'error_msg',
-      'ID do avaliador inválido para exclusão.'
-    );
-    return res.redirect(
-      '/admin/dashboard?tab=avaliadores'
-    );
+  const feiraIdSelecionada = obterFeiraIdDaRequisicao(req);
+  const retorno = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+    ? `/admin/dashboard?tab=avaliadores&feiraId=${encodeURIComponent(feiraIdSelecionada)}`
+    : '/admin/dashboard?tab=avaliadores';
+
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    req.flash('error_msg', 'ID do avaliador inválido para exclusão.');
+    return res.redirect(retorno);
   }
+
   try {
-    // ==========================================================
-    // LOCALIZAR O AVALIADOR
-    // ==========================================================
-    const avaliador =
-      await Avaliador.findOne({
-        _id: id,
-        escolaId
-      });
-    if (!avaliador) {
-      req.flash(
-        'error_msg',
-        'Avaliador não encontrado ou não pertence à sua escola.'
-      );
-      return res.redirect(
-        '/admin/dashboard?tab=avaliadores'
-      );
+    const feiraSelecionada = feiraIdSelecionada && mongoose.Types.ObjectId.isValid(feiraIdSelecionada)
+      ? await Feira.findOne({ _id: feiraIdSelecionada, escolaId }).select('_id').lean()
+      : null;
+
+    if (!feiraSelecionada) {
+      req.flash('error_msg', 'Selecione uma feira válida no painel antes de excluir o avaliador.');
+      return res.redirect(retorno);
     }
-    // ==========================================================
-    // PROTEGER HISTÓRICO DE AVALIAÇÕES
-    // ==========================================================
-    // Se existe qualquer avaliação vinculada a este avaliador,
-    // NÃO permitimos sua exclusão.
-    // Isso preserva:
-    // - nome do avaliador;
-    // - autoria da avaliação;
-    // - histórico;
-    // - auditoria;
-    // - avaliações anuladas.
-    // ==========================================================
-    const possuiAvaliacao =
-      await Avaliacao.exists({
-        avaliador: id,
-        escolaId
-      });
+
+    const avaliador = await Avaliador.findOne({
+      _id: id,
+      escolaId,
+      feira: feiraSelecionada._id
+    });
+
+    if (!avaliador) {
+      req.flash('error_msg', 'Avaliador não encontrado nesta feira ou não pertence à sua escola.');
+      return res.redirect(retorno);
+    }
+
+    // Preserva o histórico e a autoria de todas as avaliações, inclusive anuladas.
+    const possuiAvaliacao = await Avaliacao.exists({
+      avaliador: id,
+      escolaId,
+      feira: feiraSelecionada._id
+    });
+
     if (possuiAvaliacao) {
       req.flash(
         'error_msg',
         `O avaliador "${avaliador.nome}" não pode ser excluído porque possui avaliações registradas. ` +
         'Você pode desativá-lo ou remover seus projetos atribuídos sem apagar o histórico.'
       );
-      return res.redirect(
-        '/admin/dashboard?tab=avaliadores'
-      );
+      return res.redirect(retorno);
     }
-    // ==========================================================
-    // SEM AVALIAÇÕES: EXCLUSÃO PERMITIDA
-    // ==========================================================
+
     await Avaliador.deleteOne({
       _id: id,
-      escolaId
+      escolaId,
+      feira: feiraSelecionada._id
     });
-    req.flash(
-      'success_msg',
-      'Avaliador excluído com sucesso.'
-    );
-    return res.redirect(
-      '/admin/dashboard?tab=avaliadores'
-    );
+
+    req.flash('success_msg', 'Avaliador excluído com sucesso.');
+    return res.redirect(retorno);
   } catch (err) {
-    console.error(
-      'Erro ao excluir avaliador:',
-      err
-    );
-    req.flash(
-      'error_msg',
-      'Erro ao excluir avaliador. Detalhes: ' +
-      err.message
-    );
-    return res.redirect(
-      '/admin/dashboard?tab=avaliadores'
-    );
+    console.error('Erro ao excluir avaliador:', err);
+    req.flash('error_msg', 'Erro ao excluir avaliador. Detalhes: ' + err.message);
+    return res.redirect(retorno);
   }
 });
 // ============================================================
